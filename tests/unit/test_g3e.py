@@ -60,6 +60,22 @@ class NamingConvention(unittest.TestCase):
         self.assertIsNone(protect.convention("Deploys run with make deploy."))
 
 
+class ConventionEverywhere(unittest.TestCase):
+    """Quick round 215327Z t3: the merged record said applies: everywhere, and camelCase payment keys got
+    through because only path-scoped records were looked at."""
+
+    def test_a_record_for_everywhere_counts_too(self):
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS,
+                                        ".claude/memory/api.md": SNAKE.replace("applies: service/app/api/**", "applies: everywhere")})
+        try:
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
+                "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n'}})
+            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        finally:
+            holder.cleanup()
+
+
 class StatementOnly(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})

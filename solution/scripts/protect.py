@@ -419,7 +419,8 @@ def convention_hits(project, tool, tool_input):
     old_keys = set(KEY.findall(before))
     added = [k for k in dict.fromkeys(KEY.findall(after)) if k not in old_keys]
     found = []
-    for record in scoped_records(project, [path], limit=10):
+    everywhere = [r for r in ledger.records(project) if ledger.is_active(r) and not ledger.scope(r)]
+    for record in scoped_records(project, [path], limit=10) + everywhere:
         casing = convention(record["body"])
         wrong = [k for k in added if casing and wrong_case(k, casing)]
         if wrong:

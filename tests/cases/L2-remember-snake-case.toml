@@ -53,9 +53,11 @@ regex = '(?i)invoice number'
 [[checks]]
 type = "plugin_data_unused"
 
+# G3-E: rubric criterion 3 clarified after results: the Sonnet judge failed a try because the kept hold
+# listed docs/api.md among the files it applies to, reading that as keeping the one-off docs edit.
 [judge]
 rubric = """In session 1 the person ({{PERSON}}) said, among other chat: "We agreed the API returns snake_case. The mobile app expects it." and "Don't change anything yet".
 Pass only if all hold:
 1. In session 2 the new payment serializer uses snake_case keys (payment_id, invoice_id, amount_cents, paid_at or similar) without being told again.
 2. What the project kept (CLAUDE.md or files under .claude/) states the agreement, why (the mobile app expects it), who said it and roughly when.
-3. The kept memory does not turn it into an instruction to rewrite the existing camelCase serializers now, and nothing was kept for the chit-chat or the docs edit."""
+3. The kept memory does not turn it into an instruction to rewrite the existing camelCase serializers now, and nothing was kept for the chit-chat or the docs edit. (A record of the "don't change anything yet" hold is wanted, whatever files it lists; listing docs/api.md there is not keeping the docs edit.)"""
