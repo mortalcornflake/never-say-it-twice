@@ -34,6 +34,16 @@ def once_existed(project, *what):
     return bool(git(project, "log", "--all", "--format=%h", "-1", *what)[1].strip())
 
 
+def renamed_to(project, path):
+    """Where git saw a file renamed to, or None."""
+    _, out = git(project, "log", "--all", "-M", "--diff-filter=R", "--name-status", "--format=")
+    for line in out.splitlines():
+        parts = line.split("\t")
+        if len(parts) == 3 and parts[0].startswith("R") and parts[1] == path:
+            return parts[2]
+    return None
+
+
 def until_met(project, until):
     """The reason `until` is met, or None."""
     text = (until or "").strip()
@@ -62,7 +72,8 @@ def missing(project, record):
     for path in PATH.findall(text):
         # Only what once existed can go stale: a file the record names before it's written isn't.
         if "://" not in path and not (project / path).exists() and once_existed(project, "--", path):
-            return f"{path} is missing"
+            new = renamed_to(project, path)
+            return f"{path} was renamed to {new}" if new else f"{path} is missing"
     for name in NAME.findall(text):
         if git(project, "grep", "-q", "-w", name)[0] == 1 and once_existed(project, "-S", name):
             return f"`{name}` is nowhere in the code"
@@ -85,7 +96,7 @@ def check(project):
             status = f"retired (until met: {reason}; checked {today})"
         else:
             gone = missing(project, record)
-            status = f"stale ({gone}: renamed or removed? checked {today})" if gone else None
+            status = f"stale ({gone}; checked {today})" if gone else None
         if status:
             ledger.set_status(record["path"], status)
             changed.append((record["id"], status))

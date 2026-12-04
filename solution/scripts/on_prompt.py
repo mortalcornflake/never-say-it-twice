@@ -14,13 +14,14 @@ import ledger
 import protect
 import redact
 
-# A memory is likely when a cue word appears with a reason, or a strong cue appears on its own.
-CUES = r"\b(decision|decided|agreed|let's|let us|always|never|rule|correction|remember|from now on|" \
-       r"don't|do not|leave\b.*\balone|until|(keep|bear) (\w+ )?in mind|note (for later|that)|for future reference|" \
+# A memory is likely on a clear request to keep something, or on a cue word that comes with a reason.
+# A colon or a dash alone is not a reason, and "remember", "rule" or "decision" alone is not a request.
+KEEP = r"\b(remember (this|that)|please remember|(keep|bear) (\w+ )?in mind|note for later|for future reference|" \
+       r"from now on|going forward|correction)\b|^\s*(rule|decision|note|correction)\s*:|\bleave\b.*\balone until\b"
+CUES = r"\b(decision|decided|agreed|let's|let us|always|never|rule|remember|don't|do not|leave\b.*\balone|until|" \
        r"instead of|we use|prefer|the command (is|for)|is done with)\b"
-STRONG = r"\b(decision|decided|agreed|rule|correction|remember|from now on|(keep|bear) (\w+ )?in mind|" \
-         r"note for later|for future reference)\b"
-REASON = r"\bbecause\b|\bsince\b|\bso that\b|\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b|:\s|\s[-–—]\s"
+REASON = r"\b(because|since|so that|otherwise|or else|which means|it's generated|they're generated|is generated)\b|" \
+         r"\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b"
 MAX_WORDS = 400
 
 
@@ -28,9 +29,9 @@ def spot(prompt):
     """(fired, cue words found, has a reason)."""
     lowered = prompt.lower()
     cues = sorted({m.group(0) for m in re.finditer(CUES, lowered)})
-    strong = bool(re.search(STRONG, lowered))
+    keep = bool(re.search(KEEP, lowered, re.M))
     reason = bool(re.search(REASON, lowered))
-    return bool(cues) and (reason or strong), cues, reason
+    return keep or (bool(cues) and reason), cues, reason
 
 
 def scoped_reminders(project, prompt):

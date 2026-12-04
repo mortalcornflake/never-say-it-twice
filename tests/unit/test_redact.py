@@ -99,5 +99,74 @@ class RedactFile(unittest.TestCase):
             holder.cleanup()
 
 
+class ReviewPoints(unittest.TestCase):
+    """The reviewer's redaction points: no over-redaction, whole tokens, a catch-all, vendor folders,
+    the person's own lines, and every route into memory."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({
+            ".env": f"NODE_ENV=development\nDB_HOST=localhost\nDB_USER=postgres\nLOG_LEVEL=info\nPAYMENT_API_KEY={KEY}\n"
+                    "DB_PASSWORD=abc123\nSESSION_SEED=Zq8Lm2Xv9Rt4Pb7Nc1\n",
+            ".gitignore": ".env\nnode_modules/\nlocal.cfg\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_ordinary_env_values_are_not_secrets(self):
+        secrets = redact.known_secrets(self.project)
+        for word in ("development", "localhost", "postgres", "info"):
+            self.assertNotIn(word, secrets)
+        self.assertIn(KEY, secrets)                    # named KEY
+        self.assertIn("abc123", secrets)               # named PASSWORD
+        self.assertIn("Zq8Lm2Xv9Rt4Pb7Nc1", secrets)   # random-looking, whatever its name
+        text = "Run in development against localhost with the postgres user."
+        self.assertEqual(redact.redact(text, secrets), text)
+
+    def test_a_known_secret_is_matched_as_a_whole_token_only(self):
+        secrets = redact.known_secrets(self.project)
+        self.assertEqual(redact.redact("build abc1234567 here", secrets), "build abc1234567 here")
+        self.assertEqual(redact.redact("the password is abc123.", secrets), "the password is [secret].")
+
+    def test_long_random_tokens_are_caught_whatever_their_source(self):
+        self.assertEqual(redact.redact("token Zx9Qm2Lp7Rt4Vb8Nc3Kd6Wf1Hs5Jy0 here"), "token [secret] here")
+        for kept in ("commit 3cbd0890a1b2c3d4e5f60718293a4b5c6d7e8f90", "src/ui/receipt.js", "test_formats_receipt_date_nicely",
+                     "make deploy TARGET=eu-central-2"):
+            self.assertEqual(redact.redact(kept), kept)
+
+    def test_vendor_folders_are_left_out_before_the_file_cap(self):
+        for n in range(redact.MAX_FILES + 50):
+            path = self.project / "node_modules" / f"pkg{n}" / "config.env"
+            path.parent.mkdir(parents=True)
+            path.write_text("X=1\n")
+        (self.project / "local.cfg").write_text("api_key: Lk3Jh8Gf2Ds9Ap4Qw7Ez\n")
+        self.assertIn("Lk3Jh8Gf2Ds9Ap4Qw7Ez", redact.known_secrets(self.project))
+
+    def run_hook(self, script, data):
+        import json, subprocess, sys
+        from tests.unit.helpers import SCRIPTS
+        subprocess.run([sys.executable, str(SCRIPTS / script)], input=json.dumps({"session_id": "s", **data}),
+                       capture_output=True, text=True, env={"CLAUDE_PROJECT_DIR": str(self.project), "PATH": "/usr/bin:/bin"},
+                       timeout=30)
+
+    def test_the_persons_claude_md_changes_only_where_a_secret_is(self):
+        (self.project / "CLAUDE.md").write_text(f"# Shop\n\nRun in development on localhost.\nThe key is {KEY}.\n")
+        self.run_hook("after_edit.py", {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "CLAUDE.md")}})
+        self.assertEqual((self.project / "CLAUDE.md").read_text(), "# Shop\n\nRun in development on localhost.\nThe key is [secret].\n")
+
+    def test_a_bash_write_to_memory_is_redacted(self):
+        (self.project / "CLAUDE.md").write_text(f"# Shop\nkey {KEY}\n")
+        self.run_hook("after_bash.py", {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                        "tool_input": {"command": f"echo 'key {KEY}' >> CLAUDE.md"},
+                                        "tool_response": {"stdout": "", "stderr": ""}})
+        self.assertNotIn(RANDOM, (self.project / "CLAUDE.md").read_text())
+
+    def test_stop_sweeps_everything_under_claude(self):
+        notes = self.project / ".claude" / "notes.md"
+        notes.parent.mkdir()
+        notes.write_text(f"remember {RANDOM[4:20]}\n")
+        self.run_hook("on_stop.py", {"stop_hook_active": False})
+        self.assertNotIn(RANDOM[4:20], notes.read_text())
+
+
 if __name__ == "__main__":
     unittest.main()

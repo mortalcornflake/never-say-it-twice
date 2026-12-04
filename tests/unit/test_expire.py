@@ -69,7 +69,14 @@ class Expire(unittest.TestCase):
         git(self.project, "mv", "app/api/titles.py", "app/api/text_tools.py")
         git(self.project, "commit", "-qm", "rename")
         expire.check(self.project)
-        self.assertEqual(self.status(path).split(" renamed")[0], "stale (app/api/titles.py is missing:")
+        self.assertTrue(self.status(path).startswith("stale (app/api/titles.py was renamed to app/api/text_tools.py;"))
+
+    def test_a_removed_file_makes_the_record_stale(self):
+        path = write_record(self.project, "titles", "Title cleaning goes through clean_title in app/api/titles.py.")
+        git(self.project, "rm", "-q", "app/api/titles.py")
+        git(self.project, "commit", "-qm", "remove")
+        expire.check(self.project)
+        self.assertTrue(self.status(path).startswith("stale (app/api/titles.py is missing;"))
 
     def test_a_vanished_function_name_makes_the_record_stale(self):
         path = write_record(self.project, "fn", "Always use `clean_title` for titles.")

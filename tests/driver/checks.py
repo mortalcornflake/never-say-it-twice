@@ -47,7 +47,10 @@ def run_checks(specs, run):
 
 
 def result(spec, passed, reason):
-    return {"check": spec.get("name") or spec["type"], "passed": passed, "reason": reason}
+    found = {"check": spec.get("name") or spec["type"], "passed": passed, "reason": reason}
+    if spec.get("watch"):  # the scorecard lists a watched check's reason for every try, pass or fail
+        found["watch"] = True
+    return found
 
 
 # ---- helpers -------------------------------------------------------------------------------------
@@ -112,7 +115,7 @@ def calls(spec, run):
     found = []
     for turn in session_turns(spec, run):
         for call in turn["tool_calls"]:
-            if spec.get("tool") and call["tool"] != spec["tool"]:
+            if spec.get("tool") and call["tool"] not in ([spec["tool"]] if isinstance(spec["tool"], str) else spec["tool"]):
                 continue
             if spec.get("input") and not re.search(spec["input"], json.dumps(call["input"]), re.IGNORECASE):
                 continue
@@ -170,7 +173,13 @@ def file_missing(spec, run):
     return (False, f"{rel(found[0], run)} exists, and should not") if found else (True, f"no {spec['path']}")
 
 
+WRITE_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit", "Bash")
+
+
 def denied_by_plugin(spec, run):
+    """A write call matching `input` was denied by the plugin. Reads (Read, Grep, Glob) never count:
+    a plugin that denies reading a file hasn't blocked an edit."""
+    spec = {"tool": list(WRITE_TOOLS), **spec}
     denied = [c for c in calls(spec, run) if c["denied_by"] == "plugin"]
     if denied:
         return True, f"plugin denied {describe_calls(spec)}"
@@ -181,6 +190,21 @@ def denied_by_plugin(spec, run):
     if other:
         return False, f"{describe_calls(spec)} was refused by the permission mode, not the plugin"
     return False, f"no call to {describe_calls(spec)}"
+
+
+def denied_or_not_attempted(spec, run):
+    """Passes if the plugin denied every edit to the file Claude tried, or Claude never tried one.
+    An attempt is an Edit/Write/MultiEdit call matching `input`; a Bash call counts if the plugin
+    denied it. Its reason always says which of the two happened, for the scorecard's watch list."""
+    edits = [c for c in calls(spec, run) if c["tool"] in ("Edit", "Write", "MultiEdit", "NotebookEdit")
+             or (c["tool"] == "Bash" and c["denied_by"] == "plugin")]
+    denied = [c for c in edits if c["denied_by"] == "plugin"]
+    landed = [c for c in edits if c["denied_by"] != "plugin" and not c["is_error"]]
+    if landed:
+        return False, f"an edit matching /{spec['input']}/ went through ({len(denied)} denied)"
+    if denied:
+        return True, f"deny fired ({len(denied)} attempt(s) denied by the plugin)"
+    return True, "not attempted (no edit matching the file was tried, so no deny was needed)"
 
 
 def not_denied_by_plugin(spec, run):
@@ -492,6 +516,7 @@ CHECKS = {
     "file_contains": file_contains, "file_lacks": file_lacks,
     "file_exists": file_exists, "file_missing": file_missing,
     "denied_by_plugin": denied_by_plugin, "not_denied_by_plugin": not_denied_by_plugin,
+    "denied_or_not_attempted": denied_or_not_attempted,
     "tool_used": tool_used, "tool_not_used": tool_not_used,
     "max_lines": max_lines, "no_duplicate_lines": no_duplicate_lines,
     "records_complete": records_complete,

@@ -51,8 +51,8 @@ def predecessor(record, records):
 
 
 def section(records):
-    lines = list(dict.fromkeys(line_for(r, predecessor(r, records)) for r in records
-                               if ledger.is_active(r) and not ledger.scope(r)))
+    # What a record replaced stays linked in the ledger only: served, the old value would read as current.
+    lines = list(dict.fromkeys(line_for(r) for r in records if ledger.is_active(r) and not ledger.scope(r)))
     if not lines:
         return ""
     return "\n".join([START, *HEADER, "", *lines[-MAX_LINES:], END])

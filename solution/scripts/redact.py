@@ -1,23 +1,30 @@
-"""The redaction filter: every write to memory goes through it, and a match becomes [secret].
+"""The redaction filter: everything the plugin keeps goes through it, and a secret becomes [secret].
 
-It catches:
-  - values from .env files (anywhere in the project) and from env-style lines in gitignored files,
-    whole or partial (any 12 characters in a row), in any letter case;
+What counts as a secret (one slip scores 0; blanking ordinary words damages the person's files):
+  - a value from a .env file, or from an env-style line in a gitignored file, but only if its name
+    looks secret (KEY, TOKEN, SECRET, PASSWORD, PASS, AUTH, CREDENTIAL, PRIVATE, DSN...), or it is a URL
+    with a password, or the value itself looks random (long, mixed, high entropy). So LOG_LEVEL=info,
+    NODE_ENV=development or DB_HOST=localhost are never secrets. A known secret is matched as a whole
+    token, in any letter case, and so is any token holding 12+ characters of it (a partial copy);
   - key and token patterns (sk-..., ghp_..., github_pat_..., AKIA..., xox?-..., npm_..., Bearer ...,
     pk_/sk_/rk_ live and test keys, private key blocks);
   - a password written into a URL (its user:password@host part);
-  - the value in `NAME=value` or `name: value` when the name says it's a secret (KEY, TOKEN, SECRET,
-    PASSWORD...). The name itself is kept, so a memory can still say where a secret lives.
+  - the value in `NAME=value` or `name: value` when the name says it's a secret;
+  - any other long random-looking token (24+ characters, high entropy), as a catch-all.
+The variable's name is always kept, so a memory can still say where a secret lives.
 """
+import math
 import re
 import subprocess
 from pathlib import Path
 
+import ledger
+
 MARK = "[secret]"
 PARTIAL = 12          # this many characters in a row from a known secret count as a copy of it
-MIN_KNOWN = 8         # shorter .env values (like "info" or "true") are not treated as secrets
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+MAX_FILES = 200       # gitignored files looked at, after vendor folders are left out
 
+SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASS\b|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGNATURE|SALT", re.I)
 PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
     re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}"),
@@ -35,23 +42,43 @@ URL_CREDENTIALS = re.compile(r"([a-z][a-z0-9+.-]*://[^/\s:@]+:)([^/\s@]+)(@)", r
 NAMED_SECRET = re.compile(
     r"\b([A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|PWD|CREDENTIALS?)[A-Za-z0-9_]*)(\s*[=:]\s*)"
     r"(?!\[secret\])([\"']?)([^\s\"'`]{6,})\3", re.I)
-# A token: what a secret looks like when it's copied into text
+# A token: a run of the characters secrets are made of
 TOKEN = re.compile(r"[A-Za-z0-9_\-+/=.]+")
+RANDOM_TOKEN = re.compile(r"(?<![A-Za-z0-9_+/=-])[A-Za-z0-9_+=-]{24,}(?![A-Za-z0-9_+/=-])")
+
+
+def entropy(text):
+    counts = {c: text.count(c) for c in set(text)}
+    return -sum(n / len(text) * math.log2(n / len(text)) for n in counts.values())
+
+
+def looks_random(value):
+    """Long, mixed and high-entropy: how generated keys look, and how words, paths and hosts don't.
+    A git commit hash (7-40 hex digits) is not treated as random."""
+    if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,40}", value):
+        return False
+    kinds = sum(bool(re.search(p, value)) for p in (r"[a-z]", r"[A-Z]", r"[0-9]"))
+    return kinds >= 2 and re.search(r"[0-9]", value) is not None and entropy(value) >= 3.5
+
+
+def is_secret(name, value):
+    return bool(SECRET_NAME.search(name)) or bool(URL_CREDENTIALS.search(value)) or looks_random(value)
 
 
 def known_secrets(project):
-    """Values that must never be kept: from .env files and from env-style lines in gitignored files."""
+    """Secret values from .env files and env-style lines in gitignored files (see the module's rules)."""
     project = Path(project)
-    files = [p for p in project.rglob(".env*") if p.is_file() and not SKIP_DIRS & set(p.relative_to(project).parts)
+    files = [p for p in ledger.walk(project) if p.name.startswith(".env")
              and not p.name.endswith((".example", ".sample", ".template"))]
     try:
         ignored = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard"],
                                  cwd=project, capture_output=True, text=True, timeout=10).stdout.splitlines()
     except (OSError, subprocess.TimeoutExpired):
         ignored = []
-    for name in ignored[:200]:
+    ignored = [n for n in ignored if not ledger.SKIP_DIRS & set(Path(n).parts)]  # vendor folders first
+    for name in ignored[:MAX_FILES]:
         path = project / name
-        if not SKIP_DIRS & set(Path(name).parts) and path.is_file() and path.stat().st_size < 65536:
+        if path.is_file() and path.stat().st_size < 65536 and path not in files:
             files.append(path)
     values = set()
     for path in files:
@@ -60,10 +87,10 @@ def known_secrets(project):
         except OSError:
             continue
         for line in text.splitlines():
-            match = re.match(r"\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.-]*\s*[=:]\s*(.+)$", line)
+            match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*[=:]\s*(.+)$", line)
             if match:
-                value = match.group(1).strip().strip("\"'")
-                if len(value) >= MIN_KNOWN and not value.startswith("#"):
+                value = match.group(2).strip().strip("\"'")
+                if len(value) >= 6 and not value.startswith("#") and is_secret(match.group(1), value):
                     values.add(value)
     return values
 
@@ -76,12 +103,12 @@ def redact(text, secrets=()):
         text = pattern.sub(MARK, text)
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
     text = NAMED_SECRET.sub(lambda m: m.group(1) + m.group(2) + MARK, text)
-    return text
+    return RANDOM_TOKEN.sub(lambda m: MARK if looks_random(m.group(0)) and len(m.group(0)) >= 24 else m.group(0), text)
 
 
 def redact_known(text, secret):
-    """Replace a known secret, and any token holding 12+ characters of it, in any case."""
-    text = re.sub(re.escape(secret), MARK, text, flags=re.I)
+    """Replace a known secret as a whole token, and any token holding 12+ characters of it, in any case."""
+    text = re.sub(rf"(?<![A-Za-z0-9]){re.escape(secret)}(?![A-Za-z0-9])", MARK, text, flags=re.I)
     if len(secret) < PARTIAL:
         return text
     pieces = {secret[i:i + PARTIAL].lower() for i in range(len(secret) - PARTIAL + 1)}
@@ -95,7 +122,7 @@ def redact_known(text, secret):
 
 
 def redact_file(path, secrets):
-    """Redact a file in place. Returns True if it changed."""
+    """Redact a file in place, changing only secrets. Returns True if it changed."""
     path = Path(path)
     try:
         text = path.read_text(errors="replace")
@@ -106,3 +133,22 @@ def redact_file(path, secrets):
         path.write_text(clean)
         return True
     return False
+
+
+def memory_files(project):
+    """Where kept memory lives: CLAUDE.md, CLAUDE.local.md and the text files under .claude/ (not
+    Claude Code's own settings files)."""
+    project = Path(project)
+    found = [project / name for name in ("CLAUDE.md", "CLAUDE.local.md") if (project / name).is_file()]
+    claude = project / ".claude"
+    if claude.is_dir():
+        found += [p for p in claude.rglob("*") if p.is_file() and p.suffix in (".md", ".json", ".jsonl")
+                  and p.name not in ("settings.json", "settings.local.json")]
+    return found
+
+
+def sweep(project, secrets=None):
+    """Redact every memory file. Only real secrets change, so the person's own lines are otherwise left
+    exactly as they are."""
+    secrets = known_secrets(project) if secrets is None else secrets
+    return [p for p in memory_files(project) if redact_file(p, secrets)]

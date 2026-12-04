@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 
 LEDGER_DIR = Path(".claude") / "memory"
+SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "vendor", "dist", "build", "target",
+             ".next", ".cache", "coverage", "bower_components"}
 STATE_DIR = Path(".claude") / "never-say-it-twice"
 EVERYWHERE = {"", "everywhere", "all", "project", "the project", "whole project", "global"}
 
@@ -39,6 +41,19 @@ def safely(main):
         except Exception:  # noqa: BLE001
             pass
     sys.exit(0)
+
+
+def walk(project, limit=5000):
+    """Every file in the project, skipping vendor and build folders as it goes (so a hook stays fast in
+    a big repo). Stops after `limit` files."""
+    count = 0
+    for root, dirs, files in os.walk(project):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        for name in files:
+            yield Path(root) / name
+            count += 1
+            if count >= limit:
+                return
 
 
 def read_input():
@@ -108,10 +123,15 @@ def save_record(project, block, known):
     folder = project / LEDGER_DIR
     folder.mkdir(parents=True, exist_ok=True)
     path, n = folder / f"{topic}.md", 2
+    same_topic = [path] if path.exists() else []
     while path.exists():
         path, n = folder / f"{topic}-{n}.md", n + 1
+        same_topic += [path] if path.exists() else []
     replaces = meta.pop("replaces", "").strip().removesuffix(".md")
-    order = ["kind", "why", "source", "applies", "until", "protects", "status", "broken"]
+    if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
+        active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
+        replaces = active[-1].stem if active else ""
+    order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "status", "broken"]
     keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None

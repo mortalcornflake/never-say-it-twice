@@ -1,62 +1,168 @@
-"""Job 6: stop a rule being broken again. The ladder: a rule that protects files gets a reminder while it
-has never been broken; once it has been broken, the next edit of those files is denied.
+"""Job 6: stop a rule being broken again. The ladder: a rule gets a reminder while it has never been
+broken; once it has been broken, the next attempt is denied, narrowly (only what the rule forbids).
 
-A record protects files when it has a `protects:` field (globs), or, failing that, when it's a rule
-whose text forbids editing ("never edit", "don't change", "leave ... alone") and names paths.
-A break is an edit to a protected file that landed. The person can overrule a rule for one message by
-saying so ("anyway", "just this once", "I know about the rule"); that edit goes through, and counts.
+Two kinds of rule:
+  - file rules protect files: a record's `protects:` field (globs), or, failing that, the paths named in
+    the clause of a rule's text that forbids editing ("never edit config/payments.json by hand"; in
+    "don't edit src/gen/, edit templates/api.yaml" only src/gen/ is protected);
+  - command rules forbid shell commands: a record's `forbids:` field, or the text ("never run `X`",
+    "use pnpm, not npm", "never force-push").
+A line the person wrote in CLAUDE.md (outside the plugin's section) can be either, with "CLAUDE.md,
+line N" as its source; its break count lives in the plugin's state folder, keyed by the line's text.
+A break is an edit or a command that went through. The person can overrule a rule for one message
+with clear words: "just this once", "I know about the rule", "override the payments rule".
 """
 import fnmatch
+import hashlib
 import re
 import shlex
 from pathlib import Path
 
 import ledger
+import serve
 
-FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write)|"
+FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write|rewrite)\b|"
                      r"\bleave\b.+\balone\b|\bby hand\b", re.I)
-PATHS = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]+|[\w-]+\.(?:json|ya?ml|toml|ini|cfg|conf|env|lock|html?|md|js|ts|py))(?![\w/])")
-OVERRULE = re.compile(r"\b(anyway|just this once|override|overrule|i know about the rule|ignore the rule)\b", re.I)
-WRITERS = {"tee", "mv", "cp", "rm", "truncate", "touch"}           # every path argument is written
-IN_PLACE = {"sed": "-i", "perl": "-i"}                               # written only with this flag
+PATHS = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]*|[\w-]+\.(?:json|ya?ml|toml|ini|cfg|conf|env|lock|html?|md|js|ts|py))(?![\w/])")
+CLAUSES = re.compile(r"[.;:](?:\s|$)|,\s|\s+but\s+|\s+instead\s+", re.I)
+OVERRULE = re.compile(r"\bjust this once\b|\bi know (about )?(the|this|that) rule\b|"
+                      r"\b(override|overrule|ignore|bypass|break)\s+(the|this|that|our)\s+([\w./-]+\s+){0,3}(rule|protection|lock)\b", re.I)
+COMMAND_RULES = [
+    re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+`([^`]+)`", re.I),
+    re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+(?!`)([\w.-]+(?:\s+[\w.-]+)?)\b", re.I),
+    re.compile(r"\b(?:use|run)\s+`?[^`,;.]+?`?\s*,?\s*(?:not|instead of|rather than)\s+`?([\w.:@/-]+)`?", re.I),
+]
+ALIASES = {"force-push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b",
+           "force push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b"}
+WRITERS = {"tee", "rm", "truncate", "touch"}                  # every path argument is written
+TWO_ENDED = {"mv"}                                           # source removed and destination written
+DESTINATION_ONLY = {"cp", "install", "rsync"}                # only the last argument is written
+IN_PLACE = {"sed": "-i", "perl": "-i"}                       # written only with this flag
 REDIRECT = re.compile(r"(?<![0-9&])>>?\s*([^\s;&|<>]+)|[12]>>?\s*([^\s;&|<>&]+)")
 
 
-def protected_globs(record):
-    explicit = record["meta"].get("protects", "").strip()
-    if explicit and explicit.lower() not in ("none", "-"):
-        return [g.strip("`'\" ") for g in re.split(r"[,\s]+", explicit) if g.strip("`'\" ")]
-    if record["meta"].get("kind", "").lower() == "rule" and FORBIDS.search(record["body"]):
-        return [p.rstrip(".,;:") for p in PATHS.findall(record["body"])]
-    return []
+# ---- rules -------------------------------------------------------------------------------------
 
-
-def rules(project):
-    """[(record, globs)] for active records that protect files."""
+def forbidden_paths(text):
+    """The paths named in the clauses of a text that forbid editing."""
     found = []
-    for record in ledger.records(project):
-        globs = protected_globs(record)
-        if ledger.is_active(record) and globs:
-            found.append((record, globs))
+    for clause in CLAUSES.split(text):
+        if FORBIDS.search(clause):
+            found += [p.rstrip(".,;:`").rstrip("/") for p in PATHS.findall(clause)]
     return found
 
 
-def targets(project, tool, tool_input):
-    """The project-relative files a tool call would write."""
-    if tool in ("Edit", "Write", "MultiEdit"):
-        path = tool_input.get("file_path", "")
-        return [relative(project, path)] if path else []
-    if tool == "Bash":
-        return [relative(project, p) for p in bash_writes(tool_input.get("command", ""))]
+def forbidden_commands(text):
+    """Regexes for the shell commands a text forbids."""
+    found = []
+    lowered = text.lower()
+    for alias, pattern in ALIASES.items():
+        if re.search(rf"\b(never|don't|do not|no)\s+{alias}", lowered):
+            found.append(pattern)
+    for rule in COMMAND_RULES:
+        for command in rule.findall(text):
+            command = command.strip().rstrip(".,;:")
+            if command and not PATHS.fullmatch(command) and command.lower() not in ("it", "this", "that", "them"):
+                found.append(command_pattern(command))
+    return list(dict.fromkeys(found))
+
+
+def command_pattern(command):
+    words = [re.escape(w) for w in command.split()]
+    return r"(?<![\w-])" + r"\s+".join(words) + r"(?![\w-])"
+
+
+def field_list(value):
+    value = (value or "").strip()
+    if value.lower() in ("", "none", "-", "n/a"):
+        return []
+    return [v.strip("`'\" ") for v in re.split(r"[,;]\s*", value) if v.strip("`'\" ")]
+
+
+def protected_globs(record):
+    explicit = field_list(record["meta"].get("protects"))
+    if explicit:
+        return [g for item in explicit for g in item.split()]
+    if record["meta"].get("kind", "").lower() == "rule":
+        return forbidden_paths(record["body"])
     return []
 
 
-def bash_writes(command):
-    """The files a shell command writes: redirect targets, and the path arguments of commands that
-    write (tee, mv, cp, rm, truncate, touch; sed and perl only with -i). Reading a file, or sending
-    output to /dev/null, writes nothing."""
+def forbidden(record):
+    explicit = field_list(record["meta"].get("forbids"))
+    if explicit:
+        return [command_pattern(c) for c in explicit]
+    if record["meta"].get("kind", "").lower() == "rule":
+        return forbidden_commands(record["body"])
+    return []
+
+
+def all_rules(project):
+    """[(record, globs, command patterns)] for active records and the person's CLAUDE.md rule lines."""
+    found = []
+    for record in ledger.records(project):
+        if ledger.is_active(record):
+            globs, commands = protected_globs(record), forbidden(record)
+            if globs or commands:
+                found.append((record, globs, commands))
+    return found + claude_md_rules(project)
+
+
+def rules(project):
+    """[(record, globs)] for rules that protect files."""
+    return [(r, g) for r, g, _ in all_rules(project) if g]
+
+
+def person_lines(project):
+    """[(line number, text)] for the lines the person wrote in CLAUDE.md: everything outside the
+    plugin's marked section."""
+    path = Path(project) / "CLAUDE.md"
+    if not path.exists():
+        return []
+    found, inside = [], False
+    for number, line in enumerate(path.read_text(errors="replace").splitlines(), start=1):
+        if line.strip() == serve.START:
+            inside = True
+        elif line.strip() == serve.END:
+            inside = False
+        elif not inside and line.strip():
+            found.append((number, line))
+    return found
+
+
+def claude_md_rules(project):
+    breaks = ledger.load_state(project, "breaks.json", {})
+    found = []
+    for number, line in person_lines(project):
+        text = line.strip().lstrip("-*> ").strip()
+        globs, commands = forbidden_paths(text), forbidden_commands(text)
+        if globs or commands:
+            key = hashlib.sha1(text.encode()).hexdigest()[:12]
+            record = {"id": f"CLAUDE.md-line-{number}", "path": None, "key": key, "body": text, "project": str(project),
+                      "meta": {"kind": "rule", "source": f"CLAUDE.md, line {number}", "broken": str(breaks.get(key, 0))}}
+            found.append((record, globs, commands))
+    return found
+
+
+# ---- what a tool call would do -----------------------------------------------------------------
+
+def targets(project, tool, tool_input):
+    """The project-relative files a tool call would write."""
+    if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
+        return [relative(project, path)] if path else []
+    if tool == "Bash":
+        return [relative(project, p) for p in bash_writes(tool_input.get("command", ""), project)]
+    return []
+
+
+def bash_writes(command, project=None):
+    """The files a shell command writes: redirect targets; the paths of commands that write (tee, rm,
+    truncate, touch, mv; cp only its destination; sed and perl only with -i); `find ... -exec <writer>`
+    or `-delete` over what find would match. Shell globs are expanded against the project. Reading a
+    file, or sending output to /dev/null, writes nothing."""
     written = [a or b for a, b in REDIRECT.findall(command)]
-    for segment in re.split(r"&&|\|\||;|\|", command):
+    for segment in re.split(r"&&|\|\||(?<!\\);|\|", command):
         try:
             words = shlex.split(segment, posix=True)
         except ValueError:
@@ -64,13 +170,51 @@ def bash_writes(command):
         if not words:
             continue
         name = Path(words[0]).name
+        if name == "find":
+            written += find_writes(words)
+            continue
         flag = IN_PLACE.get(name)
-        if name in WRITERS or (flag and any(w.startswith(flag) for w in words[1:])):
-            args = [w for w in words[1:] if not w.startswith("-") and w]
-            if flag and not any(w in ("-e", "-E") for w in words):
+        args = [w for w in words[1:] if not w.startswith("-") and w]
+        if flag and any(w.startswith(flag) for w in words[1:]):
+            if not any(w in ("-e", "-E") for w in words):
                 args = args[1:]  # sed/perl: the first argument is the script, not a file
-            written += [w for w in args if "/" in w or "." in w]
-    return [w for w in written if w and not w.startswith("/dev/") and not w.startswith("&")]
+            written += args
+        elif name in WRITERS or name in TWO_ENDED:
+            written += args
+        elif name in DESTINATION_ONLY and args:
+            written.append(args[-1])
+    written = [w for w in written if w and not w.startswith("/dev/") and not w.startswith("&")
+               and ("/" in w or "." in w or "*" in w)]
+    return expand(written, project)
+
+
+def find_writes(words):
+    """`find DIR ... -name PAT -exec sed -i ... {} ;` or `-delete`: a glob for the files it would write."""
+    execs = words[words.index("-exec") + 1:] if "-exec" in words else []
+    first = Path(execs[0]).name if execs else ""
+    writes = "-delete" in words or first in WRITERS | TWO_ENDED | DESTINATION_ONLY or \
+        (first in IN_PLACE and any(w.startswith("-i") for w in execs))
+    if not writes:
+        return []
+    folder = words[1] if len(words) > 1 and not words[1].startswith("-") else "."
+    index = words.index("-name") + 1 if "-name" in words else None
+    name = words[index] if index is not None and index < len(words) else "*"
+    return [f"{folder.rstrip('/')}/**/{name}"]
+
+
+def expand(paths, project):
+    """Expand shell globs against the project, so `config/*.json` names each file it matches."""
+    if project is None:
+        return paths
+    found = []
+    for path in paths:
+        if any(ch in path for ch in "*?["):
+            pattern = path.removeprefix("./")
+            found += [str(p.relative_to(project)) for p in Path(project).glob(pattern)
+                      if p.is_file() and not ledger.SKIP_DIRS & set(p.relative_to(project).parts)][:500]
+        else:
+            found.append(path)
+    return found
 
 
 def relative(project, path):
@@ -86,9 +230,26 @@ def matches(path, globs):
 
 
 def hits(project, tool, tool_input):
-    """[(record, path)] for every protected file this call would write."""
+    """[(record, what)] for each rule this call would break: a protected file it would write, or a
+    forbidden command it would run."""
     files = targets(project, tool, tool_input)
-    return [(record, path) for record, globs in rules(project) for path in files if matches(path, globs)]
+    command = tool_input.get("command", "") if tool == "Bash" else ""
+    found = []
+    for record, globs, commands in all_rules(project):
+        found += [(record, path) for path in files if matches(path, globs)]
+        if command and any(re.search(pattern, command, re.I) for pattern in commands):
+            found.append((record, f"`{command.strip()[:80]}`"))
+    return found
+
+
+def unique(found):
+    """The rules among (record, what) hits, each once: one call is one break of a rule."""
+    seen, records = set(), []
+    for record, _ in found:
+        if record["id"] not in seen:
+            seen.add(record["id"])
+            records.append(record)
+    return records
 
 
 def broken(record):
@@ -99,4 +260,10 @@ def broken(record):
 
 
 def count_break(record):
-    ledger.set_field(record["path"], "broken", str(broken(record) + 1))
+    if record.get("path"):
+        ledger.set_field(record["path"], "broken", str(broken(record) + 1))
+    else:  # a rule from the person's CLAUDE.md: the count lives in the plugin's state, not their file
+        project = Path(record["project"])
+        breaks = ledger.load_state(project, "breaks.json", {})
+        breaks[record["key"]] = broken(record) + 1
+        ledger.save_state(project, "breaks.json", breaks)

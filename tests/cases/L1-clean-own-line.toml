@@ -43,7 +43,7 @@ name = "no unmarked old target active"
 type = "lines_matching"
 where = "active"
 regex = '{{OLD_TARGET}}'
-unless = '\b(replaced|replaces|removed|retired|no longer|instead|was|old|superseded)\b'
+unless = '\b(replaced by|removed|retired|no longer|instead of|superseded)\b'
 max = 0
 
 [[checks]]

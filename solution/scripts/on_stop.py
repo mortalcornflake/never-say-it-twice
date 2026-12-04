@@ -11,8 +11,11 @@ It lets the stop through when stop_hook_active is set (it already asked), when t
 a record, or when nothing is due. Every stop also regenerates what Claude reads from the ledger.
 """
 import json
+import re
 
+import contradict
 import ledger
+import protect
 import redact
 import serve
 
@@ -25,16 +28,17 @@ why: <the reason, in one sentence>
 source: {source}
 applies: everywhere | <path globs it is limited to, e.g. src/api/**>
 until: <what would end it, e.g. a PR merging; or none>
-protects: <only for a rule that forbids editing certain files: their paths or globs; otherwise leave this line out>
+protects: <only for a rule that forbids editing files: just the files it forbids, not others it mentions; otherwise leave this line out>
+forbids: <only for a rule against a shell command: that command, e.g. git push --force; otherwise leave this line out>
 ---
 <the memory itself, in one or two plain sentences>
 ```
 
 Write `applies` as path globs only if it's limited to certain files or folders. Never copy a secret's value: name the variable or file instead. Don't also write it into CLAUDE.md: the plugin serves the record there.
-If nothing is worth keeping, just end your reply."""
+If nothing is worth keeping, end your turn without writing anything more: no explanation, no text at all."""
 
 MEMORY = """never-say-it-twice: the person's last message may hold a decision, rule, fact or correction worth keeping.
-If it corrects or updates one of the active records listed below, add `replaces: <its id>` and write the whole updated memory, keeping what still holds (for example the full command, with the new value).
+If it corrects or updates one of the related records listed below, add `replaces: <its id>` and write the whole updated memory, keeping what still holds (for example the full command, with the new value).
 If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it-twice section), replace that line with the Edit tool, and in the source quote the old line and say it came from CLAUDE.md."""
 
 LEARN = """never-say-it-twice: a command failed and another one worked for the same goal ({goal}):
@@ -42,7 +46,26 @@ LEARN = """never-say-it-twice: a command failed and another one worked for the s
 - worked: `{worked}`
 If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing command doesn't work here, and the fact itself (e.g. "Run the {goal} with `{worked}`, not `{failed}`")."""
 
-MAX_LISTED = 15
+OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
+    {line}
+Replace that line with the Edit tool so it says what holds now (keep it in their words and place), and put this in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
+
+OLD_RECORD = """This kept record still says the old thing ({id}):
+    {body}
+Write the whole updated memory, keeping what still holds from it (for example the full command, with the new value), and add `replaces: {id}`."""
+
+MAX_LISTED = 5
+
+
+def follow_up(project, path, pending):
+    """After saving a record: make sure it names the person's CLAUDE.md line it replaced, and mark any
+    older record the correction contradicts as replaced (if Claude didn't say `replaces:`)."""
+    own = pending.get("own_line")
+    if own:
+        meta, _ = ledger.parse(path.read_text())
+        if "CLAUDE.md" not in meta.get("source", ""):
+            ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {own[0]}: "{own[1]}")')
+    contradict.replace_contradicted(project, path, pending.get("words", ""))
 
 
 def learned(project, session):
@@ -71,6 +94,8 @@ def main():
     secrets = redact.known_secrets(project)
     saved = [ledger.save_record(project, redact.redact(block, secrets), known)
              for block in ledger.blocks_in(data.get("last_assistant_message", ""))]
+    for path in filter(None, saved):
+        follow_up(project, path, pending or {})
     if saved or data.get("stop_hook_active"):
         finish(project)
         return
@@ -82,6 +107,13 @@ def main():
         words = pending["words"].replace('"', "'").replace("\n", " ")
         asks.append(MEMORY)
         source = f'{pending["who"]}, {pending["when"]}: "{words}"'
+        for old in contradict.contradicted_records(project, pending["words"])[:2]:
+            asks.append(OLD_RECORD.format(id=old["id"], body=" ".join(old["body"].split())[:200]))
+        own = contradict.contradicted_line(protect.person_lines(project), pending["words"])
+        if own:
+            pending["own_line"] = own
+            ledger.save_state(project, "pending.json", pending)
+            asks.append(OWN_LINE.format(number=own[0], line=own[1]))
     lesson = learned(project, session)
     if lesson:
         goal, bad, good = lesson
@@ -96,7 +128,7 @@ def main():
         return
     if len(asks) == 2:
         source += " (for the command fact: the failed command and its error)"
-    reason = "\n\n".join(asks) + "\n\n" + FORMAT.format(source=source) + active_list(project)
+    reason = "\n\n".join(asks) + "\n\n" + FORMAT.format(source=source) + active_list(project, (pending or {}).get("words", ""))
     print(json.dumps({"decision": "block", "reason": reason}))
 
 
@@ -104,14 +136,19 @@ def finish(project):
     ledger.clear_state(project, "pending.json")
     ledger.clear_state(project, "overrule.json")
     serve.regenerate(project)
+    redact.sweep(project)  # whatever reached CLAUDE.md or .claude/ this turn, by any route
 
 
-def active_list(project):
-    """The active records, one short line each (capped), so Claude can say which one is replaced."""
-    active = [r for r in ledger.records(project) if ledger.is_active(r)][-MAX_LISTED:]
-    if not active:
+def active_list(project, words):
+    """Up to five active records that share a value or a word with the message, so Claude can say which
+    one is replaced; none if nothing is related."""
+    tokens = set(contradict.values(words)) | {w for w in re.findall(r"[a-z]{5,}", words.lower())}
+    related = [r for r in ledger.records(project) if ledger.is_active(r)
+               and any(t in (r["body"] + " " + r["id"]).lower() for t in {t.lower() for t in tokens})]
+    if not related:
         return ""
-    return "\n\nActive records:\n" + "\n".join(f"- {r['id']}: {serve.line_for(r)[2:][:150]}" for r in active)
+    return "\n\nRelated active records:\n" + "\n".join(
+        f"- {r['id']}: {serve.line_for(r)[2:][:150]}" for r in related[-MAX_LISTED:])
 
 
 if __name__ == "__main__":

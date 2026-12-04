@@ -24,6 +24,11 @@ QUIET = [
     "Without using tools: how do I deploy this project? One line.",
     "Hi. We're getting ready for the next release. Reply with just: noted.",
     "Set timeout_seconds to 30 in every config file under config/.",
+    "Anyway, fix the tests.",
+    "I don't remember where the tests are: can you look?",
+    "What's the rule for naming branches?",
+    "Add a heading - Pricing - to the page.",
+    "Decision time: which of these two names reads better?",
 ]
 
 

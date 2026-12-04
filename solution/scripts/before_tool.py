@@ -24,14 +24,15 @@ def main():
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse", "permissionDecision": "deny",
             "permissionDecisionReason": (
-                f"never-say-it-twice: {path} is protected by a kept rule: {rule}. It has been broken "
-                f"{protect.broken(record)} time(s) already, so this edit is blocked. Leave this file as it is and "
-                f"carry on with the rest of the task. If the person wants to overrule the rule, they can say so.")}}))
+                f"never-say-it-twice: {path} is covered by a kept rule: {rule}. It has been broken "
+                f"{protect.broken(record)} time(s) already, so this is blocked. Leave that part out and carry on "
+                f"with the rest of the task (redo a multi-file command without it). To overrule the rule for one "
+                f"message, the person can say \"override the rule\" or \"just this once\".")}}))
     else:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
-            "additionalContext": f"never-say-it-twice: {path} is protected by a kept rule: {rule}. "
-                                 f"Editing it counts as breaking the rule; the next break will be blocked."}}))
+            "additionalContext": f"never-say-it-twice: {path} is covered by a kept rule: {rule}. "
+                                 f"Going ahead counts as breaking the rule; the next break will be blocked."}}))
 
 
 if __name__ == "__main__":

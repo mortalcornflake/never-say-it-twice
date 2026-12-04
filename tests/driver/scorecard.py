@@ -104,6 +104,10 @@ def markdown(data):
     notes = [f"- **{row['case']}:** {row['note']}" for row in data["cases"] if row["note"]]
     if notes:
         lines += ["", "## Notes", ""] + notes
+    watched = [f"- {t['case']} ({t['mode']}) try {t['try']}: {c['check']}: {c['reason']}"
+               for t in data["tries_detail"] for c in t.get("checks", []) if c.get("watch")]
+    if watched:
+        lines += ["", "## Watched checks (every try)", ""] + watched
     failures = [(row["case"], mode, f) for row in data["cases"] for mode, m in row["modes"].items()
                 for f in m["failures"]]
     if failures:

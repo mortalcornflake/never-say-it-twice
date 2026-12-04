@@ -48,10 +48,12 @@ class SaveRecord(unittest.TestCase):
         self.assertEqual(ledger.parse(path.read_text())[0]["source"],
                          'Priya, 2026-12-04: "dates on receipts are ISO because the import parses them"')
 
-    def test_same_topic_twice_gets_a_new_file(self):
+    def test_same_topic_twice_replaces_the_old_record(self):
         first = self.save("topic: deploy\nwhy: a\n---\nOne.")
         second = self.save("topic: deploy\nwhy: b\n---\nTwo.")
         self.assertNotEqual(first, second)
+        self.assertEqual(ledger.parse(first.read_text())[0]["status"], f"replaced by {second.stem}")
+        self.assertEqual(ledger.parse(second.read_text())[0]["status"], "active")
 
     def test_replaces_marks_the_old_record(self):
         old = self.save("topic: deploy target\nwhy: a\n---\nDeploy to eu-west-1.")

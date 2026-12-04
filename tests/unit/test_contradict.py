@@ -1,0 +1,87 @@
+"""Unit tests for job 5's contradiction finding (solution/scripts/contradict.py) and the Stop hook's
+use of it: the person's contradicted CLAUDE.md line is quoted to Claude, the record keeps it, and an
+older record a correction contradicts is marked replaced.
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import json
+import subprocess
+import sys
+import unittest
+
+from tests.unit.helpers import SCRIPTS, temp_project
+import contradict  # noqa: E402
+import ledger  # noqa: E402
+
+CORRECTION = "Correction: deploys now go to TARGET=ams-2. The fra-1 target was removed last week."
+PERSON_MD = "# notes-api\n\nThe on-call channel is #ops-pager.\n\n## Deploy\n\n- Deploy with `make deploy TARGET=fra-1`.\n"
+
+
+def hook(script, project, data):
+    done = subprocess.run([sys.executable, str(SCRIPTS / script)], input=json.dumps({"session_id": "s", **data}),
+                          capture_output=True, text=True, env={"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin"},
+                          timeout=30)
+    return json.loads(done.stdout) if done.stdout.strip() else None
+
+
+class Values(unittest.TestCase):
+    def test_values_in_a_correction(self):
+        self.assertEqual(contradict.values(CORRECTION), ["TARGET=ams-2", "fra-1"])
+        self.assertIn("prod-a", contradict.values("Correction: now prod-b, prod-a was removed."))
+
+    def test_only_corrections_count(self):
+        lines = [(7, "- Deploy with `make deploy TARGET=fra-1`.")]
+        self.assertIsNone(contradict.contradicted_line(lines, "Deploy to TARGET=ams-2 and fra-1 please."))
+        self.assertEqual(contradict.contradicted_line(lines, CORRECTION), (7, "- Deploy with `make deploy TARGET=fra-1`."))
+
+    def test_a_line_that_already_says_the_new_thing_is_fine(self):
+        lines = [(7, "- Deploy with `make deploy TARGET=ams-2` (fra-1 was removed).")]
+        self.assertIsNone(contradict.contradicted_line(lines, CORRECTION))
+
+
+class StopHook(unittest.TestCase):
+    def setUp(self):
+        self.holder, self.project = temp_project({"CLAUDE.md": PERSON_MD})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_the_contradicted_line_is_quoted_with_its_number_and_kept_in_the_record(self):
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        reason = hook("on_stop.py", self.project, {"stop_hook_active": False})["reason"]
+        self.assertIn("(line 7) still says the old thing:\n    - Deploy with `make deploy TARGET=fra-1`.", reason)
+        reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\nsource: x\n---\nDeploy with `make deploy TARGET=ams-2`.\n```"
+        hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply})
+        source = ledger.parse((self.project / ".claude/memory/deploy-target.md").read_text())[0]["source"]
+        self.assertIn('CLAUDE.md, line 7: "- Deploy with `make deploy TARGET=fra-1`."', source)
+        # the hook never rewrites the person's line itself: Claude does that with Edit, visibly
+        self.assertIn("TARGET=fra-1", (self.project / "CLAUDE.md").read_text().split("<!--")[0])
+
+    def test_an_older_record_the_correction_contradicts_is_marked_replaced(self):
+        old = self.project / ".claude/memory/deploy-command.md"
+        old.parent.mkdir(parents=True)
+        old.write_text("---\nkind: fact\nwhy: w\nsource: s\napplies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+                       "For deploys, the command is `make deploy TARGET=fra-1`.\n")
+        (self.project / "CLAUDE.md").write_text("# notes-api\n")
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        hook("on_stop.py", self.project, {"stop_hook_active": False})
+        reply = "```nsit-memory\ntopic: deploy target\nkind: fact\nwhy: fra-1 was removed\n---\nDeploys go to TARGET=ams-2.\n```"
+        hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply})
+        self.assertEqual(ledger.parse(old.read_text())[0]["status"], "replaced by deploy-target")
+        served = (self.project / "CLAUDE.md").read_text()
+        self.assertIn("- Deploys go to TARGET=ams-2.", served)
+        self.assertNotIn("TARGET=fra-1", served)  # the old value stays in the ledger only, linked
+
+    def test_the_contradicted_record_is_quoted_in_the_request(self):
+        old = self.project / ".claude/memory/deploy-command.md"
+        old.parent.mkdir(parents=True)
+        old.write_text("---\nkind: fact\nwhy: w\nsource: s\napplies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+                       "For deploys, the command is `make deploy TARGET=fra-1`.\n")
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        reason = hook("on_stop.py", self.project, {"stop_hook_active": False})["reason"]
+        self.assertIn("This kept record still says the old thing (deploy-command):\n    For deploys, the command is `make deploy TARGET=fra-1`.", reason)
+        self.assertIn("replaces: deploy-command", reason)
+
+
+if __name__ == "__main__":
+    unittest.main()
