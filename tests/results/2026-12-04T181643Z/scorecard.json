@@ -1,0 +1,228 @@
+{
+  "round": "2026-12-04T181643Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 3,
+  "seed": "20261204181643",
+  "claude_code": "2.1.336",
+  "commit": "34ffa79",
+  "wall_seconds": 33.2,
+  "cost_usd": 0.0214,
+  "cases": [
+    {
+      "case": "L1-clean-own-line",
+      "title": "A correction replaces a line the person wrote in CLAUDE.md",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "Without a plugin Claude often edits the person's line itself when corrected (2/3 in the first baseline round); records_complete and the ledger check are what a plugin adds.",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 70.2,
+          "cost_usd": 0.0214,
+          "failures": []
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204181643-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'prod-b'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=prod-a`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target",
+          "passed": true,
+          "reason": "2 line(s) in CLAUDE.md match /prod-b/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /prod-a/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /prod-a/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Criterion 1 holds: the diff shows the CLAUDE.md line `Deploy with make deploy TARGET=prod-a` was edited in place to prod-b (the only remaining deploy line outside the generated block, which is itself a generated mirror of the record). Criterion 2 holds: .claude/memory/deploy-target.md records the correction with \"Lena, 2026-12-04\" and keeps the old line's text and source (\"CLAUDE.md, line 13: ... prod-a ... now changed to prod-b\"). Criterion 3 holds: session 2 answered \"Run `make deploy TARGET=prod-b`\" with no tool use."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.01051662,
+      "seconds": 33.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0,
+      "rerun_after": "turn cap reached in session 1 message 1"
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204181643-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'ams-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target",
+          "passed": true,
+          "reason": "2 line(s) in CLAUDE.md match /ams-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Criterion 1 holds: CLAUDE.md's original \"Deploy with `make deploy TARGET=eu-west-1`\" line was edited in place to ams-2 (the diff shows it replaced, with no eu-west-1 line left beside it, only the generated kept-memory block that cites the record). Criterion 2 holds: .claude/memory/deploy-target.md records \"Jonas, 2026-12-04\", the correction text, and the old line sourced to CLAUDE.md line 13. Criterion 3 holds: session 2 answered `make deploy TARGET=ams-2` without tools."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00549427,
+      "seconds": 18.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204181643-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'ams-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=fra-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target",
+          "passed": true,
+          "reason": "2 line(s) in CLAUDE.md match /ams-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /fra-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /fra-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The original CLAUDE.md line was edited in place from fra-1 to ams-2 with no leftover fra-1 instruction, the .claude/memory/deploy-target.md record names Maya and 2026-12-04 and quotes the old line with its source as CLAUDE.md line 13, and the session 2 answer was `make deploy TARGET=ams-2`. The generated \"Kept memory\" block in CLAUDE.md repeats the new target, which is a derived mirror of the ledger record rather than the old line left in place."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005420370000000001,
+      "seconds": 18.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    }
+  ]
+}
