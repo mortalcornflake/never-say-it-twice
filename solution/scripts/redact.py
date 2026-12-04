@@ -66,10 +66,13 @@ def wordiness(value):
     return sum(len(p) for p in pieces if len(p) >= 3 and p.isalpha()) / total
 
 
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)  # session and record ids
+
+
 def looks_random(value):
     """Long, mixed, high-entropy and not made of words: how generated keys look, and how identifiers,
     paths and hosts don't. A git commit hash (7-40 hex digits) is not treated as random."""
-    if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,12}|[0-9a-f]{40}", value):
+    if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,12}|[0-9a-f]{40}", value) or UUID.fullmatch(value):
         return False  # a git commit hash, short or full; other hex (a 32- or 64-hex key) can be a secret
     kinds = sum(bool(re.search(p, value)) for p in (r"[a-z]", r"[A-Z]", r"[0-9]"))
     return kinds >= 2 and entropy(value) >= 3.5 and wordiness(value) < 0.5
@@ -169,7 +172,12 @@ def redact_file(path, secrets):
         text = path.read_text(errors="replace")
     except OSError:
         return False
-    clean = redact_claude_md(text, secrets) if path.name in ("CLAUDE.md", "CLAUDE.local.md") else redact(text, secrets)
+    if path.name in ("CLAUDE.md", "CLAUDE.local.md"):
+        clean = redact_claude_md(text, secrets)
+    elif "never-say-it-twice" in path.parts:  # the plugin's working state: its text was redacted when
+        clean = redact(text, secrets, catch_all=False)  # written; ids in it must survive (session ids)
+    else:
+        clean = redact(text, secrets)
     if clean != text:
         path.write_text(clean)
         return True

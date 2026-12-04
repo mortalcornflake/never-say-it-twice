@@ -117,6 +117,33 @@ class TheFactNamesWhatWorked(unittest.TestCase):
             holder.cleanup()
 
 
+class SessionIdsSurviveTheSweep(unittest.TestCase):
+    """Quick round 220259Z: the redaction sweep blanked the session id in the plugin's own state files
+    (a UUID looked random), so every later hook saw another session: failures from one message were gone
+    by the next, and the condition follow-up, the pending note and the overrule never matched."""
+
+    SID = "9f4753e4-4b24-4e51-91af-9fcd21523de8"
+
+    def test_a_uuid_is_not_a_secret(self):
+        import redact
+        self.assertEqual(redact.redact(f"session {self.SID} end"), f"session {self.SID} end")
+
+    def test_learning_spans_messages_after_a_sweep(self):
+        holder, project = temp_project()
+        try:
+            def run(cmd, out):
+                hook("after_bash.py", project, {"session_id": self.SID, "hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+            run("cd service && python3 run_tests.py", "ConnectionError: could not connect\n0 passed, 1 failed")
+            self.assertIsNone(hook("on_stop.py", project, {"session_id": self.SID, "stop_hook_active": False}))  # ends with a sweep
+            run("./scripts/devdb.sh start", "dev database started")
+            run("cd service && python3 run_tests.py", "13 passed, 0 failed")
+            out = hook("on_stop.py", project, {"session_id": self.SID, "stop_hook_active": False})
+            self.assertIn("after running: `./scripts/devdb.sh start`", out["reason"])
+        finally:
+            holder.cleanup()
+
+
 class StatementOnly(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})
