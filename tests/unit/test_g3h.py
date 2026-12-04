@@ -72,7 +72,8 @@ class ACleanedReasonKeepsItsMeaning(unittest.TestCase):
                      "Deploys run with `make deploy TARGET=eu-central-2`.\n```")
             hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": reply})
             why = ledger.parse((project / ".claude/memory/deploy-target.md").read_text())[0]["why"]
-            self.assertEqual(why, "the previous one was removed")
+            self.assertEqual(why, "fra-1 was removed")  # G3-I: the record's why may name it (reviewer)
+            self.assertIn("the previous one was removed", (project / "CLAUDE.md").read_text())  # the served line doesn't
         finally:
             holder.cleanup()
 

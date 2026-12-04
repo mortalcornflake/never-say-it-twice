@@ -182,15 +182,14 @@ def replace(old, new):
     import contradict  # here, not at the top: contradict imports ledger
     meta, body = parse(new.read_text())
     old_text = moved.read_text()
-    named = contradict.old_values(meta.get("source", "")) + contradict.old_values(body)
+    named = contradict.old_values(meta.get("source", ""))  # only the person's words name old values
     gone = [v for v in dict.fromkeys(named) if contradict.holds(parse(old_text)[1], v)]
     clean = contradict.without_values(body, gone)
     if clean != body:  # the new record states only what holds now
         text = new.read_text()
         new.write_text(text[: text.rindex(body)] + clean + "\n")
-    why = meta.get("why", "")
-    if gone and any(contradict.holds(why, v) for v in gone):  # the served line shows the reason too
-        set_field(new, "why", contradict.without_value_words(why, gone))
+    if gone:  # the record's why may name them; the served line won't (serve.line_for)
+        set_field(new, "replaced", ", ".join(gone))
     return moved
 
 

@@ -29,16 +29,48 @@ def line_for(record):
     shortened at a word boundary; who and when are always kept."""
     meta = record["meta"]
     text = " ".join((record["body"] or "").split()) or meta.get("why", "")
+    until = (meta.get("until") or "").strip()
+    held = until.lower() not in ("", "none", "n/a", "-")
+    if held:  # the decision, and the sentence that states the hold, both kept whole
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        hold = next((s for s in sentences[1:] if HOLD_WORDS.search(s)), "")
+        text = sentences[0] + (" " + hold if hold else "")
     why = " ".join(meta.get("why", "").split()).rstrip(".")
+    replaced = [v.strip() for v in meta.get("replaced", "").split(",") if v.strip()]
+    if replaced:  # a served line never names a replaced value
+        why = contradict.without_value_words(why, replaced)
+        text = contradict.without_values(text, replaced)
     if why.startswith("not stated"):
         why = ""  # the record says the person gave no reason; the served line just leaves it out
     source = short_source(meta.get("source", ""))
     where = shorten(applies_in(record), 60)
     room = MAX_LINE - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
-    text = shorten(text, max(60, room * 2 // 3))
+    text = text if held else shorten(text, max(60, room * 2 // 3))  # a hold is never cut off
     why = shorten(why, max(30, room - len(text)))
+    if held:
+        text = text.rstrip() + (f" (until {until})" if f"until {until}".lower() not in text.lower() else "")
+        if adds_are_fine(record):
+            text += " (adding new code beside the existing code is fine)"
     tail = "; ".join(part for part in (f"why: {why}" if why else "", where, source) if part)
     return f"- {text}" + (f" ({tail})" if tail else "")
+
+
+HOLD_WORDS = re.compile(r"\b(until|before|yet|hold|leave|don't|do not|not to|intentional|rollout|untouched|alone)\b", re.I)
+
+
+def adds_are_fine(record):
+    """A hold whose protected files have functions: new code beside them isn't held (protect.hits)."""
+    import protect  # here: protect imports this module's neighbours
+    if not protect.is_freeze(record) or "path" not in record:
+        return False
+    project = Path(record["path"]).resolve().parents[2]
+    files = [g for g in protect.field_list(record["meta"].get("protects")) if "::" not in g and "*" not in g]
+    files += [p for p, _ in protect.regions(record)]
+    for name in files:
+        target = project / name
+        if target.is_file() and protect.DEFINITION.search(target.read_text(errors="replace")):
+            return True
+    return False
 
 
 def applies_in(record):
