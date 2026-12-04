@@ -53,6 +53,8 @@ def claude_args(plugin_dir, model, max_turns, allow, debug_file, resume=None):
 def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout, allow=(), resume=None):
     """Send one message; return a Turn read from the stream. The prompt goes in on stdin."""
     env = {**os.environ, **TRY_PLUGIN_ENV}
+    # Test-only stand-ins (tests/driver/bin, e.g. pnpm) first on the session's PATH; nothing is installed.
+    env["PATH"] = f"{Path(__file__).resolve().parent / 'bin'}{os.pathsep}{env.get('PATH', '')}"
     env.pop("CLAUDE_CODE_PLUGIN_DIRS", None)  # try-plugin unsets it too
     debug_file = Path(raw_file).with_suffix(".debug.log")
     args = claude_args(plugin_dir, model, max_turns, list(allow), debug_file, resume)

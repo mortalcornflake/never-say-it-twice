@@ -244,6 +244,25 @@ def main():
     print(json.dumps({"decision": "block", "reason": reason}))
 
 
+GENERIC = {"rule", "decision", "fact", "note", "memory", "hold", "change", "changes", "keep", "kept", "until"}
+
+
+def related(record_id, old_meta, old_body, meta, body):
+    """True if a follow-up block is about the kept record: it carries a condition of its own (an until:
+    it's the condition the follow-up asked for), or it shares a path or a topic word with the record."""
+    if protect.until_of({"meta": meta}):
+        return True
+    def paths(m, b):
+        found = [p.split("::")[0] for k in ("applies", "protects") for p in protect.field_list(m.get(k, ""))]
+        return {p for p in found + protect.PATHS.findall(b) if "/" in p or "." in p}
+    old_paths, new_paths = paths(old_meta, old_body), paths(meta, body)
+    if any(a == b or protect.matches(b, [a]) or protect.matches(a, [b]) for a in old_paths for b in new_paths):
+        return True
+    topic = {w for w in re.findall(r"[a-z]{4,}", record_id.lower()) if w not in GENERIC}
+    new_words = set(re.findall(r"[a-z]{4,}", (meta.get("topic", "") + " " + body).lower()))
+    return bool(topic & new_words)
+
+
 def merge_into(project, block, record_id):
     """A block written right after a kept memory, adding its condition ("don't change anything yet"),
     without `replaces:` or replacing that very record: merge it into that record, so one record holds the decision, its reason and its
@@ -254,8 +273,10 @@ def merge_into(project, block, record_id):
     replaces = meta.get("replaces", "").strip("`'\" ").removesuffix(".md")
     if not meta or (replaces and replaces != record_id) or not old_path.exists():
         return block  # a block replacing the record the condition is about is merged too: the decision stays
-    meta.pop("replaces", None)
     old_meta, old_body = ledger.parse(old_path.read_text())
+    if not related(record_id, old_meta, old_body, meta, body):  # another subject (a one-off task, say):
+        return re.sub(rf"(?m)^replaces:\s*`?{re.escape(record_id)}(\.md)?`?\s*\n", "", block)  # leave the kept one be
+    meta.pop("replaces", None)
     first = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body else ""
     decision = set(re.findall(r"[a-z][a-z0-9_]{3,}", first.lower()))
     restated = decision and len(decision & set(re.findall(r"[a-z][a-z0-9_]{3,}", body.lower()))) >= 0.6 * len(decision)
@@ -273,6 +294,13 @@ def merge_into(project, block, record_id):
             merged["source"] = f"{old_source} and {quote.group(0)}"
     elif old_source and not new_source:
         merged["source"] = old_source
+    if protect.until_of({"meta": old_meta}) and not protect.until_of({"meta": merged}):
+        merged["until"] = old_meta["until"]  # a merge never clears a real end condition
+    for key in ("applies", "protects"):  # nor narrows where it applies or what it protects
+        items = [i for v in (old_meta.get(key, ""), meta.get(key, "")) for i in protect.field_list(v)]
+        items = [i for i in dict.fromkeys(items) if i.lower() not in ("everywhere", "none", "")]
+        if items:
+            merged[key] = ", ".join(items)
     merged.setdefault("topic", record_id.replace("-", " "))
     return "---\n" + "".join(f"{k}: {v}\n" for k, v in merged.items()) + "---\n" + merged_body + "\n"
 

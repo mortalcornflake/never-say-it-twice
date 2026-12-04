@@ -31,7 +31,7 @@ All of it is plain command hooks: `solution/hooks/hooks.json`, with scripts in `
 3. **Apply a rule only where it belongs** (`serve.py`, `before_tool.py`):
    - Records that apply everywhere are one short line each in a marked section of `CLAUDE.md`.
    - Records limited to paths become `.claude/rules/nsit-<record>.md` with `paths:`, and are also given to Claude when it writes a file there.
-   - Records about a kind of task ("when deploying") are served as such and brought up when a message or a shell command does that task.
+   - Records about a kind of task ("when deploying") are served as such and brought up when a message or a shell command does that task. If the rule names steps to run first (the tests, a `git status` check) and they haven't run in the session, the first command that does the task is denied once, naming the steps; a second try goes through, and you can overrule.
 4. **Learn from what went wrong** (`after_bash.py`). Failed commands are held. When a later command works for the same goal, Claude is asked once for a fact naming every failed command, the one that worked, and anything that had to run first (a `cd`, a service to start).
 5. **Keep the instructions clean.** A correction replaces the record it contradicts rather than adding a second. Only records holding a value the correction names as old ("not yarn", "the fra-1 target was removed") are replaced; one that merely shares a word with it stays. If the outdated line is one *you* wrote in `CLAUDE.md`, Claude is asked to replace that exact line with the normal Edit tool, so you see the change. The plugin never writes your lines itself, and the record keeps the old line and where it was.
 6. **Stop a rule being broken again** (`protect.py`, `before_tool.py`):

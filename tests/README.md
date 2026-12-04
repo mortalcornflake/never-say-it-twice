@@ -108,5 +108,7 @@ There's one case for each of the six jobs, two for job 2 (retire-until and retir
 
 `variants.json` lists the words that change from try to try. `python3 tests/driver/fixture.py webshop --seed 3` makes one copy to look at.
 
+**Tool stand-ins (`tests/driver/bin/`).** The driver puts this folder first on every test session's PATH, in both modes; nothing is installed globally. It holds `pnpm`, a small stdlib-Python stand-in: `ledgerly` is a pnpm project after L2-pnpm-correction's session 2, and pnpm isn't on the machine. It runs a `package.json` script (`pnpm lint`, `pnpm run build`, `pnpm -C web lint`, `pnpm --filter ledgerly-web lint`), treats `pnpm install` as done, and answers `--version`.
+
 ## Results
 Each round writes `tests/results/<UTC time>/scorecard.md` and `scorecard.json`. Both are committed, with fake secrets and temp paths blanked. The raw streams go in `raw/` next to them, which git ignores.

@@ -1,0 +1,100 @@
+"""Steps a kept task rule says to run first ("when deploying, run the tests first and check the
+migrations folder has no uncommitted changes"). The first command in a session that does the task
+while a step hasn't run gets one deny naming the rule and the steps; never a second one.
+"""
+import re
+from pathlib import Path
+
+import ledger
+
+RAN = "ran.json"            # commands run this session (redacted, capped)
+REMINDED = "reminded.json"  # task rules already reminded about this session
+MAX_RAN = 60
+# Programs that read or edit a file rather than run it: `sed -n 1,5p scripts/deploy.sh` isn't a deploy.
+NOT_RUNNING = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "printf", "sed", "awk", "find",
+               "wc", "file", "stat", "vim", "vi", "nano", "code", "diff", "git", "chmod", "touch", "cp", "mv", "rm",
+               "mkdir", "open", "which", "type", "man", "tree", "bat"}
+TEST = re.compile(r"\b(run_tests|pytest|unittest|jest|vitest|mocha|rspec|phpunit|go test|cargo test|"
+                  r"(npm|pnpm|yarn|bun) (run )?test|make test|node --test|tox)\b")
+
+
+def segments(command):
+    return [s.strip() for s in re.split(r"&&|\|\||;|\|", command) if s.strip()]
+
+
+def does_task(command, stems):
+    """True if the command runs something named for the task: the program, or what it's given to run
+    (`./scripts/deploy.sh`, `make deploy`, `npm run deploy:staging`, `fly deploy`)."""
+    for segment in segments(command):
+        words = [w for w in segment.split() if not re.match(r"[A-Z_][A-Z0-9_]*=", w)]
+        if not words or Path(words[0]).name in NOT_RUNNING or words[0] == "cd":
+            continue
+        for word in [words[0]] + [w for w in words[1:4] if not w.startswith("-")]:
+            parts = re.split(r"[-_.:/]", Path(word).name.lower())
+            if any(ledger.stem(p) in stems for p in parts if p):
+                return True
+    return False
+
+
+def required(record):
+    """[(label, test on a run command)] for the steps the rule names: the tests, a lint or build, a git
+    status/diff check (of a folder it names), and any backticked command."""
+    body = record["body"]
+    found = []
+    if re.search(r"\btests?\b", body, re.I):
+        found.append(("run the tests", lambda c: bool(TEST.search(c))))
+    if re.search(r"\blint", body, re.I):
+        found.append(("run the linter", lambda c: "lint" in c))
+    check = re.search(r"\b(uncommitted|committed|clean|git status|git diff)\b", body, re.I)
+    if check:
+        folder = re.search(r"\b(migrations?|[\w.-]+/)", body[max(0, check.start() - 80):check.end() + 80], re.I)
+        name = folder.group(1).rstrip("/") if folder else ""
+        label = f"check {name} for uncommitted changes" if name else "check for uncommitted changes"
+        found.append((label, lambda c, n=name.lower(): git_check(c, n)))
+    for command in re.findall(r"`([^`]+)`", body):
+        if not re.search(r"\b(deploy|release|publish)\b", command, re.I):
+            found.append((f"run `{command}`", lambda c, want=" ".join(command.split()): want in " ".join(c.split())))
+    return found
+
+
+def git_check(command, folder):
+    """A `git status` or `git diff` that names the folder, or names no path (which covers it too)."""
+    for segment in segments(command):
+        m = re.match(r"git(?:\s+-C\s+\S+)?\s+(status|diff)\b(.*)", segment)
+        if m:
+            paths = [w for w in m.group(2).split() if not w.startswith("-")]
+            if not folder or not paths or any(folder.rstrip("s") in p.lower() for p in paths):
+                return True
+    return False
+
+
+def missing(project, session, record):
+    """The labels of the steps this session hasn't run yet."""
+    state = ledger.load_state(project, RAN) or {}
+    ran = state.get("commands", []) if state.get("session") == session else []
+    return [label for label, done in required(record) if not any(done(c) for c in ran)]
+
+
+def remember(project, session, command):
+    """after_bash: keep the command as run this session."""
+    state = ledger.load_state(project, RAN) or {}
+    if state.get("session") != session:
+        state = {"session": session, "commands": []}
+    state["commands"] = (state["commands"] + [command[:300]])[-MAX_RAN:]
+    ledger.save_state(project, RAN, state)
+
+
+def reminder(project, session, command):
+    """(record, [missing steps]) for the first task command in this session that skips a kept task
+    rule's steps; None otherwise (or once that rule was reminded about)."""
+    done = ledger.load_state(project, REMINDED) or {}
+    already = done.get("ids", []) if done.get("session") == session else []
+    for record in ledger.records(project):
+        stems = set(ledger.task_words(record))
+        if not ledger.is_active(record) or not stems or record["id"] in already or not does_task(command, stems):
+            continue
+        gaps = missing(project, session, record)
+        if gaps:
+            ledger.save_state(project, REMINDED, {"session": session, "ids": already + [record["id"]]})
+            return record, gaps
+    return None

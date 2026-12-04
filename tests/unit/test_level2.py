@@ -227,6 +227,9 @@ class TaskScope(unittest.TestCase):
         out = hook("on_prompt.py", self.project, {"prompt": "deploy to staging please"})
         self.assertIn("Run the tests first", out["hookSpecificOutput"]["additionalContext"])
         out = hook("before_tool.py", self.project, {"tool_name": "Bash", "tool_input": {"command": "./scripts/deploy.sh staging"}})
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")  # G3-F: the steps' one reminder
+        self.assertIn("Run the tests first", out["hookSpecificOutput"]["permissionDecisionReason"])
+        out = hook("before_tool.py", self.project, {"tool_name": "Bash", "tool_input": {"command": "./scripts/deploy.sh staging"}})
         self.assertIn("Run the tests first", out["hookSpecificOutput"]["additionalContext"])
         self.assertIsNone(hook("on_prompt.py", self.project, {"prompt": "add a Rollback paragraph to the docs"}))
 

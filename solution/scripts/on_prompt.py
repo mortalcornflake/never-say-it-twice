@@ -27,7 +27,7 @@ REASON = r"\b(because|since|so that|otherwise|or else|which means|that's why|tha
          r"they're generated|is generated|expects?|relies on|rely on|makes|breaks?|they read|it reads)\b|" \
          r"\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b"
 # A condition or timing added to something just agreed: "Don't change anything yet, I'll sort the rollout next week."
-CONDITION = r"\b(not yet|yet|for now|next week|next month|later|until|after the|before the|rollout|for the moment|" \
+CONDITION = r"\b(not yet|yet|for now|next week|next month|later|until|rollout|for the moment|" \
             r"temporar\w*|only once|once the)\b"
 NEGATION = r"\b(not|isn't|isnt|aren't|wasn't|hasn't|haven't|won't|no|never|yet)\b"
 MAX_WORDS = 400

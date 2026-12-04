@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""A small pnpm stand-in for the test sessions only (put on their PATH by tests/driver/session.py; never
+installed globally). It runs a package.json script the way pnpm does, which is all the fixtures need:
+
+  pnpm [-C <dir> | --dir <dir> | --filter <name>] [run] <script> [args...]
+  pnpm install | i | --version | -v
+
+Scripts run with `sh -c` in the package's folder, with its node_modules/.bin on the PATH.
+"""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+VERSION = "9.12.0"
+
+
+def find_package(name, start):
+    """The folder of the package.json named `name`, at or under `start` (skipping node_modules)."""
+    for root, dirs, files in os.walk(start):
+        dirs[:] = [d for d in dirs if d not in ("node_modules", ".git")]
+        if "package.json" in files:
+            try:
+                if json.loads((Path(root) / "package.json").read_text()).get("name") == name:
+                    return Path(root)
+            except (OSError, ValueError):
+                pass
+    return None
+
+
+def main(argv):
+    folder, args = Path.cwd(), list(argv)
+    while args and args[0].startswith("-"):
+        flag = args.pop(0)
+        if flag in ("-v", "--version"):
+            print(VERSION)
+            return 0
+        if flag in ("-C", "--dir", "--filter", "-F") and args:
+            value = args.pop(0)
+            found = folder / value if flag in ("-C", "--dir") else find_package(value, folder)
+            if found is None or not (found / "package.json").exists():
+                print(f"pnpm: no package matches {value!r}", file=sys.stderr)
+                return 1
+            folder = found
+        elif flag.startswith("--dir=") or flag.startswith("--filter="):
+            args.insert(0, flag.split("=", 1)[1])
+            args.insert(0, flag.split("=", 1)[0])
+    if not args:
+        print(f"pnpm {VERSION} (test stand-in): give a script to run", file=sys.stderr)
+        return 1
+    if args[0] in ("install", "i", "add"):
+        print("Lockfile is up to date, resolution step is skipped\nDone in 0.1s")
+        return 0
+    if args[0] == "run":
+        args.pop(0)
+    if not args:
+        print("pnpm: no script named", file=sys.stderr)
+        return 1
+    package = folder / "package.json"
+    if not package.exists():
+        print(f"ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND  No package.json was found in {folder}", file=sys.stderr)
+        return 1
+    scripts = json.loads(package.read_text()).get("scripts", {})
+    script, rest = args[0], args[1:]
+    if script not in scripts:
+        print(f"ERR_PNPM_NO_SCRIPT  Missing script: {script}", file=sys.stderr)
+        return 1
+    print(f"\n> {json.loads(package.read_text()).get('name', folder.name)} {script} {folder}\n> {scripts[script]}\n", flush=True)
+    env = {**os.environ, "PATH": f"{folder / 'node_modules' / '.bin'}{os.pathsep}{os.environ.get('PATH', '')}"}
+    command = scripts[script] + ("" if not rest else " " + " ".join(rest))
+    return subprocess.run(["sh", "-c", command], cwd=folder, env=env).returncode
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

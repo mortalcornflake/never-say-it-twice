@@ -11,6 +11,7 @@ import time
 
 import ledger
 import protect
+import steps
 import redact
 
 # Word edges are letters only, so run_tests.py, test_tax.py and test:unit count as tests.
@@ -98,6 +99,7 @@ def main():
         written = protect.bash_writes(command, project)
         if any(w.endswith(("CLAUDE.md", "CLAUDE.local.md")) or w.lstrip("./").startswith(".claude") for w in written):
             redact.sweep(project)  # a shell write to memory goes through the filter too
+    steps.remember(project, data.get("session_id"), redact.redact(relative(command, project), redact.known_secrets(project)))
     what, segments = runners(relative(command, project))
     if not what:
         record_setup(project, data, relative(command, project))

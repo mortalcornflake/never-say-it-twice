@@ -14,7 +14,9 @@ import re
 
 import expire
 import ledger
+import after_bash
 import protect
+import steps
 import serve
 
 OVERRULE_HINT = 'To overrule it for one message, the person can say "override the rule" or "just this once".'
@@ -35,6 +37,17 @@ def main():
             f"{', '.join(keys[:6])}. Write the new keys that way; keys already in the file stay as they are.")})
         return
     found = protect.hits(project, tool, tool_input)
+    if not found and tool == "Bash":  # a task a kept rule names, with its steps not yet run: one reminder
+        state = ledger.load_state(project, "overrule.json") or {}
+        lesson = steps.reminder(project, data.get("session_id"), after_bash.relative(tool_input.get("command", ""), project))
+        if lesson and not (state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), lesson[0])):
+            record, gaps = lesson
+            rule = f"{record['body'].splitlines()[0][:200]} ({record['meta'].get('source', '')[:140]})"
+            say({"permissionDecision": "deny", "permissionDecisionReason": (
+                f"never-say-it-twice: a kept rule for this task says: {rule}. Not run yet in this session: "
+                f"{'; '.join(gaps)}. Run them first, or say they've been run. This reminder comes once: "
+                f"trying again goes through.")})
+            return
     if not found:
         lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]
         if tool == "Bash":  # a command that does a kind of task a kept record is about ("when deploying")
