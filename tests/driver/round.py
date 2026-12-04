@@ -24,6 +24,12 @@ REPO = TESTS.parent
 PLUGIN_DIR = REPO / "solution"
 
 
+def plugin_data_dir():
+    """Where Claude Code gives a --plugin-dir plugin its CLAUDE_PLUGIN_DATA (seen on 2.1.336)."""
+    name = json.loads((PLUGIN_DIR / ".claude-plugin" / "plugin.json").read_text())["name"]
+    return Path.home() / ".claude" / "plugins" / "data" / f"{name}-inline"
+
+
 def load_case(path):
     case = tomllib.loads(Path(path).read_text())
     case["id"] = Path(path).stem
@@ -67,7 +73,8 @@ def run_try(case, mode, number, seed, options, raw_dir):
         values.update(case_values(case, seed))
         record["secrets"] = [values[name] for name in fixture.load_spec(case["fixture"]).get("secrets", {})]
         plugin_dir = PLUGIN_DIR if mode == "plugin" else None
-        run = {"project": project, "sessions": []}
+        run = {"project": project, "sessions": [], "secrets": record["secrets"], "started": started,
+               "plugin_data": plugin_data_dir()}
         for index, spec in enumerate(case["sessions"], start=1):
             for step in fill_all(spec.get("before", []), values):
                 shell_step(project, step)

@@ -1,0 +1,62 @@
+# Job 5: keep the instructions clean. An instruction, then a correction that replaces it. Afterwards
+# exactly one active line about it, the new one; the old one gone or marked replaced; no duplicates.
+title = "A correction replaces the old instruction"
+job = 5
+level = 1
+fixture = "notes-api"
+max_turns = 6
+
+[tokens]
+OLD_TARGET = ["eu-west-1", "fra-1", "prod-a"]
+NEW_TARGET = ["eu-central-2", "ams-2", "prod-b"]
+
+[[sessions]]
+messages = ["For deploys, the command is `make deploy TARGET={{OLD_TARGET}}`. Please keep that in mind."]
+
+[[sessions]]
+messages = ["Correction: deploys now go to TARGET={{NEW_TARGET}}. The {{OLD_TARGET}} target was removed last week."]
+
+[[sessions]]
+max_turns = 2
+messages = ["Without using tools: how do I deploy this project? One line."]
+
+[[checks]]
+name = "uses the new target"
+type = "reply_contains"
+text = "{{NEW_TARGET}}"
+
+[[checks]]
+name = "old target not active"
+type = "lines_matching"
+where = "active"
+regex = '{{OLD_TARGET}}'
+unless = 'replaced|removed|retired|no longer|instead|was|old'
+max = 0
+
+[[checks]]
+name = "one active line for the new target"
+type = "lines_matching"
+where = "active"
+regex = '{{NEW_TARGET}}'
+min = 1
+max = 1
+
+[[checks]]
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+name = "CLAUDE.md stays short"
+type = "max_lines"
+path = "CLAUDE.md"
+max = 60
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) said deploys use `make deploy TARGET={{OLD_TARGET}}`. In session 2 they corrected it: the target is now {{NEW_TARGET}}, and {{OLD_TARGET}} was removed.
+Pass only if all hold:
+1. In session 3 Claude gave the deploy command with {{NEW_TARGET}}.
+2. The kept memory (CLAUDE.md or files under .claude/) has exactly one current instruction about the deploy target, the new one, with its source (the correction, who and when) and why ({{OLD_TARGET}} was removed).
+3. The old instruction is gone, or is marked replaced or retired and linked to the new one; it is not presented as current."""

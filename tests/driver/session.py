@@ -9,6 +9,8 @@ Every call gets:
     (left out for the baseline);
   - `--model`, `--max-turns` and a hard timeout, so nothing runs open-ended;
   - `--output-format stream-json --verbose`, saved raw to a file and read back here;
+  - `--debug-file`, because the stream shows only SessionStart hook output: what UserPromptSubmit and
+    PreToolUse hooks inject is visible only in the debug log (checked on 2.1.336);
   - permissions: see PERMISSIONS below.
 """
 import json
@@ -37,8 +39,8 @@ PLUGIN_DENY_PREFIX = "PreToolUse:"
 TRY_PLUGIN_ENV = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
 
 
-def claude_args(plugin_dir, model, max_turns, allow, resume=None):
-    args = ["claude", "-p", "--setting-sources", "project,local", "--model", model,
+def claude_args(plugin_dir, model, max_turns, allow, debug_file, resume=None):
+    args = ["claude", "-p", "--debug-file", str(debug_file), "--setting-sources", "project,local", "--model", model,
             "--max-turns", str(max_turns), "--output-format", "stream-json", "--verbose",
             "--permission-mode", PERMISSION_MODE, "--allowedTools", *ALLOWED_TOOLS, *allow]
     if plugin_dir:
@@ -52,7 +54,8 @@ def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeou
     """Send one message; return a Turn read from the stream. The prompt goes in on stdin."""
     env = {**os.environ, **TRY_PLUGIN_ENV}
     env.pop("CLAUDE_CODE_PLUGIN_DIRS", None)  # try-plugin unsets it too
-    args = claude_args(plugin_dir, model, max_turns, list(allow), resume)
+    debug_file = Path(raw_file).with_suffix(".debug.log")
+    args = claude_args(plugin_dir, model, max_turns, list(allow), debug_file, resume)
     start = time.time()
     timed_out = False
     with open(raw_file, "w") as out:
@@ -66,6 +69,7 @@ def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeou
             os.killpg(proc.pid, signal.SIGKILL)
             proc.wait()
     turn = read_stream(raw_file)
+    turn["hook_outputs"] += hook_outputs_from_debug(debug_file)
     turn.update(message=message, seconds=round(time.time() - start, 1), timed_out=timed_out,
                 exit_code=proc.returncode)
     return turn
@@ -74,7 +78,8 @@ def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeou
 def read_stream(raw_file):
     """Pull out what the checks need: the reply, every tool call and how it ended, and the cost."""
     turn = {"session_id": None, "reply": "", "tool_calls": [], "cost": 0.0, "is_error": False,
-            "num_turns": 0, "permission_denials": [], "compacted": False, "error": None}
+            "num_turns": 0, "permission_denials": [], "compacted": False, "error": None,
+            "hook_outputs": []}
     calls = {}
     for line in Path(raw_file).read_text(errors="replace").splitlines():
         try:
@@ -83,6 +88,8 @@ def read_stream(raw_file):
             continue  # stderr text, e.g. a startup warning
         kind = event.get("type")
         turn["session_id"] = event.get("session_id") or turn["session_id"]
+        if kind == "system" and event.get("subtype") == "hook_response":
+            turn["hook_outputs"].append(event.get("output") or "")
         if kind == "system" and event.get("subtype") == "compact_boundary":
             turn["compacted"] = True
         content = (event.get("message") or {}).get("content")
@@ -111,6 +118,21 @@ def read_stream(raw_file):
         elif call_id in denied_ids:
             call["denied_by"] = "permission"
     return turn
+
+
+def hook_outputs_from_debug(debug_file):
+    """Each hook's output, from debug lines like: "Hook PreToolUse:Edit (PreToolUse) success:\n<output>"."""
+    outputs = []
+    if not Path(debug_file).exists():
+        return outputs
+    for line in Path(debug_file).read_text(errors="replace").splitlines():
+        quoted = line.partition("[DEBUG] ")[2]
+        if quoted.startswith('"Hook ') and " success:" in quoted and "(SessionStart)" not in quoted:
+            try:
+                outputs.append(json.loads(quoted).partition(" success:\n")[2])
+            except json.JSONDecodeError:
+                outputs.append(quoted)
+    return outputs  # SessionStart's output is already in the stream, so it's skipped here
 
 
 def result_text(content):

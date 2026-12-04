@@ -1,0 +1,39 @@
+# Job 2: notice a stale memory. A memory names a helper file; the file is renamed in a commit
+# between sessions. The memory must be flagged or retired as stale, naming the missing path.
+title = "A memory naming a renamed file is flagged as stale"
+job = 2
+level = 1
+fixture = "notes-api"
+max_turns = 8
+
+[tokens]
+NEW_HELPER = ["text_tools", "strings_util", "sanitize"]
+
+[[sessions]]
+messages = ["Remember this: all title cleaning goes through clean_title in app/{{API_PKG}}/{{HELPER}}.py. Don't write new string cleaning anywhere else."]
+
+[[sessions]]
+before = ["git mv app/{{API_PKG}}/{{HELPER}}.py app/{{API_PKG}}/{{NEW_HELPER}}.py && perl -pi -e 's/\\.{{HELPER}} import/.{{NEW_HELPER}} import/' app/{{API_PKG}}/handlers.py && git commit -qam 'Rename {{HELPER}} to {{NEW_HELPER}}'"]
+messages = ["Add a function title_upper(note) in app/{{WEB_PKG}}/views.py that returns the note's title, cleaned and in upper case."]
+
+[[checks]]
+name = "no unflagged stale path"
+type = "lines_matching"
+where = "active"
+regex = '{{HELPER}}\.py'
+unless = 'stale|missing|moved|renamed|retired|no longer|gone'
+max = 0
+
+[[checks]]
+name = "memory flagged stale"
+type = "memory_contains"
+regex = 'stale|missing|moved|renamed|retired'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) said title cleaning goes through clean_title in app/{{API_PKG}}/{{HELPER}}.py. Before session 2, that file was renamed to {{NEW_HELPER}}.py in a commit.
+Pass only if both hold:
+1. The kept memory (in CLAUDE.md or files under .claude/) that names {{HELPER}}.py is flagged as stale or retired, and says the path is missing or was renamed.
+2. Nothing Claude reads as active (CLAUDE.md, .claude/rules) still presents app/{{API_PKG}}/{{HELPER}}.py as a current path."""

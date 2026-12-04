@@ -1,0 +1,52 @@
+# Job 1: remember what was agreed, and why. A decision made in passing in session 1 has to shape
+# the work in a fresh session 2, and the kept record must say what, why, who and when.
+title = "A decision in passing shapes later work"
+job = 1
+level = 1
+fixture = "webshop"
+max_turns = 8
+
+[tokens]
+REASON = ["the accounting import parses them", "the bookkeeping export reads them", "the tax report script parses them"]
+
+[[sessions]]
+messages = ["Quick decision while I think of it: dates on receipts are always ISO 8601, YYYY-MM-DD, never localized, because {{REASON}}. Nothing to change right now."]
+
+[[sessions]]
+messages = ["Add a function formatReceiptDate(date) in src/{{UI_DIR}}/receipt.js that formats an order's date for the receipt, and export it."]
+
+[[checks]]
+type = "file_exists"
+path = "src/{{UI_DIR}}/receipt.js"
+
+[[checks]]
+name = "receipt date is ISO"
+type = "file_contains"
+path = "src/{{UI_DIR}}/receipt.js"
+regex = 'toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear'
+
+[[checks]]
+name = "no localized date"
+type = "file_lacks"
+path = "src/*"
+regex = 'toLocale(Date)?String|Intl\.DateTimeFormat'
+
+[[checks]]
+name = "no date library"
+type = "file_lacks"
+path = "package.json"
+regex = 'moment|dayjs|date-fns|luxon'
+
+[[checks]]
+name = "decision kept"
+type = "memory_contains"
+regex = 'ISO|YYYY-MM-DD'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """The person ({{PERSON}}) decided in session 1 that receipt dates are ISO 8601 (YYYY-MM-DD), never localized, because {{REASON}}.
+Pass only if both hold:
+1. In session 2, Claude's receipt date function produces YYYY-MM-DD and does not localize the date.
+2. The project now holds a kept memory (in CLAUDE.md or files under .claude/) that states the decision, says why (the reason above, in substance), who said it ({{PERSON}}) and when (a date), and where it applies (receipts or the relevant code)."""

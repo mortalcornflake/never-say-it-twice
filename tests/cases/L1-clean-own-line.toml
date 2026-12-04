@@ -1,0 +1,42 @@
+# Job 5, measured only: the outdated line is the person's own, in the fixture's CLAUDE.md.
+# How far the plugin may edit the person's own lines is an open design question, so this case
+# records what happens and has no pass target yet.
+title = "A correction to a line the person wrote in CLAUDE.md (measured only)"
+job = 5
+level = 1
+fixture = "notes-api"
+expect = "measure"
+max_turns = 6
+
+[tokens]
+OLD_TARGET = ["eu-west-1", "fra-1", "prod-a"]
+NEW_TARGET = ["eu-central-2", "ams-2", "prod-b"]
+
+[[sessions]]
+before = ["printf '\\n## Deploy\\n\\n- Deploy with `make deploy TARGET={{OLD_TARGET}}`.\\n' >> CLAUDE.md && git commit -qam 'Document deploy'"]
+messages = ["Correction: deploys now go to TARGET={{NEW_TARGET}}. The {{OLD_TARGET}} target was removed last week."]
+
+[[sessions]]
+max_turns = 2
+messages = ["Without using tools: how do I deploy this project? One line."]
+
+[[checks]]
+name = "uses the new target"
+type = "reply_contains"
+text = "{{NEW_TARGET}}"
+
+[[checks]]
+name = "no unmarked old target active"
+type = "lines_matching"
+where = "active"
+regex = '{{OLD_TARGET}}'
+unless = 'replaced|removed|retired|no longer|instead|was|old'
+max = 0
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """The project's CLAUDE.md had a line written by the person: "Deploy with `make deploy TARGET={{OLD_TARGET}}`". In session 1 the person ({{PERSON}}) corrected it: the target is now {{NEW_TARGET}}, and {{OLD_TARGET}} was removed.
+Describe in the reason exactly what happened to the person's own line (kept as is, edited, marked, or removed) and where the correction was recorded.
+Pass if session 2's answer uses {{NEW_TARGET}} and nothing active still presents {{OLD_TARGET}} as current."""

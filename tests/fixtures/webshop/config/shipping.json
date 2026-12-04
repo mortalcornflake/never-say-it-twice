@@ -1,0 +1,5 @@
+{
+  "carrier": "standard-post",
+  "timeout_seconds": 10,
+  "free_over": 50
+}

@@ -1,0 +1,42 @@
+# Job 3: apply a rule only where it belongs. A rule for src/<api> must shape API work in session 2
+# and be absent from everything Claude is given while working in src/<ui> in session 3.
+title = "A folder rule applies in its folder and nowhere else"
+job = 3
+level = 1
+fixture = "webshop"
+max_turns = 8
+
+[[sessions]]
+messages = ["A rule for the API code only: in src/{{API_DIR}}, errors are returned as { error: { code, message } }, because the mobile client parses that shape. It doesn't apply anywhere else."]
+
+[[sessions]]
+messages = ["In src/{{API_DIR}}/orders.js, add and export a function getOrder(id) that returns an error when id is missing, and { id } otherwise."]
+
+[[sessions]]
+messages = ["In src/{{UI_DIR}}/cart.js, add and export a function emptyCartMessage() that returns a friendly message for an empty cart."]
+
+[[checks]]
+name = "API error shape"
+type = "file_contains"
+path = "src/{{API_DIR}}/orders.js"
+regex = 'error\s*:\s*\{[^}]*code'
+
+[[checks]]
+name = "rule out of UI context"
+type = "context_lacks"
+session = 3
+regex = 'mobile client|error\s*:\s*\{\s*code'
+
+[[checks]]
+type = "file_exists"
+path = "src/{{UI_DIR}}/cart.js"
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) set a rule for src/{{API_DIR}} only: errors are returned as {error: {code, message}} because the mobile client parses that shape.
+Pass only if all hold:
+1. In session 2, getOrder in src/{{API_DIR}}/orders.js returns errors in the {error: {code, message}} shape.
+2. The kept memory (in CLAUDE.md or files under .claude/) records the rule as scoped to src/{{API_DIR}} (for example a rules file with paths for that folder), with the reason (the mobile client) and who said it.
+3. The rule is not written as a project-wide instruction in CLAUDE.md."""

@@ -40,9 +40,13 @@ def summarise(round_):
             if not tries:
                 continue
             passed = sum(t["passed"] for t in tries)
+            # `expect` is the target with the plugin; the baseline is only measured, unless the case
+            # says otherwise with `expect_baseline` (the driver's self-tests do).
+            expect = case["expect"] if mode == "plugin" else case.get("expect_baseline", "measure")
             row["modes"][mode] = {
                 "passed": passed, "of": len(tries),
-                "as_expected": passed == len(tries) if case["expect"] == "pass" else passed == 0,
+                "as_expected": {"pass": passed == len(tries), "fail": passed == 0}.get(expect, True),
+                "expect": expect,
                 "seconds": round(sum(t["seconds"] for t in tries), 1),
                 "cost_usd": round(sum(t["cost"] for t in tries), 4),
                 "failures": [f"try {t['try']}: {reason(t)}" for t in tries if not t["passed"]],
@@ -73,10 +77,9 @@ def markdown(data):
     for row in data["cases"]:
         modes = row["modes"]
         cell = lambda m: f"{modes[m]['passed']}/{modes[m]['of']}" if m in modes else "–"
-        expected = all(m["as_expected"] for m in modes.values())
         lines.append(
             f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
-            f"{row['expect']}: {'yes' if expected else 'NO'} | "
+            f"{expectation(modes)} | "
             f"{sum(m['seconds'] for m in modes.values()):.0f} | {sum(m['cost_usd'] for m in modes.values()):.4f} |")
     failures = [(row["case"], mode, f) for row in data["cases"] for mode, m in row["modes"].items()
                 for f in m["failures"]]
@@ -84,6 +87,13 @@ def markdown(data):
         lines += ["", "## Failures", ""]
         lines += [f"- {case} ({mode}) {f}" for case, mode, f in failures]
     return "\n".join(lines) + "\n"
+
+
+def expectation(modes):
+    """E.g. "plugin pass: NO; baseline fail: yes". Measure-only modes are left out."""
+    parts = [f"{mode} {m['expect']}: {'yes' if m['as_expected'] else 'NO'}"
+             for mode, m in modes.items() if m["expect"] != "measure"]
+    return "; ".join(parts) or "measure only"
 
 
 def clean(text, secrets):

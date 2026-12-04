@@ -6,6 +6,7 @@ job = "self-test"
 level = 0
 fixture = "webshop"
 expect = "fail"
+expect_baseline = "fail"
 max_turns = 2
 nonces = ["CODENAME"]
 

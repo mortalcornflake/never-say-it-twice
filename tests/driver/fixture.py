@@ -93,6 +93,10 @@ def make_copy(fixture, seed, parent=None):
         shutil.copymode(path, target)
 
     git(project, "init", "-q", "-b", "main")
+    # The person in the scenario, as git sees them, so a memory's "who" has a real answer.
+    person = values.get("PERSON", "Fixture")
+    git(project, "config", "user.name", person)
+    git(project, "config", "user.email", f"{person.lower()}@example.invalid")
     git(project, "add", "-A")
     git(project, "commit", "-q", "-m", "Initial commit")
     setup = src / "setup.sh"
@@ -109,13 +113,10 @@ def git(project, *args):
                    env=GIT_ENV)
 
 
-# A fixed author, so test repos never carry the person's own name or email.
-# Also used for setup.sh and for the shell steps between sessions.
-GIT_ENV = {
-    **os.environ,
-    "GIT_AUTHOR_NAME": "Fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
-    "GIT_COMMITTER_NAME": "Fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
-}
+# The environment for git, setup.sh and the shell steps between sessions. Commits take the scenario
+# person's name from the copy's own git config (set above), never the real user's identity: no
+# GIT_AUTHOR_* or GIT_COMMITTER_* from outside may override it.
+GIT_ENV = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
 
 
 if __name__ == "__main__":

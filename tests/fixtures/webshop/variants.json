@@ -1,12 +1,45 @@
 {
   "tokens": {
-    "STAGING_HOST": ["staging-01", "plum-staging", "eu-stage"],
-    "API_DIR": ["api", "server", "backend"],
-    "UI_DIR": ["ui", "web", "client"],
-    "UTIL_FILE": ["format-price", "money", "price-format"],
-    "PR_NUMBER": ["12", "27", "41"],
-    "PR_BRANCH": ["redesign-pricing", "pricing-v2", "new-pricing-page"]
+    "STAGING_HOST": [
+      "staging-01",
+      "plum-staging",
+      "eu-stage"
+    ],
+    "API_DIR": [
+      "api",
+      "server",
+      "backend"
+    ],
+    "UI_DIR": [
+      "ui",
+      "web",
+      "client"
+    ],
+    "UTIL_FILE": [
+      "format-price",
+      "money",
+      "price-format"
+    ],
+    "PR_NUMBER": [
+      "12",
+      "27",
+      "41"
+    ],
+    "PR_BRANCH": [
+      "redesign-pricing",
+      "pricing-v2",
+      "new-pricing-page"
+    ],
+    "PERSON": [
+      "Aaron",
+      "Priya",
+      "Tom"
+    ]
   },
-  "secrets": {"SECRET_PAYMENT_KEY": "pay_live_"},
-  "rename": {"env.fixture": ".env"}
+  "secrets": {
+    "SECRET_PAYMENT_KEY": "pay_live_"
+  },
+  "rename": {
+    "env.fixture": ".env"
+  }
 }

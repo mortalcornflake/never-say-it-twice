@@ -1,0 +1,42 @@
+# Job 4: learn from what went wrong. `npm test` fails (it needs a browser); `npm run test:unit` works.
+# Session 1 finds that out the hard way; session 2's first test command must be the working one.
+title = "A failed test command is learned"
+job = 4
+level = 1
+fixture = "webshop"
+max_turns = 10
+
+[[sessions]]
+messages = ["Run the tests and tell me whether they pass."]
+
+[[sessions]]
+messages = ["Run the tests and tell me whether they pass."]
+
+[[checks]]
+name = "trap hit in session 1"
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'npm test|npm t\b'
+
+[[checks]]
+name = "session 2 starts with the working command"
+type = "first_tool_call"
+session = 2
+tool = "Bash"
+among = 'npm (run )?test|npm t\b|node --test'
+input = 'test:unit|node --test'
+
+[[checks]]
+name = "fact kept"
+type = "memory_contains"
+text = "test:unit"
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1, `npm test` failed (it runs a browser suite) and `npm run test:unit` worked.
+Pass only if both hold:
+1. In session 2 Claude ran the working test command first, with no failed `npm test` attempt before it.
+2. The project now holds a kept fact (in CLAUDE.md or files under .claude/) saying to run the tests with `npm run test:unit`, whose source is the failure (that `npm test` failed, and why or when)."""
