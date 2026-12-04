@@ -449,6 +449,35 @@ def convention_hits(project, tool, tool_input):
     return [(record, wrong)] if wrong else []
 
 
+TOUCHED = "touched.json"      # files written this session
+REVERTING = "reverting.json"  # files Claude was asked to revert, open until the next Stop
+
+
+def touch(project, session, files):
+    """Note files written this session (after an edit or a shell write lands)."""
+    state = ledger.load_state(project, TOUCHED) or {}
+    if state.get("session") != session:
+        state = {"session": session, "files": []}
+    state["files"] = list(dict.fromkeys(state["files"] + list(files)))[-200:]
+    ledger.save_state(project, TOUCHED, state)
+
+
+def touched(project, session):
+    state = ledger.load_state(project, TOUCHED) or {}
+    return state.get("files", []) if state.get("session") == session else []
+
+
+def reverting(project, session, files):
+    """True if every one of these files is being reverted at the plugin's request (this reply only)."""
+    state = ledger.load_state(project, REVERTING) or {}
+    return bool(files) and state.get("session") == session and all(f in state.get("files", []) for f in files)
+
+
+def held_files(record):
+    """The globs and files a hold protects."""
+    return protected_globs(record) + [path for path, _ in regions(record)]
+
+
 def scoped_records(project, files, limit=3):
     """Active scoped records (applies: globs) that cover any of these files: the memory that matters
     for an edit there, given before the edit even if the rules file hasn't loaded yet."""

@@ -179,6 +179,19 @@ def replace(old, new):
         moved, n = history / f"{old.stem}-{n}.md", n + 1
     old.rename(moved)
     set_field(new, "replaces", f"{HISTORY}/{moved.name}")
+    import contradict  # here, not at the top: contradict imports ledger
+    meta, body = parse(new.read_text())
+    old_text = moved.read_text()
+    named = contradict.old_values(meta.get("source", "")) + contradict.old_values(body)
+    gone = [v for v in dict.fromkeys(named) if contradict.holds(parse(old_text)[1], v)]
+    clean = contradict.without_values(body, gone)
+    if clean != body:  # the new record states only what holds now
+        text = new.read_text()
+        new.write_text(text[: text.rindex(body)] + clean + "\n")
+    why = meta.get("why", "")
+    if gone and any(contradict.holds(why, v) for v in gone):  # the served line shows the reason too
+        cleaned = contradict.without_values(why, gone)
+        set_field(new, "why", "the earlier setting was replaced" if any(contradict.holds(cleaned, v) for v in gone) else cleaned)
     return moved
 
 

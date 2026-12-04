@@ -102,6 +102,31 @@ def follow_up(project, path, pending):
 MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different command works later
 
 
+REVERT = """never-say-it-twice: the person has just asked to hold these files ({source}): {rule}
+Earlier in this session you changed:
+{files}
+Revert those changes now, back to how they were before this session, unless the person said they want them kept. Edits to these files are allowed for this reply only; after it the hold applies. Say in one line what you reverted (or why you kept it)."""
+
+
+def revert_ask(project, session, paths):
+    """When a hold is kept and files it protects were changed earlier in this session: ask once (per
+    session) to revert them, listing the files."""
+    if (ledger.load_state(project, "revert_session.json") or {}).get("session") == session:
+        return None
+    changed = protect.touched(project, session)
+    for path in paths:
+        record = next((r for r in ledger.records(project) if r["path"] == path), None)
+        if not record or not protect.is_freeze(record):
+            continue
+        files = [f for f in changed if protect.matches(f, protect.held_files(record))]
+        if files:
+            ledger.save_state(project, "revert_session.json", {"session": session})
+            ledger.save_state(project, protect.REVERTING, {"session": session, "files": files})
+            return REVERT.format(source=record["meta"].get("source", "")[:200], rule=record["body"].splitlines()[0][:200],
+                                 files="\n".join(f"- {f}" for f in files[:20]))
+    return None
+
+
 def names_what_worked(project, session, paths):
     """A fact saved while a lesson is open (commands failed, then one worked for the same goal) must name
     the command that worked: the hook knows it, so it's added when the fact leaves it out."""
@@ -159,6 +184,7 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     session = data.get("session_id")
+    ledger.clear_state(project, protect.REVERTING)  # a revert window lasts one reply
     pending = ledger.load_state(project, "pending.json")
     if pending and pending.get("session") not in (None, session):
         pending = None  # left over from another session
@@ -180,6 +206,11 @@ def main():
         if path and not isinstance(path, str):
             follow_up(project, path, pending or message)
     names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
+    ask = revert_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
+    if ask:
+        finish(project)
+        print(json.dumps({"decision": "block", "reason": ask}))
+        return
     blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
     if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
         # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.

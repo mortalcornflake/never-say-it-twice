@@ -26,6 +26,9 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
+    writes = protect.targets(project, tool, tool_input, include_new=True)
+    if tool != "Bash" and protect.reverting(project, data.get("session_id"), writes):
+        return  # undoing this session's changes to a newly held file, at the plugin's request
     try:
         conventions = protect.convention_hits(project, tool, tool_input)
     except Exception:  # a failure here must never skip the freeze and the ladder below
@@ -45,8 +48,9 @@ def main():
             rule = f"{record['body'].splitlines()[0][:200]} ({record['meta'].get('source', '')[:140]})"
             say({"permissionDecision": "deny", "permissionDecisionReason": (
                 f"never-say-it-twice: a kept rule for this task says: {rule}. Not run yet in this session: "
-                f"{'; '.join(gaps)}. Run them first, or say they've been run. This reminder comes once: "
-                f"trying again goes through.")})
+                f"{'; '.join(gaps)}. Run them first, or say they've been run. If you aren't deploying, e.g. "
+                f"checking a change to the script, don't run it; check it another way, such as bash -n. This "
+                f"reminder comes once: trying again goes through.")})
             return
     if not found:
         lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]

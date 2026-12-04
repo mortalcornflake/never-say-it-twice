@@ -76,6 +76,22 @@ def old_values(words):
     return found
 
 
+def without_values(body, old):
+    """The body with the old values taken out: a "not X" / "instead of X" / "no longer X" phrase is cut,
+    and a sentence that still names an old value is dropped. A replaced value lives only in the history
+    record. Never empties the body."""
+    if not old:
+        return body
+    sentences, kept = re.split(r"(?<=[.!?])\s+", body.strip()), []
+    for sentence in sentences:
+        for value in old:
+            v = re.escape(value)
+            sentence = re.sub(rf"\s*[,;(]?\s*\b(?:not|instead of|no longer|rather than)\s+`?'?{v}`?'?\)?(?![\w-])", "", sentence, flags=re.I)
+        if not any(holds(sentence, value) for value in old):
+            kept.append(sentence)
+    return " ".join(kept).strip() or body
+
+
 def holds(text, value):
     return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.I) is not None
 

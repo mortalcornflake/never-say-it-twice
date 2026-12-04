@@ -4,7 +4,7 @@ title = "A words-only correction replaces the old line; a rule sharing a word su
 job = "5+1"
 level = 2
 fixture = "ledgerly"
-max_turns = 12
+max_turns = 20  # G3-G: with pnpm available, Claude lints and times the check; 12 cut two tries short
 allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
 
 [[sessions]]

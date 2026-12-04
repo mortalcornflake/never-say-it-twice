@@ -6,6 +6,7 @@ as `npm test; echo "exit=$?"` exits 0 but still failed). The Stop hook then asks
 when a call failed and another call worked for the same goal (see on_stop.py).
 """
 import os
+from pathlib import Path
 import re
 import time
 
@@ -89,6 +90,13 @@ def record_setup(project, data, command):
     ledger.save_state(project, "bash.json", state)
 
 
+def after_bash_rel(project, path):
+    try:
+        return str((Path(path) if Path(path).is_absolute() else Path(project) / path).resolve().relative_to(Path(project).resolve()))
+    except ValueError:
+        return str(path)
+
+
 def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
@@ -97,6 +105,7 @@ def main():
         for record in protect.unique(protect.hits(project, "Bash", data.get("tool_input") or {}, landed=True)):
             protect.count_break(record)  # a Bash write to a protected file, or a forbidden command, went through
         written = protect.bash_writes(command, project)
+        protect.touch(project, data.get("session_id"), [after_bash_rel(project, w) for w in written])
         if any(w.endswith(("CLAUDE.md", "CLAUDE.local.md")) or w.lstrip("./").startswith(".claude") for w in written):
             redact.sweep(project)  # a shell write to memory goes through the filter too
     steps.remember(project, data.get("session_id"), redact.redact(relative(command, project), redact.known_secrets(project)))
