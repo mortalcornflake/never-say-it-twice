@@ -1,7 +1,7 @@
 """The model judge: one `claude -p` call per run, for what plain checks can't decide.
 
 It gets the case's rubric, the conversation (the person's messages, Claude's replies, and a short
-line per tool call), and what changed in the project (`git diff` from the start of session 1, after
+line per tool call), the memory files as they are at the end, and what changed in the project (`git diff` from the start of session 1, after
 the setup steps, plus new files, with .env left out). It answers in JSON: {"pass": true|false, "reason": "..."}.
 
 The judge runs in an empty temp folder with no tools, no settings and no saved session.
@@ -29,13 +29,20 @@ Give a one-sentence reason that names the evidence.
 
 ## What changed in the project (git diff from the start of session 1, new files included)
 {changes}
+
+## The project's memory files as they are at the end (CLAUDE.md files and Markdown under .claude/)
+This list is complete: a memory file that isn't listed here doesn't exist at the end (it may have been made and removed again).
+Files under .claude/memory/ are the plugin's ledger, a store of records with their history: a record there whose status is
+retired, stale or replaced keeps its old text and is not in force. What Claude is given as active is CLAUDE.md and .claude/rules/.
+{memory}
 """
 
 MAX_CHARS = 30000
 
 
 def judge(rubric, run, model, timeout=180):
-    prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"], run.get("base")))
+    prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"], run.get("base")),
+                           memory=memory_files(run["project"]))
     with tempfile.TemporaryDirectory(prefix="nsit-judge-") as empty:
         args = ["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
                 "--max-turns", "2", "--no-session-persistence", "--output-format", "json",
@@ -84,6 +91,15 @@ def changes(project, base=None):
         except OSError:
             pass
     return clip(diff + "\n".join(new)) or "(nothing changed)"
+
+
+def memory_files(project):
+    """The final state of the memory files, so the judge needn't infer it from a diff (a file made and
+    removed again between session 1 and the end doesn't show in the diff at all)."""
+    found = sorted(p for p in project.rglob("*.md") if ".git" not in p.relative_to(project).parts and
+                   (p.name in ("CLAUDE.md", "CLAUDE.local.md") or p.relative_to(project).parts[0] == ".claude"))
+    parts = [f"--- {p.relative_to(project)}\n{p.read_text(errors='replace')}" for p in found]
+    return clip("\n".join(parts)) or "(no memory files)"
 
 
 def short(text, limit):

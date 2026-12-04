@@ -116,10 +116,22 @@ def save_record(project, block, known):
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None
     if old and old.exists() and old != path:
-        old_meta, old_body = parse(old.read_text())
-        old_meta["status"] = f"replaced by {path.stem}"
-        old.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in old_meta.items()) + "---\n" + old_body + "\n")
+        set_status(old, f"replaced by {path.stem}")
     return path
+
+
+def set_status(path, status):
+    """Change a record's status line, leaving the rest of the file as it is."""
+    text = Path(path).read_text()
+    lines = text.splitlines()
+    for index, line in enumerate(lines[1:], start=1):
+        if line.strip() == "---":
+            lines.insert(index, f"status: {status}")
+            break
+        if line.startswith("status:"):
+            lines[index] = f"status: {status}"
+            break
+    Path(path).write_text("\n".join(lines) + "\n")
 
 
 def is_active(record):

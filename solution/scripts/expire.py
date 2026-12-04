@@ -1,0 +1,92 @@
+"""Job 2: notice when a memory stops applying. Run at every session start, before serving.
+
+For each active record:
+  - `until` met: a local branch it names has been merged into the current branch, a "PR #N" it names
+    now shows in the current branch's history, or a date it names has passed. The record is retired,
+    with the reason.
+  - stale: a file path it names no longer exists, a function-style name it gives in backticks is
+    nowhere in the code, or the folder of a glob it applies to is gone. The record is marked stale,
+    naming what's missing.
+A record that isn't active isn't served, so neither shows up in CLAUDE.md or .claude/rules any more.
+"""
+import datetime
+import re
+import subprocess
+
+import ledger
+
+PATH = re.compile(r"(?<![\w/.:-])((?:[\w.-]+/)+[\w.-]+\.[A-Za-z0-9]+)(?![\w/])")
+NAME = re.compile(r"`([a-z]+(?:_[a-z0-9]+)+|[a-z]+(?:[A-Z][a-z0-9]+)+)(?:\(\))?`")
+PR = re.compile(r"\b(?:PR|pull request)\s*#?(\d+)\b", re.I)
+DATE = re.compile(r"\b(20\d\d-[01]\d-[0-3]\d)\b")
+
+
+def git(project, *args):
+    try:
+        done = subprocess.run(["git", *args], cwd=project, capture_output=True, text=True, timeout=10)
+        return done.returncode, done.stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return 1, ""
+
+
+def once_existed(project, *what):
+    """True if git history has a commit touching this path (`--`, path) or this text (`-S`, text)."""
+    return bool(git(project, "log", "--all", "--format=%h", "-1", *what)[1].strip())
+
+
+def until_met(project, until):
+    """The reason `until` is met, or None."""
+    text = (until or "").strip()
+    if text.lower() in ("", "none", "n/a", "-"):
+        return None
+    code, current = git(project, "branch", "--show-current")
+    current = current.strip()
+    _, branches = git(project, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+    for branch in branches.split():
+        if branch != current and re.search(rf"(?<![\w-]){re.escape(branch)}(?![\w-])", text):
+            if git(project, "merge-base", "--is-ancestor", branch, "HEAD")[0] == 0:
+                return f"branch {branch} is merged into {current or 'HEAD'}"
+    for number in PR.findall(text):
+        _, history = git(project, "log", "HEAD", "--format=%s %b")
+        if re.search(rf"(#|\bPR\s*){number}\b", history, re.I):
+            return f"PR #{number} is in {current or 'HEAD'}'s history"
+    for day in DATE.findall(text):
+        if day < datetime.date.today().isoformat():
+            return f"{day} has passed"
+    return None
+
+
+def missing(project, record):
+    """What the record names that no longer exists, or None."""
+    text = record["body"] + " " + record["meta"].get("why", "")
+    for path in PATH.findall(text):
+        # Only what once existed can go stale: a file the record names before it's written isn't.
+        if "://" not in path and not (project / path).exists() and once_existed(project, "--", path):
+            return f"{path} is missing"
+    for name in NAME.findall(text):
+        if git(project, "grep", "-q", "-w", name)[0] == 1 and once_existed(project, "-S", name):
+            return f"`{name}` is nowhere in the code"
+    for glob in ledger.scope(record):
+        base = glob.split("*")[0].rstrip("/")
+        if base and not (project / base).exists() and not list(project.glob(base + "*")):
+            return f"{base} is missing"
+    return None
+
+
+def check(project):
+    """Retire expired records and mark stale ones. Returns [(record id, new status)]."""
+    changed = []
+    today = datetime.date.today().isoformat()
+    for record in ledger.records(project):
+        if not ledger.is_active(record):
+            continue
+        reason = until_met(project, record["meta"].get("until"))
+        if reason:
+            status = f"retired (until met: {reason}; checked {today})"
+        else:
+            gone = missing(project, record)
+            status = f"stale ({gone}: renamed or removed? checked {today})" if gone else None
+        if status:
+            ledger.set_status(record["path"], status)
+            changed.append((record["id"], status))
+    return changed
