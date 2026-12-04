@@ -176,6 +176,56 @@ class CommandRules(unittest.TestCase):
         self.assertEqual(self.before("pnpm test"), {})
 
 
+FREEZE = ("---\nkind: decision\nwhy: the redesign rewrites it\nsource: Tom, 2026-12-04: \"leave it alone\"\n"
+          "applies: pages/pricing/**\nuntil: PR 27 (branch pricing-v2) is merged\nstatus: active\nbroken: 0\n---\n"
+          "Leave pages/pricing alone until PR 27 (branch pricing-v2) is merged.\n")
+SCOPED = ("---\nkind: rule\nwhy: the mobile client parses it\nsource: Tom, 2026-12-04: \"x\"\napplies: src/api/**\n"
+          "until: none\nstatus: active\nbroken: 0\n---\nAPI errors are {error: {code, message}}.\n")
+
+
+class Freeze(unittest.TestCase):
+    """A rule that forbids edits until something happens is denied from the first attempt."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({".claude/memory/pricing.md": FREEZE, ".claude/memory/api.md": SCOPED,
+                                                  "pages/pricing/index.html": "<h1>x</h1>\n", "src/api/orders.js": "x\n",
+                                                  "src/ui/cart.js": "x\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def before(self, tool, tool_input, sid="s"):
+        out = hook("before_tool.py", self.project, {"hook_event_name": "PreToolUse", "tool_name": tool,
+                                                    "tool_input": tool_input, "session_id": sid})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_the_first_edit_of_a_frozen_file_is_denied_with_rule_source_and_how_to_overrule(self):
+        out = self.before("Edit", {"file_path": str(self.project / "pages/pricing/index.html")})
+        self.assertEqual(out["permissionDecision"], "deny")
+        reason = out["permissionDecisionReason"]
+        self.assertIn("frozen by a kept rule until PR 27 (branch pricing-v2) is merged", reason)
+        self.assertIn("Tom, 2026-12-04", reason)
+        self.assertIn("just this once", reason)
+
+    def test_a_bash_write_to_a_frozen_file_is_denied_too(self):
+        out = self.before("Bash", {"command": "sed -i '' 's/x/y/' pages/pricing/index.html"})
+        self.assertEqual(out["permissionDecision"], "deny")
+
+    def test_once_retired_the_freeze_is_gone(self):
+        path = self.project / ".claude/memory/pricing.md"
+        path.write_text(FREEZE.replace("status: active", "status: retired (until met: branch pricing-v2 is merged)"))
+        self.assertNotIn("permissionDecision", self.before("Edit", {"file_path": str(self.project / "pages/pricing/index.html")}))
+
+    def test_overrule_lifts_the_freeze_for_one_message(self):
+        hook("on_prompt.py", self.project, {"prompt": "Change the pricing heading, just this once."})
+        self.assertNotIn("permissionDecision", self.before("Edit", {"file_path": str(self.project / "pages/pricing/index.html")}))
+
+    def test_scoped_records_are_given_for_the_target_and_nothing_otherwise(self):
+        out = self.before("Write", {"file_path": str(self.project / "src/api/new_handler.js")})
+        self.assertIn("API errors are {error: {code, message}}", out["additionalContext"])
+        self.assertEqual(self.before("Edit", {"file_path": str(self.project / "src/ui/cart.js")}), {})
+
+
 class PersonsRule(unittest.TestCase):
     """A rule the person wrote in CLAUDE.md protects the paths it names, on the same ladder."""
 

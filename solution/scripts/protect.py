@@ -11,6 +11,8 @@ A line the person wrote in CLAUDE.md (outside the plugin's section) can be eithe
 line N" as its source; its break count lives in the plugin's state folder, keyed by the line's text.
 A break is an edit or a command that went through. The person can overrule a rule for one message
 with clear words: "just this once", "I know about the rule", "override the payments rule".
+A freeze (a rule that forbids edits with an unexpired `until`, "leave X alone until PR 12 merges") is
+a protection, not a habit: it's denied from the first attempt; job 2 retires it when `until` is met.
 """
 import fnmatch
 import hashlib
@@ -83,9 +85,20 @@ def protected_globs(record):
     explicit = field_list(record["meta"].get("protects"))
     if explicit:
         return [g for item in explicit for g in item.split()]
-    if record["meta"].get("kind", "").lower() == "rule":
+    if record["meta"].get("kind", "").lower() == "rule" or is_freeze(record):
         return forbidden_paths(record["body"])
     return []
+
+
+def until_of(record):
+    until = (record["meta"].get("until") or "").strip()
+    return "" if until.lower() in ("", "none", "n/a", "-") else until
+
+
+def is_freeze(record):
+    """A rule that forbids edits until something happens ("leave X alone until PR 12 merges") is a
+    protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
+    return bool(until_of(record)) and bool(FORBIDS.search(record["body"]))
 
 
 def forbidden(record):
@@ -138,8 +151,10 @@ def claude_md_rules(project):
         globs, commands = forbidden_paths(text), forbidden_commands(text)
         if globs or commands:
             key = hashlib.sha1(text.encode()).hexdigest()[:12]
+            until = re.search(r"\buntil\b(.+)$", text, re.I)
             record = {"id": f"CLAUDE.md-line-{number}", "path": None, "key": key, "body": text, "project": str(project),
-                      "meta": {"kind": "rule", "source": f"CLAUDE.md, line {number}", "broken": str(breaks.get(key, 0))}}
+                      "meta": {"kind": "rule", "source": f"CLAUDE.md, line {number}", "broken": str(breaks.get(key, 0)),
+                               "until": until.group(1).strip(" .:") if until else "none"}}
             found.append((record, globs, commands))
     return found
 
@@ -240,6 +255,17 @@ def hits(project, tool, tool_input):
         if command and any(re.search(pattern, command, re.I) for pattern in commands):
             found.append((record, f"`{command.strip()[:80]}`"))
     return found
+
+
+def scoped_records(project, files, limit=3):
+    """Active scoped records (applies: globs) that cover any of these files: the memory that matters
+    for an edit there, given before the edit even if the rules file hasn't loaded yet."""
+    found = []
+    for record in ledger.records(project):
+        globs = ledger.scope(record)
+        if ledger.is_active(record) and globs and any(matches(f, globs) for f in files):
+            found.append(record)
+    return found[:limit]
 
 
 def unique(found):

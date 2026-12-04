@@ -57,6 +57,24 @@ class StopHook(unittest.TestCase):
         # the hook never rewrites the person's line itself: Claude does that with Edit, visibly
         self.assertIn("TARGET=fra-1", (self.project / "CLAUDE.md").read_text().split("<!--")[0])
 
+    def test_if_the_line_is_still_there_claude_is_asked_once_more_narrowly(self):
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        hook("on_stop.py", self.project, {"stop_hook_active": False})
+        reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\n---\nDeploy with `make deploy TARGET=ams-2`.\n```"
+        out = hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply})
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("line 7 of CLAUDE.md, which the person wrote, still says the old thing:\n    - Deploy with `make deploy TARGET=fra-1`.",
+                      out["reason"])
+        self.assertIn("with the Edit tool", out["reason"])
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": ""}))  # once only
+
+    def test_no_second_request_once_the_line_is_edited(self):
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        hook("on_stop.py", self.project, {"stop_hook_active": False})
+        (self.project / "CLAUDE.md").write_text(PERSON_MD.replace("TARGET=fra-1", "TARGET=ams-2"))  # Claude's Edit
+        reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\n---\nDeploy to ams-2.\n```"
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply}))
+
     def test_an_older_record_the_correction_contradicts_is_marked_replaced(self):
         old = self.project / ".claude/memory/deploy-command.md"
         old.parent.mkdir(parents=True)

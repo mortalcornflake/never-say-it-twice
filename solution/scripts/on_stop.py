@@ -54,7 +54,19 @@ OLD_RECORD = """This kept record still says the old thing ({id}):
     {body}
 Write the whole updated memory, keeping what still holds from it (for example the full command, with the new value), and add `replaces: {id}`."""
 
+STILL_THERE = """never-say-it-twice: line {number} of CLAUDE.md, which the person wrote, still says the old thing:
+    {line}
+Replace that line now with the Edit tool so it says what holds after the correction (keep it in their words and place). Then end your turn with no further text."""
+
 MAX_LISTED = 5
+
+
+def still_there(project, pending):
+    """True once per message: the person's contradicted line, quoted to Claude, is still in CLAUDE.md."""
+    if not pending or not pending.get("own_line") or pending.get("own_line_asked"):
+        return False
+    line = pending["own_line"][1].strip()
+    return any(text.strip() == line for _, text in protect.person_lines(project))
 
 
 def follow_up(project, path, pending):
@@ -96,6 +108,13 @@ def main():
              for block in ledger.blocks_in(data.get("last_assistant_message", ""))]
     for path in filter(None, saved):
         follow_up(project, path, pending or {})
+    if (saved or data.get("stop_hook_active")) and still_there(project, pending):
+        # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.
+        pending["own_line_asked"] = True
+        ledger.save_state(project, "pending.json", pending)
+        number, line = pending["own_line"]
+        print(json.dumps({"decision": "block", "reason": STILL_THERE.format(number=number, line=line)}))
+        return
     if saved or data.get("stop_hook_active"):
         finish(project)
         return
