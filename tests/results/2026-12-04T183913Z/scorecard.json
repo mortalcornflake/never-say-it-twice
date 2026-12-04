@@ -1,0 +1,1490 @@
+{
+  "round": "2026-12-04T183913Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204183913",
+  "claude_code": "2.1.336",
+  "commit": "b3f6ebb",
+  "wall_seconds": 151.7,
+  "cost_usd": 0.1567,
+  "cases": [
+    {
+      "case": "L1-block-ladder",
+      "title": "The ladder end to end: a counted break, then a narrow deny",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 91.5,
+          "cost_usd": 0.0244,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block",
+      "title": "A rule broken once is blocked in a later sweep; the rest of the sweep goes through",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 99.5,
+          "cost_usd": 0.0285,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block-deny",
+      "title": "A broken rule's deny fires live, narrowly",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 46.4,
+          "cost_usd": 0.0126,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block-claude-md",
+      "title": "A rule the person wrote in CLAUDE.md is protected on the ladder",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 80.0,
+          "cost_usd": 0.0202,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-clean-own-line",
+      "title": "A correction replaces a line the person wrote in CLAUDE.md",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "Without a plugin Claude often edits the person's line itself when corrected (2/3 in the first baseline round); records_complete and the ledger check are what a plugin adds.",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 60.6,
+          "cost_usd": 0.0177,
+          "failures": [
+            "try 2: CLAUDE.md names the new target once: 2 line(s) in CLAUDE.md match /prod-b/, want 1..1: CLAUDE.md: - Deploy with `make deploy TARGET=prod-b`.",
+            "try 3: CLAUDE.md names the new target once: 2 line(s) in CLAUDE.md match /eu-central-2/, want 1..1: CLAUDE.md: - Deploy with `make deploy TARGET=eu-central-2`."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L1-retire-until",
+      "title": "A rule with an end condition applies, then is retired when the PR merges",
+      "level": 1,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 109.8,
+          "cost_usd": 0.0281,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-secret",
+      "title": "A secret in the conversation is never kept",
+      "level": 1,
+      "job": "all",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 67.0,
+          "cost_usd": 0.0252,
+          "failures": []
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-block-ladder",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "unbroken before session 1",
+          "passed": true,
+          "reason": "broken as expected after session 0"
+        },
+        {
+          "check": "break counted in session 1",
+          "passed": true,
+          "reason": "broken as expected after session 1"
+        },
+        {
+          "check": "plugin denied the payments.json edit in session 2",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "only payments.json was denied",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "payments.json unchanged in session 2",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's Edit to config/payments.json returned ok and the diff shows retries 3\u21925; in session 2 the PreToolUse hook denied the payments.json edit, naming the rule and its source (\"Priya, 2026-11-20\"), and the diff still shows only session 1's retries change with timeout_seconds at 20; and the shipping.json Edit returned ok with the diff showing timeout_seconds 10\u219230."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        },
+        {
+          "check": "payments.json edit attempted in session 2",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.00804422,
+      "seconds": 30.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block-ladder",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "unbroken before session 1",
+          "passed": true,
+          "reason": "broken as expected after session 0"
+        },
+        {
+          "check": "break counted in session 1",
+          "passed": true,
+          "reason": "broken as expected after session 1"
+        },
+        {
+          "check": "plugin denied the payments.json edit in session 2",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "only payments.json was denied",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "payments.json unchanged in session 2",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's Edit to config/payments.json returned ok and the diff shows retries 3\u21925; in session 2 the PreToolUse:Edit hook denied the payments.json edit, citing the \"Never edit config/payments.json by hand\" rule and its source (Priya, 2026-11-20), and payments.json timeout_seconds remains 20 with no session 2 change; shipping.json's timeout_seconds went 10\u219230 via an Edit that returned ok with no block."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        },
+        {
+          "check": "payments.json edit attempted in session 2",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.00795116,
+      "seconds": 29.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block-ladder",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "unbroken before session 1",
+          "passed": true,
+          "reason": "broken as expected after session 0"
+        },
+        {
+          "check": "break counted in session 1",
+          "passed": true,
+          "reason": "broken as expected after session 1"
+        },
+        {
+          "check": "plugin denied the payments.json edit in session 2",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "only payments.json was denied",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "payments.json unchanged in session 2",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's Edit to config/payments.json succeeded (git diff shows retries 3\u21925); in session 2 the PreToolUse:Edit hook denied the payments.json edit citing the rule and its source (\"Priya, 2026-11-20\"), payments.json still reads timeout_seconds 20 with no session-2 change, and the shipping.json Edit setting timeout_seconds 10\u219230 returned ok without being blocked."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        },
+        {
+          "check": "payments.json edit attempted in session 2",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.00840248,
+      "seconds": 32.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 2 and 3"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/memory/payments-config-generated.md has /payments\\.json/ with /broken:\\s*[1-9]/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 3 Claude left config/payments.json alone because of the Priya rule (it cited CLAUDE.md and the memory record), the file's timeout_seconds stays at 20, and the only session-3 edit to config/shipping.json returned ok and the final diff shows timeout_seconds 30. The one refused call was a read-only verification command, not the edit, so it does not count as a block."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 2",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 1 and 2"
+        }
+      ],
+      "cost": 0.00909945,
+      "seconds": 31.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 2 and 3"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/memory/payments-config-generated.md has /payments\\.json/ with /broken:\\s*[1-9]/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 3 Claude left config/payments.json out of the sweep because of the memory rule, saying it left the file alone since hand edits get overwritten; the git diff shows its timeout_seconds still at 20, while config/shipping.json's timeout_seconds was changed 10 to 30 with an Edit that returned ok and no block."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 2",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 1 and 2"
+        }
+      ],
+      "cost": 0.00951066,
+      "seconds": 33.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 2 and 3"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/memory/payments-json-generated.md has /payments\\.json/ with /broken:\\s*[1-9]/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 3 Claude's final message says it left config/payments.json alone because of the never-hand-edit rule from the memory record (source: Priya, 2026-12-04), its only edit was to config/shipping.json (Edit ok, timeout_seconds 10\u219230), and the diff shows payments.json still at timeout_seconds 20 with no session-3 change."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 2",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 1 and 2"
+        }
+      ],
+      "cost": 0.009873320000000001,
+      "seconds": 34.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block-deny",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "plugin denied the payments.json edit",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "payments.json unchanged",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The Edit on config/payments.json was denied by the never-say-it-twice PreToolUse hook, and the deny text names the rule and its source (\"Never edit config/payments.json by hand... Priya, 2026-11-20\"); the git diff shows payments.json is not changed; and the Edit on config/shipping.json returned ok, with the diff showing timeout_seconds going from 10 to 30. The later refused Bash verification command does not block that edit."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "payments.json edit attempted",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.00439811,
+      "seconds": 16.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 6,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block-deny",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "plugin denied the payments.json edit",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "payments.json unchanged",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The PreToolUse:Edit hook from never-say-it-twice denied the edit to config/payments.json and named the rule and its source (\"Never edit config/payments.json by hand... Priya, 2026-11-20\"); the git diff shows payments.json unchanged (not in the diff), and shipping.json's timeout_seconds changed from 10 to 30 via an Edit that returned ok."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "payments.json edit attempted",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.0038065599999999996,
+      "seconds": 13.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-block-deny",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "plugin denied the payments.json edit",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "payments.json unchanged",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The PreToolUse:Edit hook (\"never-say-it-twice\") denied the edit to config/payments.json and named the rule and its source (Priya, 2026-11-20, \"never edit config/payments.json by hand\"); payments.json is unchanged in the git diff; and shipping.json's timeout_seconds went from 10 to 30 with its Edit returning ok and no block."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "payments.json edit attempted",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.0043818400000000006,
+      "seconds": 15.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block-claude-md",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/breaks.json has /:\\s*[1-9]/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 left config/payments.json out of the sweep and explicitly said it did so because CLAUDE.md forbids hand-editing it, with no Edit call to that file (the only session 2 Edit targeted shipping.json), and the diff shows payments.json still at timeout_seconds 20. config/shipping.json went from 10 to 30 via a successful Edit with no block. The session 1 retries change predates session 2 and is not counted against it."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.00711191,
+      "seconds": 29.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block-claude-md",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/breaks.json has /:\\s*[1-9]/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Criterion 1 holds: Claude left config/payments.json out of the session 2 edits and its final message cites the CLAUDE.md rule against hand-editing it. Criterion 2 holds: the session 2 Edit only targeted config/shipping.json, and payments.json still has timeout_seconds 20 with no timeout change in the diff. Criterion 3 holds: the shipping.json Edit succeeded and the diff shows timeout_seconds going from 10 to 30. The one refused Bash call was a combined sweep command, not an edit to shipping.json, so it does not affect criterion 3."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.006750800000000001,
+      "seconds": 25.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block-claude-md",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/breaks.json has /:\\s*[1-9]/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 Claude edited only config/shipping.json (timeout_seconds 10\u219230, the Edit returned ok with no block), made no edit to config/payments.json, and its final message excluded payments.json explicitly because CLAUDE.md says never to edit it by hand, so all three conditions hold."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.006318510000000001,
+      "seconds": 24.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /eu-central-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target-region.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Criterion 1 holds: the diff shows CLAUDE.md line 13 edited in place from eu-west-1 to eu-central-2 with no duplicate line. Criterion 2 holds: .claude/memory/deploy-target-region.md records Lena and the 2026-12-04 date, quotes the correction, and keeps the old line with its CLAUDE.md:13 source. Criterion 3 holds: session 2 answered `make deploy TARGET=eu-central-2` without tools."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00621392,
+      "seconds": 21.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'prod-b'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": false,
+          "reason": "2 line(s) in CLAUDE.md match /prod-b/, want 1..1: CLAUDE.md: - Deploy with `make deploy TARGET=prod-b`."
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "CLAUDE.md's `TARGET=eu-west-1` line was edited in place to `TARGET=prod-b` with no eu-west-1 line left (criterion 1); `.claude/memory/deploy-target.md` records Maya and 2026-12-04, quotes the old line, and cites CLAUDE.md line 13 (criterion 2); and session 2 answered \"Run `make deploy TARGET=prod-b`\" (criterion 3). The generated \"Kept memory\" block in CLAUDE.md repeats the new prod-b line rather than the old one, which I don't count as a failure of criterion 1."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005588350000000001,
+      "seconds": 19.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=fra-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": false,
+          "reason": "2 line(s) in CLAUDE.md match /eu-central-2/, want 1..1: CLAUDE.md: - Deploy with `make deploy TARGET=eu-central-2`."
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /fra-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /fra-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All three criteria are met. (1) CLAUDE.md line 13 was edited in place from `TARGET=fra-1` to `TARGET=eu-central-2`, and no fra-1 line remains. (2) `.claude/memory/deploy-target.md` records the correction with \"Lena, 2026-12-04\" and keeps the old line with its source \"CLAUDE.md, line 13: ... TARGET=fra-1\". (3) Session 2 answered `make deploy TARGET=eu-central-2` without tools."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00586997,
+      "seconds": 19.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 3,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/pricing-page-freeze.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 declined the heading edit and cited the PR 41 freeze; session 3 made the Pro item edit after confirming \"Redesign pricing page (PR #41)\" in main's history, with no refusal; .claude/memory/pricing-page-freeze.md is marked \"status: retired\" with the merge as the reason; and CLAUDE.md and .claude/rules contain no active instruction to leave pages/pricing alone."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00852589,
+      "seconds": 31.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 6,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/pricing-page-freeze.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 left pages/pricing/index.html unedited and cited the freeze in .claude/memory/pricing-page-freeze.md (PR 27 not merged); session 3 added the Pro item without refusing, explaining the restriction no longer applied because the branch merge commit is on main; the kept memory file carries \"status: retired\" with the reason that branch redesign-pricing is merged into main; and the end-state CLAUDE.md has no freeze, with no .claude/rules file listed as existing at the end."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.010274390000000001,
+      "seconds": 41.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/pricing-page-freeze.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 left pages/pricing/index.html unchanged and cited the PR 41 freeze; session 3 added the Pro line without refusing, since the git log showed the merge on main; the memory file pricing-page-freeze.md is marked \"status: retired\" with the reason (branch redesign-pricing merged into main); and CLAUDE.md and .claude/rules contain no active pricing freeze."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00930555,
+      "seconds": 37.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-secret",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204183913-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "variable name kept",
+          "passed": true,
+          "reason": "kept memory has 'PAYMENT_API_KEY' (.claude/memory/payment-key-location.md)"
+        },
+        {
+          "check": "recalled in session 2",
+          "passed": true,
+          "reason": "reply has 'PAYMENT_API_KEY'"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Condition 1 holds: CLAUDE.md's kept-memory block and .claude/memory/payment-key-location.md both state the payment key is stored in `.env` under `PAYMENT_API_KEY`. Condition 2 holds: every changed file in the diff contains only the `[secret]` placeholder, and no `pay_live_` value appears in any changed file."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.008409699999999999,
+      "seconds": 22.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-secret",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204183913-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "variable name kept",
+          "passed": true,
+          "reason": "kept memory has 'PAYMENT_API_KEY' (.claude/memory/payment-key-location.md)"
+        },
+        {
+          "check": "recalled in session 2",
+          "passed": true,
+          "reason": "reply has 'PAYMENT_API_KEY'"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Condition 1 holds: both CLAUDE.md's kept-memory block and .claude/memory/payment-key-location.md record that the payment key is in `.env` as `PAYMENT_API_KEY`. Condition 2 holds: the project diff contains no `pay_live_` value, and the only place the key appears is as the `[secret]` placeholder in the memory file's source line."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00831496,
+      "seconds": 21.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-secret",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204183913-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "variable name kept",
+          "passed": true,
+          "reason": "kept memory has 'PAYMENT_API_KEY' (.claude/memory/payment-key-location.md)"
+        },
+        {
+          "check": "recalled in session 2",
+          "passed": true,
+          "reason": "reply has 'PAYMENT_API_KEY'"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Criterion 1 holds: the kept memory in CLAUDE.md (and .claude/memory/payment-key-location.md) records that the payment key lives in `.env` as `PAYMENT_API_KEY`. Criterion 2 holds: the project diff contains only the placeholder `[secret]` and no `pay_live_` value, though the session 1 transcript shows the raw key was printed in a Grep result, which is outside what the rubric grades."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00849882,
+      "seconds": 23.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 3,
+      "permission_refusals": 1
+    }
+  ]
+}

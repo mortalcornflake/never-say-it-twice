@@ -148,6 +148,18 @@ def record(topic, body, applies="everywhere", source='Priya, 2026-12-04: "words"
 
 
 class Served(unittest.TestCase):
+    def test_a_record_that_also_names_the_old_value_is_still_recognised(self):
+        holder, project = temp_project(dict([
+            ("CLAUDE.md", "# x\n\n- Deploy with `make deploy TARGET=prod-b`.\n"),
+            record("deploy", "Deploys now go to TARGET=prod-b. The prod-a target was removed.",
+                   source='Lena, 2026-12-04: "Correction..." (replaces CLAUDE.md, line 3: "- Deploy with `make deploy TARGET=prod-a`.")'),
+        ]))
+        try:
+            serve.regenerate(project)
+            self.assertEqual(len([l for l in (project / "CLAUDE.md").read_text().splitlines() if "prod-b" in l]), 1)
+        finally:
+            holder.cleanup()
+
     def test_each_line_says_where_it_applies(self):
         everywhere = {"id": "a", "meta": {"applies": "everywhere", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}
         receipts = {"id": "b", "meta": {"applies": "receipts", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}

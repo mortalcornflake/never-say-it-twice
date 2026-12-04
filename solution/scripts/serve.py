@@ -65,11 +65,14 @@ def short_source(source):
 
 
 def carried_by_person(record, person):
-    """True if the record replaced a line in the person's CLAUDE.md and their line now holds its value."""
-    if "CLAUDE.md" not in record["meta"].get("source", ""):
+    """True if the record replaced a line in the person's CLAUDE.md and their line now holds its new
+    value(s): the record's values that weren't in the old line quoted in its source."""
+    source = record["meta"].get("source", "")
+    if "CLAUDE.md" not in source:
         return False
-    tokens = contradict.values(record["body"])
-    return bool(tokens) and any(all(t in text for t in tokens) for _, text in person)
+    old = source.split("CLAUDE.md", 1)[1]
+    new = [t for t in contradict.values(record["body"]) if t not in old]
+    return bool(new) and any(all(t in text for t in new) for _, text in person)
 
 
 def section(records, person=()):
