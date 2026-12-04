@@ -48,7 +48,8 @@ If that's a lasting fact about how this project works, keep it as a record with 
 
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}
-Replace that line with the Edit tool so it says what holds now (keep it in their words and place), and put this in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
+{replace}
+Also put this in the record's source: CLAUDE.md, line {number}: "{line}"."""
 
 OLD_RECORD = """This kept record still says the old thing ({id}):
     {body}
@@ -60,13 +61,23 @@ Put it in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
 
 STILL_THERE = """never-say-it-twice: line {number} of CLAUDE.md, which the person wrote, still says the old thing:
     {line}
-Replace that line now with the Edit tool so it says what holds after the correction (keep it in their words and place). Then end your turn with no further text."""
+{replace}
+This carries out the person's own correction; it is shown to them as a normal edit. Then end your turn with no further text."""
+
+
+def replace_text(pending):
+    """The instruction for the Edit: the exact replacement line when it's clear-cut."""
+    new = pending.get("own_new")
+    if new:
+        return f"Use the Edit tool to replace that line with exactly:\n    {new}"
+    return "Use the Edit tool to replace that line so it says what holds now, keeping the person's words and place."
 
 MAX_LISTED = 5
 
 
 def still_there(project, pending):
-    """True once per message: the person's contradicted line, quoted to Claude, is still in CLAUDE.md."""
+    """True once per message (and the caller allows one block per session): the person's contradicted
+    line, quoted to Claude, is still in CLAUDE.md, i.e. no Edit to it happened this turn."""
     if not pending or not pending.get("own_line") or pending.get("own_line_asked"):
         return False
     return any(contradict.line_hash(text) == pending.get("own_hash") for _, text in protect.person_lines(project))
@@ -119,12 +130,15 @@ def main():
              for block in ledger.blocks_in(data.get("last_assistant_message", ""))]
     for path in filter(None, saved):
         follow_up(project, path, pending or {})
-    if (saved or data.get("stop_hook_active")) and still_there(project, pending):
+    blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
+    if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
         # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.
         pending["own_line_asked"] = True
         ledger.save_state(project, "pending.json", pending)
+        ledger.save_state(project, "own_line_session.json", {"session": session})
         number, line = pending["own_line"]
-        print(json.dumps({"decision": "block", "reason": STILL_THERE.format(number=number, line=line)}))
+        print(json.dumps({"decision": "block", "reason": STILL_THERE.format(number=number, line=line,
+                                                                            replace=replace_text(pending))}))
         return
     if saved or data.get("stop_hook_active"):
         finish(project)
@@ -149,7 +163,7 @@ def main():
             pending["own_line"] = own
             ledger.save_state(project, "pending.json", pending)
             if still_there(project, pending):
-                asks.append(OWN_LINE.format(number=own[0], line=own[1]))
+                asks.append(OWN_LINE.format(number=own[0], line=own[1], replace=replace_text(pending)))
             else:  # Claude already replaced it: the record must still keep the old line and where it was
                 asks.append(OWN_LINE_DONE.format(number=own[0], line=own[1]))
     lesson = learned(project, session)

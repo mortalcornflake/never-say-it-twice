@@ -32,6 +32,26 @@ def values(words):
     return found
 
 
+def replacement(line, words):
+    """The person's line with the correction applied, exactly, or None if that isn't clear-cut: the
+    correction must bring exactly one new value; `KEY=old` in the line becomes the new `KEY=new`,
+    otherwise the one old value the line holds is swapped for the new one."""
+    tokens = values(words)
+    old = [t for t in tokens if t in line]
+    new = [t for t in tokens if t not in line]
+    if len(new) != 1:
+        return None
+    value = new[0]
+    if "=" in value:
+        key = value.split("=", 1)[0] + "="
+        found = re.search(re.escape(key) + r"[^\s`'\".,;)]+", line)
+        if found:
+            return line[:found.start()] + value + line[found.end():]
+    if len(old) == 1:
+        return re.sub(rf"(?<![\w-]){re.escape(old[0])}(?![\w-])", value.split("=", 1)[-1], line)
+    return None
+
+
 def contradicts(text, tokens):
     """True if text holds some of the correction's values but not all of them."""
     has = [t for t in tokens if t in text]

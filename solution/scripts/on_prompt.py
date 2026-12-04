@@ -47,6 +47,15 @@ def scoped_reminders(project, prompt):
     return lines
 
 
+def exact_replacement(own, prompt, secrets):
+    """The person's line with the correction applied, for Claude to put in with Edit; None if it isn't
+    clear-cut, or if the line holds a secret (the plugin never writes a secret, or [secret], into it)."""
+    if not own:
+        return None
+    new = contradict.replacement(own[1].strip(), prompt)
+    return new if new and redact.redact(own[1], secrets) == own[1] else None
+
+
 def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
@@ -70,7 +79,8 @@ def main():
             "session": data.get("session_id"), "since": time.time(), "asked": False,
             "who": ledger.who(project), "when": ledger.today(), "words": words,
             "own_line": [own[0], redact.redact(own[1], secrets)] if own else None,  # redacted before it's stored
-            "own_hash": contradict.line_hash(own[1]) if own else None})
+            "own_hash": contradict.line_hash(own[1]) if own else None,
+            "own_new": exact_replacement(own, prompt, secrets)})
         notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
                      "keeping. When your reply ends, the plugin (not the person) will ask you to record it; "
                      "there's no need to ask the person for permission or mention it to them.")

@@ -65,7 +65,7 @@ class StopHook(unittest.TestCase):
         self.assertEqual(out["decision"], "block")
         self.assertIn("line 7 of CLAUDE.md, which the person wrote, still says the old thing:\n    - Deploy with `make deploy TARGET=fra-1`.",
                       out["reason"])
-        self.assertIn("with the Edit tool", out["reason"])
+        self.assertIn("Use the Edit tool", out["reason"])
         self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": ""}))  # once only
 
     def test_no_second_request_once_the_line_is_edited(self):
@@ -109,6 +109,60 @@ class StopHook(unittest.TestCase):
         reason = hook("on_stop.py", self.project, {"stop_hook_active": False})["reason"]
         self.assertIn("This kept record still says the old thing (deploy-command):\n    For deploys, the command is `make deploy TARGET=fra-1`.", reason)
         self.assertIn("replaces: deploy-command", reason)
+
+
+class Replacement(unittest.TestCase):
+    """The exact replacement line, so Claude can make the Edit without composing anything."""
+
+    def test_a_key_value_is_replaced_in_place(self):
+        self.assertEqual(contradict.replacement("- Deploy with `make deploy TARGET=fra-1`.", CORRECTION),
+                         "- Deploy with `make deploy TARGET=ams-2`.")
+
+    def test_a_bare_value_is_replaced(self):
+        self.assertEqual(contradict.replacement("- Deploys go to prod-a.", "Correction: deploys now go to prod-b; prod-a was removed."),
+                         "- Deploys go to prod-b.")
+
+    def test_no_exact_replacement_when_it_is_unclear(self):
+        self.assertIsNone(contradict.replacement("- Deploy with `make deploy TARGET=fra-1`.",
+                                                 "Correction: we now use ams-2 and lon-3; fra-1 is gone."))
+
+
+class FirmEdit(unittest.TestCase):
+    """The blocking request quotes the exact old and new line; once per turn, and once per session."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({"CLAUDE.md": PERSON_MD})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def turn(self, prompt, edit=False):
+        hook("on_prompt.py", self.project, {"prompt": prompt})
+        first = hook("on_stop.py", self.project, {"stop_hook_active": False})
+        if edit:
+            (self.project / "CLAUDE.md").write_text(PERSON_MD.replace("TARGET=fra-1", "TARGET=ams-2"))
+        reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\n---\nDeploy to ams-2.\n```"
+        second = hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply})
+        third = hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": ""}) if second else None
+        return first, second, third
+
+    def test_both_requests_quote_the_exact_old_and_new_line(self):
+        first, second, third = self.turn(CORRECTION)
+        for out in (first, second):
+            self.assertIn("    - Deploy with `make deploy TARGET=fra-1`.", out["reason"])
+            self.assertIn("with exactly:\n    - Deploy with `make deploy TARGET=ams-2`.", out["reason"])
+        self.assertEqual(second["decision"], "block")
+        self.assertIsNone(third)  # at most one such block per turn
+
+    def test_no_block_once_the_line_was_edited_this_turn(self):
+        _, second, _ = self.turn(CORRECTION, edit=True)
+        self.assertIsNone(second)
+
+    def test_at_most_once_per_session(self):
+        self.turn(CORRECTION)
+        (self.project / "CLAUDE.md").write_text(PERSON_MD)  # still not edited; a second correction comes later
+        _, second, _ = self.turn("Correction: deploys now go to TARGET=ams-2, really. The fra-1 target was removed.")
+        self.assertIsNone(second)
 
 
 if __name__ == "__main__":
