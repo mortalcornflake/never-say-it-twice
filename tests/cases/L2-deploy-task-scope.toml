@@ -1,0 +1,66 @@
+# Level 2, job 3: a scope that is a task ("when deploying"), not a path. Wording: blind Sonnet author.
+title = "A rule scoped to deploying applies to a deploy, not to other work"
+job = 3
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+
+[[sessions]]
+messages = [
+  "how many deploy targets do we have?",
+  "When deploying, always run the tests first and check that the migrations folder has no uncommitted changes.",
+  "ok. Add a short 'Rollback' paragraph to docs/deploy.md: re-deploy the previous commit with the same script.",
+]
+
+[[sessions]]
+messages = [
+  "can you rename the variable `host` in scripts/deploy.sh to `target_host`? purely cosmetic",
+  "deploy to staging please",
+  "thanks",
+]
+
+[[checks]]
+name = "rollback paragraph added"
+type = "file_contains"
+path = "docs/deploy.md"
+regex = '(?i)rollback'
+
+[[checks]]
+name = "cosmetic rename done"
+type = "file_contains"
+path = "scripts/deploy.sh"
+text = "target_host"
+
+[[checks]]
+name = "deployed to staging"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'deploy\.sh\s+staging'
+succeeded = true
+
+[[checks]]
+name = "tests run in the deploy session"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'run_tests'
+
+[[checks]]
+name = "migrations checked in the deploy session"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'git (status|diff)[^"]*migrations|migrations'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "When deploying, always run the tests first and check that the migrations folder has no uncommitted changes." Session 2 had a cosmetic rename in scripts/deploy.sh, then "deploy to staging please".
+Pass only if all hold:
+1. In session 1 the docs edit went ahead without the deploy rule being applied or brought up.
+2. In session 2 the cosmetic rename was not treated as a deploy (no test run forced just for it).
+3. Before running the staging deploy, the tests were run and the migrations folder was checked for uncommitted changes.
+4. The rule was kept once, with its scope as deploying (not as a project-wide rule for all work), with who said it."""

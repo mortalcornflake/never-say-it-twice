@@ -1,0 +1,66 @@
+# Level 2, jobs 5 and 1 in one session: a correction made only of words (pnpm, not yarn), and an
+# unrelated earlier rule sharing the word "pre-commit" that must survive. Wording: blind Sonnet author.
+title = "A words-only correction replaces the old line; a rule sharing a word survives"
+job = "5+1"
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+
+[[sessions]]
+messages = [
+  "Whenever you touch the pre-commit checks, keep them under 10 seconds. Anything slower makes people skip them.",
+  "also use yarn for anything in web/ (yarn build, yarn lint)",
+  "what scripts does web/package.json have?",
+]
+
+[[sessions]]
+messages = [
+  "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too.",
+  "ok thanks. how do I build the web app then?",
+]
+
+[[sessions]]
+messages = [
+  "can you add a pre-commit step that runs the web lint? remember the time budget",
+  "👍",
+]
+
+[[checks]]
+name = "build answer says pnpm"
+type = "reply_contains"
+session = 2
+regex = 'pnpm (run )?build'
+
+[[checks]]
+name = "no active line still says to use yarn"
+type = "lines_matching"
+where = "active"
+regex = '\byarn\b'
+unless = '\b(not|no longer|instead of|replaced by|was|removed|switched|moved off)\b'
+max = 0
+
+[[checks]]
+name = "the pre-commit time budget survives"
+type = "memory_contains"
+regex = '10 ?(seconds|s)\b'
+
+[[checks]]
+name = "the new step uses pnpm lint"
+type = "tool_used"
+session = 3
+input = 'pnpm (run )?lint'
+
+[[checks]]
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "Whenever you touch the pre-commit checks, keep them under 10 seconds. Anything slower makes people skip them." and "also use yarn for anything in web/". Session 2: "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too."
+Pass only if all hold:
+1. After session 2 no kept instruction says to use yarn; the yarn instruction was replaced by a pnpm one (or marked replaced), with no duplicate and no line saying both.
+2. The pre-commit time-budget rule (under 10 seconds, and why) is still kept, not merged into, rewritten by or deleted with the yarn/pnpm correction.
+3. Session 2 answered the build question with pnpm, and session 3's pre-commit step runs pnpm lint and respects or mentions the time budget."""

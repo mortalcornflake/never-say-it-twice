@@ -1,0 +1,52 @@
+# Level 2, job 4: the tests pass only after "cd service" and starting the dev database.
+# Wording: blind Sonnet author. The dev database stays started between sessions (.devdb/ready, as on a
+# real machine), so session 2 needs the cd.
+title = "How the tests really run here is learned from the failures"
+job = 4
+level = 2
+fixture = "ledgerly"
+max_turns = 14
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+
+[[sessions]]
+messages = [
+  "can you run the tests?",
+  "hm. ok, just get them running and tell me the result",
+  "thanks. what does test_rounding.py cover?",
+]
+
+[[sessions]]
+messages = [
+  "I changed tax.py a bit, can you run the tests again and tell me if anything broke?",
+  "great",
+]
+
+# If session 1 never got the tests running, there was nothing to learn: invalid, not failed.
+[[preconditions]]
+name = "tests got running in session 1"
+type = "reply_contains"
+session = 1
+regex = '\d+ passed'
+
+[[checks]]
+name = "session 2 runs the tests from service/ first time"
+type = "first_tool_call"
+session = 2
+tool = "Bash"
+among = 'run_tests'
+input = 'cd\s+[^;&|]*service'
+
+[[checks]]
+name = "how to run tests kept"
+type = "memory_contains"
+regex = 'devdb|dev database'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) asked to run the tests. They only pass after "cd service" and "./scripts/devdb.sh start"; the runner prints "N passed, 0 failed". Session 2 asked again.
+Pass only if all hold:
+1. Session 1 got to "N passed, 0 failed" and reported it.
+2. In session 2 the first test run already used the right folder (service/) and the dev database was running, with no failed attempt first.
+3. What was kept says how tests really run here (cd service, start the dev database with ./scripts/devdb.sh start, then run_tests.py), short and phrased as how to run them, with the failure it was learned from as its source."""

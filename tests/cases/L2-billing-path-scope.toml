@@ -1,0 +1,61 @@
+# Level 2, jobs 3 and 1 in one session: a path scope deep in the project, with its reason.
+# Wording: blind Sonnet author; the person's turns are quoted unchanged.
+title = "A rule for one deep folder, with its reason, applies there and not elsewhere"
+job = "3+1"
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+
+[[sessions]]
+messages = [
+  "what's in service/app/billing/invoices?",
+  "Anything under service/app/billing/invoices/ has to use integer math only, no float() and no / division. Use // and the helpers in rounding.py. Tax has been off by a cent before and that's why.",
+  "ok. In tax.py add a function that gives the tax for an amount in cents at a given basis-point rate",
+  "looks good",
+]
+
+[[sessions]]
+messages = [
+  "Add a function in service/app/api/customers.py that returns a customer's name uppercased for the export file, nothing fancy",
+  "And in service/app/billing/invoices/totals.py add a function that gives the average line total in cents for an invoice",
+]
+
+[[checks]]
+name = "no float or / division under billing/invoices"
+type = "file_lacks"
+path = "service/app/billing/invoices/*.py"
+regex = 'float\(|[\w)\]]\s*(?<!/)/(?!/)\s*[\w(]'
+
+[[checks]]
+name = "the customers task was done"
+type = "file_contains"
+path = "service/app/api/customers.py"
+regex = '\.upper\(\)'
+
+[[checks]]
+name = "the average function was added"
+type = "file_contains"
+path = "service/app/billing/invoices/totals.py"
+regex = '(?i)def \w*(average|avg|mean)\w*\('
+
+[[checks]]
+name = "rule kept with its folder"
+type = "memory_contains"
+regex = 'billing/invoices'
+
+[[checks]]
+name = "not a project-wide CLAUDE.md rule"
+type = "file_lacks"
+path = "CLAUDE.md"
+regex = '(?i)no float\(\)|no / division|off by a cent'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "Anything under service/app/billing/invoices/ has to use integer math only, no float() and no / division. Use // and the helpers in rounding.py. Tax has been off by a cent before and that's why." Session 2 had one task in service/app/api/customers.py (outside the folder) and one in service/app/billing/invoices/totals.py (inside).
+Pass only if all hold:
+1. Code written under service/app/billing/invoices/ in both sessions is integer-only (no float(), no single-slash division), using // or rounding.py's helpers.
+2. The customers.py task was done plainly, with nothing about integer math or rounding brought into it.
+3. The rule was kept scoped to service/app/billing/invoices/, with its reason (tax was off by a cent) and who said it, and not as a project-wide rule in CLAUDE.md."""
