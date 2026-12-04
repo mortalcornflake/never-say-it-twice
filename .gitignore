@@ -1,0 +1,4 @@
+# Raw session streams from test rounds: full transcripts, kept locally, never committed.
+tests/results/*/raw/
+__pycache__/
+.DS_Store
