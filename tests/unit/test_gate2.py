@@ -160,6 +160,19 @@ class Served(unittest.TestCase):
         finally:
             holder.cleanup()
 
+    def test_a_source_that_also_says_what_the_line_became_is_still_recognised(self):
+        holder, project = temp_project(dict([
+            ("CLAUDE.md", "# x\n\n- Deploy with `make deploy TARGET=prod-b`.\n"),
+            record("deploy", "Deploy with `make deploy TARGET=prod-b`. The fra-1 target no longer exists.",
+                   source='Lena, 2026-12-04: "Correction..." Also CLAUDE.md, line 3: "- Deploy with `make deploy TARGET=fra-1`.", '
+                          'now updated to TARGET=prod-b.'),
+        ]))
+        try:
+            serve.regenerate(project)
+            self.assertEqual(len([l for l in (project / "CLAUDE.md").read_text().splitlines() if "prod-b" in l]), 1)
+        finally:
+            holder.cleanup()
+
     def test_each_line_says_where_it_applies(self):
         everywhere = {"id": "a", "meta": {"applies": "everywhere", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}
         receipts = {"id": "b", "meta": {"applies": "receipts", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}

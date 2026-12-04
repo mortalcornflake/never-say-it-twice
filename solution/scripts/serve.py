@@ -7,6 +7,7 @@
 - After compaction: a short, capped digest of the active records, to inject again (scoped rules
   otherwise survive compaction only as a paraphrase in the summary).
 """
+import re
 from pathlib import Path
 
 import contradict
@@ -70,7 +71,8 @@ def carried_by_person(record, person):
     source = record["meta"].get("source", "")
     if "CLAUDE.md" not in source:
         return False
-    old = source.split("CLAUDE.md", 1)[1]
+    quoted = re.search(r'CLAUDE\.md,? line \d+:?\s*"([^"]*)"', source)
+    old = quoted.group(1) if quoted else source.split("CLAUDE.md", 1)[1]  # the old line only, not what follows it
     new = [t for t in contradict.values(record["body"]) if t not in old]
     return bool(new) and any(all(t in text for t in new) for _, text in person)
 
