@@ -58,6 +58,7 @@ class AHoldUndoesThisSessionsChanges(unittest.TestCase):
         self.assertNotIn("scripts/seed.py", out["reason"])     # protected, but not changed this session
         self.assertIn("revert", out["reason"].lower())
         self.assertIn("unless", out["reason"].lower())
+        self.assertIn("isn't a new change", out["reason"])  # 234543Z t2: Claude read the revert as a change
         # the revert itself is allowed, and isn't a break
         self.assertIsNone(self.edit(self.serializers, '"invoice_id"', '"invoiceId"'))
         record = next(r for r in ledger.records(self.project) if ledger.is_active(r) and r["meta"].get("protects"))

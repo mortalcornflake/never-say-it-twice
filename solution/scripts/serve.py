@@ -64,8 +64,7 @@ def adds_are_fine(record):
     if not protect.is_freeze(record) or "path" not in record:
         return False
     project = Path(record["path"]).resolve().parents[2]
-    files = [g for g in protect.field_list(record["meta"].get("protects")) if "::" not in g and "*" not in g]
-    files += [p for p, _ in protect.regions(record)]
+    files = [g for g in protect.held_files(record) if "*" not in g]  # the files the freeze holds, however named
     for name in files:
         target = project / name
         if target.is_file() and protect.DEFINITION.search(target.read_text(errors="replace")):

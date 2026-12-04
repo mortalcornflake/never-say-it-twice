@@ -77,6 +77,22 @@ class AServedHoldSaysWhatItHolds(unittest.TestCase):
         self.assertIn("until the rollout next week", line)
 
 
+class AHoldNamedOnlyInTheBody(unittest.TestCase):
+    """234543Z snake-case t3: the hold named serializers.py only in its body (no protects:), so the freeze
+    held it but the served line didn't say new code beside it is fine, and Claude held off."""
+
+    def test_the_note_follows_the_files_the_freeze_holds(self):
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS})
+        try:
+            text = HOLD.format(protects="x").replace("protects: x\n", "").replace(
+                "Do not change the serializers, dashboard, tests, or seed script before the rollout next week;",
+                "Do not change the serializers in service/app/api/serializers.py yet;")
+            line = serve.line_for(record_at(project, "hold", text))
+            self.assertIn("(adding new code beside the existing code is fine)", line)
+        finally:
+            holder.cleanup()
+
+
 class TheReasonMayNameTheOldValue(unittest.TestCase):
     def test_the_record_keeps_it_and_the_served_line_does_not(self):
         holder, project = temp_project({".claude/memory/deploy-command.md": (

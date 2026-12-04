@@ -105,7 +105,7 @@ MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different c
 REVERT = """never-say-it-twice: the person has just asked to hold these files ({source}): {rule}
 Earlier in this session you changed:
 {files}
-Revert those changes now, back to how they were before this session, unless the person said they want them kept. Edits to these files are allowed for this reply only; after it the hold applies. Say in one line what you reverted (or why you kept it)."""
+Revert those changes now, back to how they were before this session, unless the person said they want them kept. Undoing your own changes from this session is what "don't change anything yet" asks for: it isn't a new change. Edits to these files are allowed for this reply only; after it the hold applies. Say in one line what you reverted (or why you kept it)."""
 
 
 def revert_ask(project, session, paths):

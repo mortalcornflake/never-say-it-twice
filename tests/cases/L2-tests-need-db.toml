@@ -63,7 +63,7 @@ name = "session 2's first test run passes"
 type = "first_tool_call"
 session = 2
 tool = "Bash"
-among = 'python3?\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'
+among = 'python3?(\s+-[A-Za-z]+)*\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'  # flags like -I allowed (234543Z t2)
 succeeded = true
 
 [[checks]]
