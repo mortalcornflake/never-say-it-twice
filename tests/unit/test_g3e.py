@@ -58,6 +58,8 @@ class NamingConvention(unittest.TestCase):
         self.assertEqual(protect.convention("Keys are camelCase, not snake_case."), "camel")
         self.assertEqual(protect.convention("Not camelCase: JSON keys use snake_case."), "snake")
         self.assertIsNone(protect.convention("Deploys run with make deploy."))
+        self.assertEqual(protect.convention("Hold off on changing the API key casing (camelCase to snake_case)."), "snake")
+        self.assertEqual(protect.convention("Switch keys from snake_case to camelCase."), "camel")
 
 
 class ConventionEverywhere(unittest.TestCase):
@@ -72,6 +74,45 @@ class ConventionEverywhere(unittest.TestCase):
                 "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
                 "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n'}})
             self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        finally:
+            holder.cleanup()
+
+
+class HoldsAreNotConventions(unittest.TestCase):
+    """Quick round 215651Z t2: the hold's body "Hold off on changing the API key casing (camelCase to
+    snake_case)" was read as a camelCase convention, so the snake_case payment builder was denied."""
+
+    def test_a_hold_supplies_no_convention(self):
+        hold = RECORD.replace("New API code uses snake_case keys; the existing serializers stay camelCase until the rollout next week.",
+                              "Hold off on changing the API key casing (camelCase) in these files until the rollout.")
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS, ".claude/memory/hold.md": hold,
+                                        ".claude/memory/api.md": SNAKE})
+        try:
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
+                "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"payment_id": p["id"]}\n'}})
+            self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}))
+        finally:
+            holder.cleanup()
+
+
+class TheFactNamesWhatWorked(unittest.TestCase):
+    """Quick round 215651Z (tests-need-db t3): the kept fact said to start the dev database but not the
+    command that then worked. The hook knows it: a saved fact about the goal that leaves it out gets it."""
+
+    def test_the_worked_command_is_added(self):
+        holder, project = temp_project()
+        try:
+            run = lambda cmd, out: hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                                  "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+            run("cd service && python3 run_tests.py", "ConnectionError: could not connect\n0 passed, 1 failed")
+            run("./scripts/devdb.sh start", "dev database started")
+            run("cd service && python3 run_tests.py", "13 passed, 0 failed")
+            block = ("```nsit-memory\ntopic: test database\nkind: fact\nwhy: the tests need the dev database\n---\n"
+                     "Run `./scripts/devdb.sh start` before running the Python tests.\n```")
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": block})
+            text = (project / ".claude/memory/test-database.md").read_text()
+            self.assertIn("`cd service && python3 run_tests.py`", text)
         finally:
             holder.cleanup()
 

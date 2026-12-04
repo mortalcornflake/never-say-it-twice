@@ -140,6 +140,10 @@ def run_try_once(case, mode, number, seed, options, raw):
         record["error"] = f"{type(error).__name__}: {error}"  # labelled as the driver's fault
         record["driver_error"] = True
     finally:
+        if project:  # the plugin's working state and memory, for tracing a miss later (raw/ is gitignored)
+            for part in (".claude/never-say-it-twice", ".claude/memory"):
+                if (project / part).is_dir():
+                    shutil.copytree(project / part, raw / "state" / part, dirs_exist_ok=True)
         if project and not options["keep"]:
             remove_temp(project.parent)
         elif project:

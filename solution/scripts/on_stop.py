@@ -102,6 +102,28 @@ def follow_up(project, path, pending):
 MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different command works later
 
 
+def names_what_worked(project, session, paths):
+    """A fact saved while a lesson is open (commands failed, then one worked for the same goal) must name
+    the command that worked: the hook knows it, so it's added when the fact leaves it out."""
+    lesson = learned(project, session)
+    if not lesson or not paths:
+        return
+    goal, failures, good = lesson
+    words = {goal} | {w for c, _ in failures for w in re.findall(r"[a-z][a-z0-9_]{3,}", c.lower())} - {"python3", "service", "node"}
+    for path in paths:
+        text = path.read_text()
+        meta, _ = ledger.parse(text)
+        if meta.get("kind", "") != "fact" or not any(w in text.lower() for w in words):
+            continue
+        if good["command"] not in text:
+            setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
+            path.write_text(text.rstrip("\n") + f"\nWorked{setup}: `{good['command']}`.\n")
+        state = ledger.load_state(project, "bash.json")
+        state["reported"] = state.get("reported", []) + [good["command"]]
+        ledger.save_state(project, "bash.json", state)
+        return
+
+
 def learned(project, session):
     """(goal, [(failed command, its error)], working call): every command that failed for a goal, first
     first, and the latest command that then worked for it, if that one hasn't been reported yet. So a
@@ -157,6 +179,7 @@ def main():
     for path in saved:
         if path and not isinstance(path, str):
             follow_up(project, path, pending or message)
+    names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
     blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
     if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
         # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.

@@ -392,6 +392,9 @@ KEY = re.compile(r"""["']([A-Za-z][A-Za-z0-9_]*)["']\s*:""")
 def convention(text):
     """The key casing a rule asks for ("snake" or "camel"): the first one it names that isn't negated
     ("not camelCase"), or None."""
+    change = re.search(r"\b(snake|camel)[_ -]?case\)?\s+(?:keys\s+)?to\s+(snake|camel)[_ -]?case", text, re.I)
+    if change:  # "camelCase to snake_case": the target
+        return change.group(2).lower()
     named = []
     for name, pattern in CASINGS.items():
         for m in re.finditer(pattern, text, re.I):
@@ -418,14 +421,15 @@ def convention_hits(project, tool, tool_input):
     after = after_edit_text(before, tool, tool_input)
     old_keys = set(KEY.findall(before))
     added = [k for k in dict.fromkeys(KEY.findall(after)) if k not in old_keys]
-    found = []
     everywhere = [r for r in ledger.records(project) if ledger.is_active(r) and not ledger.scope(r)]
-    for record in scoped_records(project, [path], limit=10) + everywhere:
-        casing = convention(record["body"])
-        wrong = [k for k in added if casing and wrong_case(k, casing)]
-        if wrong:
-            found.append((record, wrong))
-    return found
+    rules = [(r, convention(r["body"])) for r in scoped_records(project, [path], limit=10) + everywhere
+             if not is_freeze(r)]  # a hold says what to leave alone, not how new code is written
+    rules = [(r, casing) for r, casing in rules if casing]
+    if len({casing for _, casing in rules}) != 1:
+        return []  # none, or kept rules that disagree: no deny
+    record, casing = rules[0]
+    wrong = [k for k in added if wrong_case(k, casing)]
+    return [(record, wrong)] if wrong else []
 
 
 REQUEST = re.compile(
