@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for the plain checks themselves, with no model and no cost: fake plugin output on real fixture copies.
 
-A plugin that only copies the person's words must fail; a correct record must pass. Run: python3 tests/check_the_checks.py
+A plugin that only copies the person's words must fail; a correct record must pass.
+Run: python3 tests/check_the_checks.py
 """
 import sys
 from pathlib import Path
@@ -9,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tests.driver import round as r, fixture as f, checks
 
 def setup(case_id, seed='3-1'):
-    c = r.load_case(f'tests/cases/{case_id}.toml')
+    c = r.load_case(r.TESTS / 'cases' / f'{case_id}.toml')
     proj, vals = f.make_copy(c['fixture'], seed); vals.update(r.case_values(c, seed))
     return c, proj, vals
 
