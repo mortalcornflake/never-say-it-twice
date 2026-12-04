@@ -396,7 +396,8 @@ def rule_paths(text):
 
 def first_tool_call(spec, run):
     """Among the calls matching `among` (a regex over the input), the first one matches `input`."""
-    candidates = [c for c in calls({**spec, "input": spec.get("among")}, run)]
+    # A call the permission mode refused never ran: it isn't an attempt at the goal.
+    candidates = [c for c in calls({**spec, "input": spec.get("among")}, run) if c["denied_by"] != "permission"]
     if not candidates:
         return False, f"no {spec.get('tool', 'tool')} call matching /{spec.get('among')}/"
     first = json.dumps(candidates[0]["input"])

@@ -78,7 +78,7 @@ def checkable(until):
 
 
 def plain_words_met(project, until, since, current):
-    words = [ledger.stem(w) for w in ledger.content_words(until)]
+    words = [ledger.stem(w) for w in ledger.content_words(until, project)]
     if not words or not since or git(project, "cat-file", "-e", since)[0] != 0:
         return None
     _, subjects = git(project, "log", f"{since}..HEAD", "--format=%s")

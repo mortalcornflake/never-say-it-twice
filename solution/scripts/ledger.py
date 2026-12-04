@@ -214,12 +214,15 @@ STOP_WORDS = {"the", "is", "are", "be", "been", "gets", "get", "has", "have", "w
               "merge", "merges", "lands", "landed", "ships", "shipped", "done", "in", "into", "main", "master", "branch",
               "pr", "a", "an", "and", "of", "to", "on", "it", "its", "this", "that", "finished", "complete", "completed",
               "goes", "gone", "live", "out", "our", "we", "i", "you", "tell", "say", "will", "now", "any", "anything",
-              "always", "every", "for", "with", "work", "working", "task", "tasks"}
+              "always", "every", "for", "with", "work", "working", "task", "tasks", "says", "said", "confirms",
+              "confirmed", "confirm", "tells", "told", "person", "lets", "know", "until", "once", "after"}
 
 
-def content_words(text):
-    """The words that carry meaning in a short phrase ("the redesign is merged" -> ["redesign"])."""
-    return [w for w in re.findall(r"[a-z][a-z0-9-]{2,}", (text or "").lower()) if w not in STOP_WORDS]
+def content_words(text, project=None):
+    """The words that carry meaning in a short phrase ("the redesign is merged" -> ["redesign"]). With a
+    project, the person's own name is left out too ("until Kenji says the account is approved")."""
+    names = {w.lower() for w in who(project).split()} if project else set()
+    return [w for w in re.findall(r"[a-z][a-z0-9-]{2,}", (text or "").lower()) if w not in STOP_WORDS | names]
 
 
 def stem(word):

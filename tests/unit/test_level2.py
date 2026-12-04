@@ -142,6 +142,15 @@ class PlainWordsUntil(unittest.TestCase):
         hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a timeout key"})
         self.assertTrue(status(path).startswith("retired (the person said so"), status(path))
 
+    def test_the_persons_word_ends_it_even_when_the_until_names_them(self):
+        git(self.project, "config", "user.name", "Kenji")
+        path = record(self.project, "billing-freeze", "Do not edit config/billing.toml until Kenji says the sandbox account is approved.",
+                      applies="config/billing.toml", until="Kenji says the sandbox account is approved")
+        hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a `timeout_seconds = 30` key to config/billing.toml"})
+        self.assertTrue(status(path).startswith("retired (the person said so"), status(path))
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "config/billing.toml")}})
+        self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}))
+
     def test_a_freeze_it_cannot_check_says_how_to_lift_it(self):
         record(self.project, "billing-freeze", "Leave config/billing.toml untouched until the sandbox account is approved.",
                applies="config/billing.toml", until="the sandbox account is approved")
@@ -170,6 +179,7 @@ class Standing(unittest.TestCase):
                 self.assertIn("```nsit-memory", text)
                 self.assertIn("Maria", text)
                 self.assertIn("small talk", text)
+                self.assertIn("not yet", text)  # the person's conditions and timing are kept with the memory
                 self.assertLess(len(text), 1500)
         finally:
             holder.cleanup()
