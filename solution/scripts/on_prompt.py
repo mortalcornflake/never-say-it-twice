@@ -54,8 +54,9 @@ def main():
     fired, cues, reason = spot(prompt)
     ledger.log(project, "spot.jsonl", {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "fired": fired,
                                        "cues": cues, "reason": reason, "length": len(prompt)})
-    if protect.OVERRULE.search(prompt):  # the person overrules a rule for this message, in a word
-        ledger.save_state(project, "overrule.json", {"session": data.get("session_id")})
+    names = protect.overrule(prompt)  # the person overrules a rule (or all) for this message, in clear words
+    if names is not None:
+        ledger.save_state(project, "overrule.json", {"session": data.get("session_id"), "names": names})
     else:
         ledger.clear_state(project, "overrule.json")
     notes = []

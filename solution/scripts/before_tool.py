@@ -29,8 +29,9 @@ def main():
             say({"additionalContext": "never-say-it-twice: kept memory for the file being changed:\n"
                  + "\n".join(serve.line_for(r)[:240] for r in scoped)})
         return
-    overruled = (ledger.load_state(project, "overrule.json") or {}).get("session") == data.get("session_id")
     record, path = found[0]
+    state = ledger.load_state(project, "overrule.json") or {}
+    overruled = state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record)
     rule = f"{record['body'].splitlines()[0] if record['body'] else ''} ({record['meta'].get('source', '')[:120]})"
     if protect.is_freeze(record) and not overruled:
         say({"permissionDecision": "deny", "permissionDecisionReason": (

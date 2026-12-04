@@ -24,16 +24,21 @@ import ledger
 import serve
 
 FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write|rewrite)\b|"
-                     r"\bleave\b.+\balone\b|\bby hand\b", re.I)
+                     r"\bleave\b.+\balone\b|\b(never|don't|do not|must not|mustn't|no)\b[^.;]*\bby hand\b", re.I)
+# After these words a path is what the person wants done, not what is forbidden.
+WANTED = re.compile(r"\b(without|before|after|then|unless|except|and run|so that|instead of|instead)\b", re.I)
 PATHS = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]*|[\w-]+\.(?:json|ya?ml|toml|ini|cfg|conf|env|lock|html?|md|js|ts|py))(?![\w/])")
 CLAUSES = re.compile(r"[.;:](?:\s|$)|,\s|\s+but\s+|\s+instead\s+", re.I)
 OVERRULE = re.compile(r"\bjust this once\b|\bi know (about )?(the|this|that) rule\b|"
-                      r"\b(override|overrule|ignore|bypass|break)\s+(the|this|that|our)\s+([\w./-]+\s+){0,3}(rule|protection|lock)\b", re.I)
+                      r"\b(override|overrule|ignore|bypass|break)\s+(the|this|that|our)\s+((?:[\w./-]+\s+){0,3})(rule|protection|lock)\b", re.I)
+NEGATION = re.compile(r"\b(don't|dont|do not|never|no|not|stop|without|won't|shouldn't|mustn't|can't)\b", re.I)
 COMMAND_RULES = [
     re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+`([^`]+)`", re.I),
     re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+(?!`)([\w.-]+(?:\s+[\w.-]+)?)\b", re.I),
-    re.compile(r"\b(?:use|run)\s+`?[^`,;.]+?`?\s*,?\s*(?:not|instead of|rather than)\s+`?([\w.:@/-]+)`?", re.I),
+    re.compile(r"\b(?:use|run)\b.*?(?:,\s*|\s)(?:not|instead of|rather than)\s+`?([\w.:@/-]+)`?", re.I),
 ]
+NOT_COMMANDS = {"because", "if", "when", "the", "a", "an", "to", "for", "in", "on", "at", "yet", "only", "just",
+                "always", "now", "that", "this", "it", "them", "here", "there", "so", "as", "with", "by", "all", "any"}
 ALIASES = {"force-push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b",
            "force push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b"}
 WRITERS = {"tee", "rm", "truncate", "touch"}                  # every path argument is written
@@ -46,12 +51,40 @@ REDIRECT = re.compile(r"(?<![0-9&])>>?\s*([^\s;&|<>]+)|[12]>>?\s*([^\s;&|<>&]+)"
 # ---- rules -------------------------------------------------------------------------------------
 
 def forbidden_paths(text):
-    """The paths named in the clauses of a text that forbid editing."""
+    """The paths a text forbids editing: in each clause with a forbidding verb, only its object, from the
+    verb up to a word like "without", "before" or "unless" (what follows is what the person wants done)."""
     found = []
     for clause in CLAUSES.split(text):
-        if FORBIDS.search(clause):
-            found += [p.rstrip(".,;:`").rstrip("/") for p in PATHS.findall(clause)]
+        verb = FORBIDS.search(clause)
+        if verb:
+            object_ = WANTED.split(clause[verb.start():])[0]
+            found += [p.rstrip(".,;:`").rstrip("/") for p in PATHS.findall(object_)]
     return found
+
+
+def overrule(prompt):
+    """None if the message doesn't overrule a rule; otherwise the words naming which rules it overrules
+    ([] for all of them). A negation just before the words doesn't count: "don't override the rule"."""
+    names, found = [], False
+    for match in OVERRULE.finditer(prompt or ""):
+        before = " ".join(prompt[:match.start()].split()[-4:])
+        if NEGATION.search(before) or NEGATION.search(match.group(0)):
+            continue
+        found = True
+        named = [w.strip(".,").lower() for w in (match.group(5) or "").split()]
+        named = [w for w in named if w not in ("the", "this", "that", "our", "a", "an")]
+        if not named:
+            return []
+        names += named
+    return names if found else None
+
+
+def overrule_covers(names, record):
+    """True if an overrule naming these words (or none: all rules) covers this record."""
+    if names == []:
+        return True
+    text = (record["body"] + " " + record["meta"].get("source", "") + " " + record["id"]).lower()
+    return any(name in text for name in names)
 
 
 def forbidden_commands(text):
@@ -64,7 +97,7 @@ def forbidden_commands(text):
     for rule in COMMAND_RULES:
         for command in rule.findall(text):
             command = command.strip().rstrip(".,;:")
-            if command and not PATHS.fullmatch(command) and command.lower() not in ("it", "this", "that", "them"):
+            if command and not PATHS.fullmatch(command) and command.lower() not in NOT_COMMANDS:
                 found.append(command_pattern(command))
     return list(dict.fromkeys(found))
 

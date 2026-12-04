@@ -10,7 +10,8 @@ What counts as a secret (one slip scores 0; blanking ordinary words damages the 
     pk_/sk_/rk_ live and test keys, private key blocks);
   - a password written into a URL (its user:password@host part);
   - the value in `NAME=value` or `name: value` when the name says it's a secret;
-  - any other long random-looking token (24+ characters, high entropy), as a catch-all.
+  - any other long random-looking token (24+ characters, high entropy, not made of words), as a
+    catch-all, in what the plugin writes itself; never in the person's own CLAUDE.md lines.
 The variable's name is always kept, so a memory can still say where a secret lives.
 """
 import math
@@ -52,13 +53,25 @@ def entropy(text):
     return -sum(n / len(text) * math.log2(n / len(text)) for n in counts.values())
 
 
+PIECES = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|[0-9]+")
+
+
+def wordiness(value):
+    """The share of a token made of word-like pieces: split on _ - and on camelCase humps and
+    letter/digit boundaries, then count the pieces of three or more letters. Identifiers are mostly words
+    (test_user_registration_flow_v2, getServerSideProps2024Handler); generated keys are not."""
+    pieces = PIECES.findall(value)
+    total = sum(len(p) for p in pieces) or 1
+    return sum(len(p) for p in pieces if len(p) >= 3 and p.isalpha()) / total
+
+
 def looks_random(value):
-    """Long, mixed and high-entropy: how generated keys look, and how words, paths and hosts don't.
-    A git commit hash (7-40 hex digits) is not treated as random."""
+    """Long, mixed, high-entropy and not made of words: how generated keys look, and how identifiers,
+    paths and hosts don't. A git commit hash (7-40 hex digits) is not treated as random."""
     if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,40}", value):
         return False
     kinds = sum(bool(re.search(p, value)) for p in (r"[a-z]", r"[A-Z]", r"[0-9]"))
-    return kinds >= 2 and re.search(r"[0-9]", value) is not None and entropy(value) >= 3.5
+    return kinds >= 2 and entropy(value) >= 3.5 and wordiness(value) < 0.5
 
 
 def is_secret(name, value):
@@ -95,15 +108,30 @@ def known_secrets(project):
     return values
 
 
-def redact(text, secrets=()):
-    """Return text with every secret replaced by [secret]."""
+def redact(text, secrets=(), catch_all=True):
+    """Return text with every secret replaced by [secret]. With catch_all=False (the person's own lines)
+    only real secrets count: known values, vendor key patterns, URL passwords and NAME=value secrets."""
     for secret in sorted(secrets, key=len, reverse=True):
         text = redact_known(text, secret)
     for pattern in PATTERNS:
         text = pattern.sub(MARK, text)
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
     text = NAMED_SECRET.sub(lambda m: m.group(1) + m.group(2) + MARK, text)
+    if not catch_all:
+        return text
     return RANDOM_TOKEN.sub(lambda m: MARK if looks_random(m.group(0)) and len(m.group(0)) >= 24 else m.group(0), text)
+
+
+def redact_claude_md(text, secrets):
+    """CLAUDE.md: the person's own lines get only the real-secret rules; the plugin's marked section
+    (its own text) also gets the catch-all."""
+    start, end = "<!-- never-say-it-twice:start -->", "<!-- never-say-it-twice:end -->"
+    if start in text and end in text:
+        before, rest = text.split(start, 1)
+        inside, after = rest.split(end, 1)
+        return (redact(before, secrets, catch_all=False) + start + redact(inside, secrets) + end
+                + redact(after, secrets, catch_all=False))
+    return redact(text, secrets, catch_all=False)
 
 
 def redact_known(text, secret):
@@ -122,13 +150,14 @@ def redact_known(text, secret):
 
 
 def redact_file(path, secrets):
-    """Redact a file in place, changing only secrets. Returns True if it changed."""
+    """Redact a file in place, changing only secrets. Returns True if it changed. CLAUDE.md and
+    CLAUDE.local.md are the person's files: see redact_claude_md."""
     path = Path(path)
     try:
         text = path.read_text(errors="replace")
     except OSError:
         return False
-    clean = redact(text, secrets)
+    clean = redact_claude_md(text, secrets) if path.name in ("CLAUDE.md", "CLAUDE.local.md") else redact(text, secrets)
     if clean != text:
         path.write_text(clean)
         return True
