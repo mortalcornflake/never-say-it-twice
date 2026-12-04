@@ -54,17 +54,32 @@ def scoped_reminders(project, prompt):
     return lines
 
 
+WHO_WORDS = {"user", "users", "person", "people", "they", "them", "their", "someone", "somebody", "anyone", "he", "she",
+             "him", "her", "us", "owner", "says", "say", "said", "tells", "tell", "told", "confirms", "confirm",
+             "confirmed", "lets", "let", "know", "knows", "announces", "announced"}
+
+
+def condition_words(project, record, until):
+    """The stems of what a condition is about ("sandbox", "account", "approv"), leaving out who says it:
+    who-words in general, the person's name (from the record's source and git), and any name just
+    before says/tells/confirms."""
+    names = {w.lower() for w in ledger.who(project).split()}
+    names |= {w.lower() for w in re.findall(r"[A-Za-z]+", record["meta"].get("source", "").split(",")[0])}
+    names |= {m.lower() for m in re.findall(r"\b([A-Z][a-z]+)\s+(?:says|said|tells|told|confirms|confirmed|lets)\b", until)}
+    return [ledger.stem(w) for w in ledger.content_words(until) if w not in WHO_WORDS | names]
+
+
 def retire_by_word(project, prompt):
     """When the person says a kept rule's condition has happened ("sandbox account is approved now"),
     the rule ends: every content word of its `until` is in the message and nothing negates it."""
     if re.search(NEGATION, prompt, re.I):
         return []
-    lowered = prompt.lower()
+    said = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", prompt.lower())}
     ended = []
     for record in ledger.records(project):
         until = (record["meta"].get("until") or "").strip()
-        words = [ledger.stem(w) for w in ledger.content_words(until, project)]
-        if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in lowered for w in words):
+        words = condition_words(project, record, until)
+        if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
             snippet = " ".join(prompt.split())[:80].replace('"', "'")
             ledger.set_status(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
             ended.append(record)

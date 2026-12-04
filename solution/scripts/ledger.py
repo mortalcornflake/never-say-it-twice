@@ -190,8 +190,7 @@ def replace(old, new):
         new.write_text(text[: text.rindex(body)] + clean + "\n")
     why = meta.get("why", "")
     if gone and any(contradict.holds(why, v) for v in gone):  # the served line shows the reason too
-        cleaned = contradict.without_values(why, gone)
-        set_field(new, "why", "the earlier setting was replaced" if any(contradict.holds(cleaned, v) for v in gone) else cleaned)
+        set_field(new, "why", contradict.without_value_words(why, gone))
     return moved
 
 

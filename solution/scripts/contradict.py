@@ -92,6 +92,15 @@ def without_values(body, old):
     return " ".join(kept).strip() or body
 
 
+def without_value_words(text, old):
+    """A reason with each old value swapped for "the previous one", so it keeps its meaning without
+    naming the replaced value ("fra-1 was removed" -> "the previous one was removed")."""
+    for value in old:
+        text = re.sub(rf"(?:\bthe\s+)?(?<![\w-]){re.escape(value)}(?![\w-])(?:\s+(?:target|value|setting|one))?",
+                      "the previous one", text, flags=re.I)
+    return text
+
+
 def holds(text, value):
     return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.I) is not None
 

@@ -66,6 +66,15 @@ def replies(spec, run):
     return "\n\n".join(turn["reply"] for turn in session_turns(spec, run))
 
 
+def every_reply(spec, run):
+    """Every reply Claude gave in those messages, not only the last: after the plugin asks for a record,
+    the last reply is the record block and the answer to the person came just before it."""
+    parts = []
+    for turn in session_turns(spec, run):
+        parts += [t for t in turn.get("texts", []) if t.strip() and t.strip() not in turn["reply"]] + [turn["reply"]]
+    return "\n\n".join(parts)
+
+
 def matcher(spec):
     """Return (label, function(text) -> bool) for a check's `text` or `regex`."""
     if "regex" in spec:
@@ -131,7 +140,7 @@ def describe_calls(spec):
 
 def reply_contains(spec, run):
     label, match = matcher(spec)
-    text = replies(spec, run)
+    text = every_reply(spec, run)
     if match(text):
         return True, f"reply has {label}"
     return False, f"reply lacks {label}: {one_line(text)}"
