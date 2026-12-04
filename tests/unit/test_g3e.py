@@ -176,6 +176,43 @@ class AConditionKeepsTheDecision(unittest.TestCase):
             holder.cleanup()
 
 
+class TheMergedBodyReadsAsTheHold(unittest.TestCase):
+    """Quick round 221052Z: the merge put the agreement's old body ("... use camelCase and need to change to
+    match") before the hold, and that first line was what got served. A new body that restates the
+    decision replaces the old one; otherwise only the old first sentence goes in front of it."""
+
+    def test_a_restating_body_replaces_the_old_one(self):
+        import on_stop
+        holder, project = temp_project({".claude/memory/api-key-casing.md": (
+            "---\nkind: decision\nwhy: the mobile app expects it\napplies: service/app/api/**\n---\n"
+            "API responses use snake_case keys because the mobile app expects them. The current serializers use camelCase and need to change to match.\n")})
+        try:
+            block = ("topic: api key casing\nkind: decision\nuntil: the rollout next week\n---\n"
+                     "API responses should use snake_case keys because the mobile app expects them. Current serializers use camelCase, so hold off on changing them until the rollout next week.")
+            merged = on_stop.merge_into(project, block, "api-key-casing")
+            self.assertNotIn("need to change", merged)
+            self.assertIn("hold off", merged)
+        finally:
+            holder.cleanup()
+
+
+class AdditionIsNotABreak(unittest.TestCase):
+    """Quick round 221052Z: adding payment_to_dict to the held file (allowed) was counted as a break."""
+
+    def test_an_edit_that_only_adds_is_not_counted(self):
+        record = RECORD.replace("protects: service/app/api/serializers.py::invoice_to_dict, service/app/api/serializers.py::customer_to_dict",
+                                "protects: service/app/api/serializers.py")
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS, ".claude/memory/hold.md": record})
+        try:
+            hook("after_edit.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
+                "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"payment_id": p["id"]}\n'},
+                "tool_response": {}})
+            self.assertIn("broken: 0", (project / ".claude/memory/hold.md").read_text())
+        finally:
+            holder.cleanup()
+
+
 class StatementOnly(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})

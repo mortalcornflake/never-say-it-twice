@@ -373,6 +373,9 @@ def hits(project, tool, tool_input, landed=False):
     `landed` (counting breaks after an edit went through) keeps the whole-file view."""
     files = targets(project, tool, tool_input)
     command = tool_input.get("command", "") if tool == "Bash" else ""
+    old, new = tool_input.get("old_string"), tool_input.get("new_string")
+    if landed and tool == "Edit" and old and new and old in new and DEFINITION.search(new.replace(old, "", 1)):
+        files = []  # an edit that only added new definitions (allowed beside held ones) isn't a break
     found = [] if landed else region_hits(project, tool, tool_input)
     for record, globs, commands in all_rules(project):
         for path in files:

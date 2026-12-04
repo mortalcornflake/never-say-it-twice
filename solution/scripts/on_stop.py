@@ -256,10 +256,13 @@ def merge_into(project, block, record_id):
         return block  # a block replacing the record the condition is about is merged too: the decision stays
     meta.pop("replaces", None)
     old_meta, old_body = ledger.parse(old_path.read_text())
-    if not old_body or old_body in body:
-        merged_body = body
+    first = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body else ""
+    decision = set(re.findall(r"[a-z][a-z0-9_]{3,}", first.lower()))
+    restated = decision and len(decision & set(re.findall(r"[a-z][a-z0-9_]{3,}", body.lower()))) >= 0.6 * len(decision)
+    if not old_body or old_body in body or restated:
+        merged_body = body  # the new body says the decision with its condition: it reads as the hold
     else:
-        merged_body = old_body.strip() + "\n" + body.strip()
+        merged_body = first + "\n" + body.strip()  # the decision, then its condition
     whys = [w for w in (old_meta.get("why", ""), meta.get("why", "")) if w and w.lower() not in ("none", "none given", "not stated")]
     merged = {**{k: v for k, v in old_meta.items() if k not in ("status", "broken", "noted_at")}, **meta,
               "why": "; ".join(dict.fromkeys(whys)), "replaces": record_id}
