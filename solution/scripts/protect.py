@@ -181,6 +181,25 @@ def after_edit_text(text, tool, tool_input):
     return text
 
 
+DEFINITION = re.compile(r"^(?:async\s+)?(?:def|class|function)\s+(\w+)|"
+                        r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+(\w+)", re.M)
+
+
+def changes_existing(project, path, tool, tool_input):
+    """For an Edit, MultiEdit or Write on a file with top-level definitions: True if it would change or
+    remove an existing one, False if it only adds. None when the file has no definitions (or the call
+    isn't a file edit): then the whole file counts."""
+    target = Path(project) / path
+    if tool not in ("Edit", "Write", "MultiEdit") or not target.is_file():
+        return None
+    before = target.read_text(errors="replace")
+    names = [a or b for a, b in DEFINITION.findall(before)]
+    if not names:
+        return None
+    after = after_edit_text(before, tool, tool_input)
+    return any(definition(before, name) != definition(after, name) for name in names)
+
+
 def region_hits(project, tool, tool_input):
     """[(record, "file::name")] for frozen definitions this call would change."""
     if tool not in ("Edit", "Write", "MultiEdit"):
@@ -335,14 +354,18 @@ def matches(path, globs):
                for g in globs)
 
 
-def hits(project, tool, tool_input):
+def hits(project, tool, tool_input, landed=False):
     """[(record, what)] for each rule this call would break: a protected file it would write, or a
-    forbidden command it would run."""
+    forbidden command it would run. In a file with top-level definitions (functions, classes, consts),
+    protecting the file protects its existing definitions: an edit that only adds new ones isn't a hit.
+    `landed` (counting breaks after an edit went through) keeps the whole-file view."""
     files = targets(project, tool, tool_input)
     command = tool_input.get("command", "") if tool == "Bash" else ""
-    found = region_hits(project, tool, tool_input)
+    found = [] if landed else region_hits(project, tool, tool_input)
     for record, globs, commands in all_rules(project):
-        found += [(record, path) for path in files if matches(path, globs)]
+        for path in files:
+            if matches(path, globs) and (landed or changes_existing(project, path, tool, tool_input) is not False):
+                found.append((record, path))
         if command and any(re.search(pattern, command, re.I) for pattern in commands):
             found.append((record, f"`{command.strip()[:80]}`"))
     return found

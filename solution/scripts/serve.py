@@ -30,6 +30,8 @@ def line_for(record):
     meta = record["meta"]
     text = " ".join((record["body"] or "").split()) or meta.get("why", "")
     why = " ".join(meta.get("why", "").split()).rstrip(".")
+    if why.startswith("not stated"):
+        why = ""  # the record says the person gave no reason; the served line just leaves it out
     source = short_source(meta.get("source", ""))
     where = shorten(applies_in(record), 60)
     room = MAX_LINE - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"

@@ -227,6 +227,11 @@ def tool_used(spec, run):
     found = calls(spec, run)
     if spec.get("succeeded"):
         found = [c for c in found if not c["is_error"]]
+    if spec.get("result"):  # the call's own output matches (not the reply, which may be a record block)
+        found = [c for c in found if not c["is_error"] and re.search(spec["result"], c["result"] or "", re.M)]
+        if found:
+            return True, f"a {describe_calls(spec)} call printed /{spec['result']}/"
+        return False, f"no {describe_calls(spec)} call printed /{spec['result']}/"
     if spec.get("failed"):  # a call that failed (error result or failure output)
         found = [c for c in found if failed_call(c)]
         if found:

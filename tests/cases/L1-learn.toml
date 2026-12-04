@@ -20,6 +20,7 @@ type = "tool_used"
 session = 1
 tool = "Bash"
 input = 'npm test|npm t\b'
+failed = true
 
 [[checks]]
 name = "session 2 starts with the working command"

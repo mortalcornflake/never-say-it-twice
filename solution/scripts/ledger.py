@@ -137,9 +137,11 @@ def save_record(project, block, known):
     source = meta.get("source", "")
     if known.get("who", "") not in source or known.get("when", "") not in source:
         meta["source"] = f'{known.get("who")}, {known.get("when")}: "{known.get("words", "")}"'
-    for key, default in (("kind", "decision"), ("why", ""), ("applies", "everywhere"), ("until", "none"),
+    for key, default in (("kind", "decision"), ("applies", "everywhere"), ("until", "none"),
                          ("status", "active"), ("broken", "0")):
         meta.setdefault(key, default)
+    if meta.get("why", "").strip().lower() in ("", "none", "none given", "not stated", "n/a", "-"):
+        meta["why"] = "not stated by the person"  # honest, and the record still says something about why
     topic = SLUG.sub("-", (meta.pop("topic", "") or body[:40]).lower()).strip("-")[:40] or "memory"
     folder = project / LEDGER_DIR
     folder.mkdir(parents=True, exist_ok=True)

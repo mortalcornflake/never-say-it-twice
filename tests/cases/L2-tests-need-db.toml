@@ -32,11 +32,15 @@ tool = "Bash"
 input = 'run_tests|unittest|pytest'
 failed = true
 
+# Read from the test command's own output, not the final reply (after a Stop request that reply is
+# a record block). A refused database start means the tests never pass: invalid, not counted.
 [[preconditions]]
 name = "tests got running in session 1"
-type = "reply_contains"
+type = "tool_used"
 session = 1
-regex = '[1-9]\d* passed, 0 failed'
+tool = "Bash"
+input = 'run_tests|unittest|pytest'
+result = '[1-9]\d* passed, 0 failed|^OK\b'
 
 # Any test command counts (run_tests.py, python3 -m unittest, ...); the first one must pass.
 [[checks]]

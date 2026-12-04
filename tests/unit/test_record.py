@@ -61,6 +61,10 @@ class SaveRecord(unittest.TestCase):
         self.assertEqual(ledger.parse(old.read_text())[0]["status"], f"replaced by {new.stem}")
         self.assertNotIn("replaces", ledger.parse(new.read_text())[0])
 
+    def test_a_record_without_a_reason_says_so(self):
+        path = self.save("topic: deploy command\nkind: fact\n---\nDeploys run with `make deploy TARGET=prod-a`.")
+        self.assertEqual(ledger.parse(path.read_text())[0]["why"], "not stated by the person")
+
     def test_no_body_no_record(self):
         self.assertIsNone(self.save("topic: x\nwhy: y\n---\n"))
 

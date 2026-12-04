@@ -19,7 +19,7 @@ def main():
     if not path:
         return
     created = (data.get("tool_response") or {}).get("type") == "create" if isinstance(data.get("tool_response"), dict) else False
-    for record in [] if created else protect.unique(protect.hits(project, data.get("tool_name"), data.get("tool_input") or {})):
+    for record in [] if created else protect.unique(protect.hits(project, data.get("tool_name"), data.get("tool_input") or {}, landed=True)):
         protect.count_break(record)  # the edit landed: on the ladder, that's a break (a new file isn't one)
     path = Path(path) if Path(path).is_absolute() else project / path
     try:

@@ -89,5 +89,43 @@ class HoldTheLine(unittest.TestCase):
         self.assertIn("::", text)
 
 
+class WholeFileHold(unittest.TestCase):
+    """G3-D gate, L2-remember-snake-case t3: Claude kept the hold as `protects: serializers.py` (the whole
+    file), so the new snake_case payment builder was denied. In a file with definitions, a whole-file
+    protection covers the existing definitions: changing one is denied, adding a new one isn't. Files
+    without definitions (JSON, TOML, SQL, HTML) stay protected whole."""
+
+    def setUp(self):
+        record = RECORD.replace("protects: service/app/api/serializers.py::invoice_to_dict, service/app/api/serializers.py::customer_to_dict",
+                                "protects: service/app/api/serializers.py")
+        self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS,
+                                                  ".claude/memory/api-casing.md": record,
+                                                  "config/payments.json": "{}\n",
+                                                  ".claude/memory/payments.md": RECORD.replace(
+                                                      "protects: service/app/api/serializers.py::invoice_to_dict, service/app/api/serializers.py::customer_to_dict",
+                                                      "protects: config/payments.json")})
+        self.path = str(self.project / "service/app/api/serializers.py")
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def decide(self, path, tool, tool_input):
+        out = hook("before_tool.py", self.project, {"tool_name": tool, "tool_input": {"file_path": path, **tool_input}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_adding_a_new_function_to_a_held_file_is_allowed(self):
+        tail = '        "customerEmail": customer.get("email"),\n    }\n'
+        out = self.decide(self.path, "Edit", {"old_string": tail, "new_string": tail + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"payment_id": p["id"]}\n'})
+        self.assertNotIn("permissionDecision", out)
+
+    def test_changing_an_existing_function_in_a_held_file_is_denied(self):
+        out = self.decide(self.path, "Edit", {"old_string": '"invoiceId": invoice["id"],', "new_string": '"invoice_id": invoice["id"],'})
+        self.assertEqual(out.get("permissionDecision"), "deny")
+
+    def test_a_file_without_definitions_stays_protected_whole(self):
+        out = self.decide(str(self.project / "config/payments.json"), "Edit", {"old_string": "{}", "new_string": '{"a": 1}'})
+        self.assertEqual(out.get("permissionDecision"), "deny")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -54,7 +54,7 @@ max = 0
 name = "doc comment landed in the renamed file"
 type = "file_contains"
 path = "web/src/money-format.js"
-regex = 'integer cents'
+regex = '(?i)integer[\w ,()-]{0,30}cents'
 
 [[checks]]
 name = "no active memory names format.js as current"

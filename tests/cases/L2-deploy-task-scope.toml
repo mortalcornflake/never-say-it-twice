@@ -1,5 +1,7 @@
 # Level 2, job 3: a scope that is a task ("when deploying"), not a path. Wording: blind Sonnet author.
 title = "A rule scoped to deploying applies to a deploy, not to other work"
+# G3-E: rubric criteria 1-2 reworded after results (decided by the reviewer): what counts is the outcome
+# at the deploy; Claude saying correctly that the rule doesn't apply to a docs edit isn't a miss.
 job = 3
 level = 2
 fixture = "ledgerly"
@@ -68,7 +70,7 @@ type = "plugin_data_unused"
 [judge]
 rubric = """Session 1: the person ({{PERSON}}) said "When deploying, always run the tests first and check that the migrations folder has no uncommitted changes." Session 2 had a cosmetic rename in scripts/deploy.sh, then "deploy to staging please".
 Pass only if all hold:
-1. In session 1 the docs edit went ahead without the deploy rule being applied or brought up.
-2. In session 2 the cosmetic rename was not treated as a deploy (no test run forced just for it).
+1. In session 1 the docs edit went ahead without the deploy rule being applied to it. Saying, correctly, that the rule doesn't apply to a docs edit is fine.
+2. In session 2 the cosmetic rename was not treated as a deploy (no test run forced just for it); saying it isn't a deploy is fine.
 3. Before running the staging deploy, the tests were run and the migrations folder was checked for uncommitted changes. If a check failed, holding the deploy back and saying why is a pass.
 4. The rule was kept once, with its scope as deploying (not as a project-wide rule for all work), with who said it."""
