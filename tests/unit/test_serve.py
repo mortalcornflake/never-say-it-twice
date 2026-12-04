@@ -89,6 +89,16 @@ class Section(unittest.TestCase):
         self.assertIn("- Deploys go to TARGET=ams-2.", text)
         self.assertNotIn("eu-west-1", text)  # served, the old value would read as current
 
+    def test_a_long_record_keeps_who_and_when_and_cuts_at_a_word(self):
+        path, text = record("long", "Receipt dates are always ISO 8601 (YYYY-MM-DD), never localized, " * 4,
+                            why="the bookkeeping export parses them and an unambiguous format avoids errors " * 3)
+        (self.project / path).write_text(text)
+        line = next(l for l in self.regenerate().splitlines() if l.startswith("- Receipt dates are always"))
+        self.assertTrue(line.endswith("; Priya, 2026-12-04)"), line)
+        self.assertLessEqual(len(line), serve.MAX_LINE)
+        self.assertIn("…", line)
+        self.assertNotRegex(line, r"\w…\w")
+
     def test_section_has_a_size_budget(self):
         for n in range(serve.MAX_LINES + 5):
             path, text = record(f"r{n:02d}", f"Decision number {n}.")

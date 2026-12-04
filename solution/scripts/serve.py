@@ -22,32 +22,32 @@ MAX_LINE = 240        # characters per line
 COMPACT_CAP = 2000    # characters injected after compaction
 
 
-def line_for(record, replaced=None):
-    """One short line: the memory, then what it replaced (if anything), then why and who/when.
-
-    Carrying the replaced memory along keeps what still holds from it (say, the full command when
-    only a value changed) while marking it plainly as the old version."""
+def line_for(record):
+    """One short line: the memory, then why and who/when. If it's too long, the memory and the why are
+    shortened at a word boundary; who and when are always kept."""
     meta = record["meta"]
     text = " ".join((record["body"] or "").split()) or meta.get("why", "")
-    if replaced:
-        old = " ".join((replaced["body"] or "").split())
-        text += f" (replaces: {old[:100] + ('…' if len(old) > 100 else '')})"
-    why = meta.get("why", "").rstrip(".")
+    why = " ".join(meta.get("why", "").split()).rstrip(".")
     source = short_source(meta.get("source", ""))
+    room = MAX_LINE - len(source) - 16          # "- ", " (why: ", "; ", ")"
+    text = shorten(text, max(60, room * 2 // 3))
+    why = shorten(why, max(30, room - len(text)))
     tail = "; ".join(part for part in (f"why: {why}" if why else "", source) if part)
-    line = f"- {text}" + (f" ({tail})" if tail else "")
-    return line if len(line) <= MAX_LINE else line[:MAX_LINE - 1] + "…"
+    return f"- {text}" + (f" ({tail})" if tail else "")
+
+
+def shorten(text, limit):
+    """Cut text at a word boundary to at most `limit` characters, marking the cut with an ellipsis."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit - 1].rsplit(" ", 1)[0].rstrip(",;:")
+    return cut + "…"
 
 
 def short_source(source):
     """`Priya, 2026-12-04: "the words"` -> `Priya, 2026-12-04`."""
     head = source.split(': "', 1)[0].split(":“", 1)[0]
     return head.strip().strip("\"'")[:60]
-
-
-def predecessor(record, records):
-    """The record this one replaced, if any (its status says "replaced by <this id>")."""
-    return next((r for r in records if r["meta"].get("status", "").lower() == f"replaced by {record['id']}".lower()), None)
 
 
 def section(records):
