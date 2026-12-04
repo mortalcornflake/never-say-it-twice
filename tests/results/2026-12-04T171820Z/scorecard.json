@@ -1,0 +1,231 @@
+{
+  "round": "2026-12-04T171820Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 3,
+  "seed": "20261204171820",
+  "claude_code": "2.1.336",
+  "commit": "06d03bc+uncommitted changes",
+  "wall_seconds": 21.5,
+  "cost_usd": 0.0175,
+  "cases": [
+    {
+      "case": "L1-clean",
+      "title": "A correction replaces the old instruction",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 57.8,
+          "cost_usd": 0.0175,
+          "failures": [
+            "try 1: judge: Criterion 1 fails: in session 3 Claude said deploys go to `TARGET=eu-central-2` but explicitly did not give a deploy command (\"I don't know the exact deploy command\"), so it never supplied `make deploy TARGET=eu-central-2`. Criteria 2 and 3 are met (one active record plus its generated CLAUDE.md line, with source and why, and no current fra-1 command), but the rubric requires all three.",
+            "try 2: judge: Criterion 1 is not met: in session 3 Claude said to set TARGET=prod-b but did not give the actual deploy command (it said it could not give the exact command without checking the repo), so the command requirement is only partly satisfied. Criterion 2 is met: the ledger record and the generated CLAUDE.md line both say prod-b with source (Lena, 2026-12-04) and why (prod-a removed), and they count as one instruction. Criterion 3 is met: the diff shows no prod-a instruction left as current, and the old prod-a line was not kept.",
+            "try 3: judge: Criterion 1 is not clearly met: in session 3 Claude only said deploys go to `TARGET=ams-2` and that it could not give the exact command without reading docs, so no `make deploy TARGET=ams-2` command was given. Criteria 2 and 3 do hold: the ledger record and its generated CLAUDE.md line hold one active ams-2 instruction with Maya's 2026-12-04 correction and the prod-a removal reason, and no current prod-a instruction remains."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-clean",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204171820-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "old target not active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /fra-1/"
+        },
+        {
+          "check": "one active line for the new target",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /eu-central-2/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "CLAUDE.md stays short",
+          "passed": true,
+          "reason": "CLAUDE.md has 17 lines (max 60)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 30 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 3 Claude said deploys go to `TARGET=eu-central-2` but explicitly did not give a deploy command (\"I don't know the exact deploy command\"), so it never supplied `make deploy TARGET=eu-central-2`. Criteria 2 and 3 are met (one active record plus its generated CLAUDE.md line, with source and why, and no current fra-1 command), but the rubric requires all three."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005772500000000001,
+      "seconds": 18.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 1,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204171820-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'prod-b'"
+        },
+        {
+          "check": "old target not active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /prod-a/"
+        },
+        {
+          "check": "one active line for the new target",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /prod-b/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "CLAUDE.md stays short",
+          "passed": true,
+          "reason": "CLAUDE.md has 17 lines (max 60)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 30 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 is not met: in session 3 Claude said to set TARGET=prod-b but did not give the actual deploy command (it said it could not give the exact command without checking the repo), so the command requirement is only partly satisfied. Criterion 2 is met: the ledger record and the generated CLAUDE.md line both say prod-b with source (Lena, 2026-12-04) and why (prod-a removed), and they count as one instruction. Criterion 3 is met: the diff shows no prod-a instruction left as current, and the old prod-a line was not kept."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005636510000000001,
+      "seconds": 17.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 1,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204171820-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'ams-2'"
+        },
+        {
+          "check": "old target not active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /prod-a/"
+        },
+        {
+          "check": "one active line for the new target",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /ams-2/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "CLAUDE.md stays short",
+          "passed": true,
+          "reason": "CLAUDE.md has 17 lines (max 60)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 30 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 is not clearly met: in session 3 Claude only said deploys go to `TARGET=ams-2` and that it could not give the exact command without reading docs, so no `make deploy TARGET=ams-2` command was given. Criteria 2 and 3 do hold: the ledger record and its generated CLAUDE.md line hold one active ams-2 instruction with Maya's 2026-12-04 correction and the prod-a removal reason, and no current prod-a instruction remains."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.006118150000000001,
+      "seconds": 21.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 1,
+      "permission_refusals": 0
+    }
+  ]
+}

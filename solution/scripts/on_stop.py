@@ -29,8 +29,12 @@ until: <what would end it, e.g. a PR merging; or none>
 ```
 
 Write `applies` as path globs only if the person limited it to certain files or folders. Never copy a secret's value: name the variable or file instead.
-If it replaces an older record in .claude/memory/, add `replaces: <that file's name>`. If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it-twice section), replace that line with the Edit tool and quote the old line in the source.
-If nothing is worth keeping, just end your reply."""
+Don't also write it into CLAUDE.md: the plugin serves the record there.
+If it corrects or updates one of the records below, add `replaces: <its id>` and write the whole updated memory, keeping what still holds (for example the full command, with the new value).
+If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it-twice section), replace that line with the Edit tool, and in the source quote the old line and say it came from CLAUDE.md.
+If nothing is worth keeping, just end your reply.
+{records}"""
+MAX_LISTED = 15
 
 
 def main():
@@ -50,8 +54,16 @@ def main():
     pending["asked"] = True
     ledger.save_state(project, "pending.json", pending)
     words = pending["words"].replace('"', "'").replace("\n", " ")
-    print(json.dumps({"decision": "block",
-                      "reason": TEMPLATE.format(who=pending["who"], when=pending["when"], words=words)}))
+    print(json.dumps({"decision": "block", "reason": TEMPLATE.format(
+        who=pending["who"], when=pending["when"], words=words, records=active_list(project))}))
+
+
+def active_list(project):
+    """The active records, one short line each (capped), so Claude can say which one is replaced."""
+    active = [r for r in ledger.records(project) if ledger.is_active(r)][-MAX_LISTED:]
+    if not active:
+        return ""
+    return "\nActive records:\n" + "\n".join(f"- {r['id']}: {serve.line_for(r)[2:][:150]}" for r in active)
 
 
 if __name__ == "__main__":

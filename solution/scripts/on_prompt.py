@@ -15,8 +15,10 @@ import redact
 
 # A memory is likely when a cue word appears with a reason, or a strong cue appears on its own.
 CUES = r"\b(decision|decided|agreed|let's|let us|always|never|rule|correction|remember|from now on|" \
-       r"don't|do not|leave\b.*\balone|until|keep in mind|note for later|instead of|we use|prefer)\b"
-STRONG = r"\b(decision|decided|agreed|rule|correction|remember|from now on|keep in mind|note for later)\b"
+       r"don't|do not|leave\b.*\balone|until|(keep|bear) (\w+ )?in mind|note (for later|that)|for future reference|" \
+       r"instead of|we use|prefer|the command (is|for)|is done with)\b"
+STRONG = r"\b(decision|decided|agreed|rule|correction|remember|from now on|(keep|bear) (\w+ )?in mind|" \
+         r"note for later|for future reference)\b"
 REASON = r"\bbecause\b|\bsince\b|\bso that\b|\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b|:\s|\s[-–—]\s"
 MAX_WORDS = 400
 

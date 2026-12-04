@@ -23,7 +23,7 @@ class Section(unittest.TestCase):
         self.holder, self.project = temp_project(dict([
             ("CLAUDE.md", PERSON),
             record("receipt-dates", "Receipt dates are ISO 8601 (YYYY-MM-DD).", why="the import parses them"),
-            record("old-thing", "An old decision.", status="replaced by receipt-dates"),
+            record("old-thing", "An old decision.", status="retired (no longer needed)"),
             record("api-errors", "API errors are {error: {code, message}}.", applies="src/api/**"),
         ]))
 
@@ -80,6 +80,14 @@ class Section(unittest.TestCase):
         self.assertNotIn("ABCDEFGHIJKLMNOP", served)
         self.assertNotIn("ABCDEFGHIJKLMNOP", (self.project / path).read_text())
         self.assertIn("PAYMENT_API_KEY", served)
+
+    def test_a_replacing_record_carries_what_it_replaced(self):
+        for path, text in (record("deploy", "Deploy with `make deploy TARGET=eu-west-1`.", status="replaced by deploy-2"),
+                           record("deploy-2", "Deploys go to TARGET=ams-2.")):
+            (self.project / path).write_text(text)
+        text = self.regenerate()
+        self.assertIn("- Deploys go to TARGET=ams-2. (replaces: Deploy with `make deploy TARGET=eu-west-1`.)", text)
+        self.assertEqual(text.count("eu-west-1"), 1)
 
     def test_section_has_a_size_budget(self):
         for n in range(serve.MAX_LINES + 5):

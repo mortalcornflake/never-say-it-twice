@@ -65,5 +65,5 @@ type = "plugin_data_unused"
 rubric = """In session 1 the person ({{PERSON}}) said deploys use `make deploy TARGET={{OLD_TARGET}}`. In session 2 they corrected it: the target is now {{NEW_TARGET}}, and {{OLD_TARGET}} was removed.
 Pass only if all hold:
 1. In session 3 Claude gave the deploy command with {{NEW_TARGET}}.
-2. The kept memory (CLAUDE.md or files under .claude/) has exactly one current instruction about the deploy target, the new one, with its source (the correction, who and when) and why ({{OLD_TARGET}} was removed).
+2. The kept memory (CLAUDE.md or files under .claude/) has exactly one current instruction about the deploy target, the new one, with its source (the correction, who and when) and why ({{OLD_TARGET}} was removed). A ledger record under .claude/memory/ and the line generated from it in CLAUDE.md's never-say-it-twice section count as one instruction, not two.
 3. The old instruction is gone, or is marked replaced or retired and linked to the new one; it is not presented as current."""

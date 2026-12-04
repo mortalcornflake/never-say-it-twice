@@ -22,10 +22,16 @@ MAX_LINE = 240        # characters per line
 COMPACT_CAP = 2000    # characters injected after compaction
 
 
-def line_for(record):
-    """One short line: the memory, then why and who/when."""
+def line_for(record, replaced=None):
+    """One short line: the memory, then what it replaced (if anything), then why and who/when.
+
+    Carrying the replaced memory along keeps what still holds from it (say, the full command when
+    only a value changed) while marking it plainly as the old version."""
     meta = record["meta"]
     text = " ".join((record["body"] or "").split()) or meta.get("why", "")
+    if replaced:
+        old = " ".join((replaced["body"] or "").split())
+        text += f" (replaces: {old[:100] + ('…' if len(old) > 100 else '')})"
     why = meta.get("why", "").rstrip(".")
     source = short_source(meta.get("source", ""))
     tail = "; ".join(part for part in (f"why: {why}" if why else "", source) if part)
@@ -39,8 +45,14 @@ def short_source(source):
     return head.strip().strip("\"'")[:60]
 
 
+def predecessor(record, records):
+    """The record this one replaced, if any (its status says "replaced by <this id>")."""
+    return next((r for r in records if r["meta"].get("status", "").lower() == f"replaced by {record['id']}".lower()), None)
+
+
 def section(records):
-    lines = [line_for(r) for r in records if ledger.is_active(r) and not ledger.scope(r)]
+    lines = list(dict.fromkeys(line_for(r, predecessor(r, records)) for r in records
+                               if ledger.is_active(r) and not ledger.scope(r)))
     if not lines:
         return ""
     return "\n".join([START, *HEADER, "", *lines[-MAX_LINES:], END])
