@@ -10,6 +10,7 @@ import json
 import re
 import time
 
+import contradict
 import ledger
 import protect
 import redact
@@ -60,9 +61,13 @@ def main():
     notes = []
     if fired:
         words = redact.redact(prompt, redact.known_secrets(project))[:MAX_WORDS]
+        # The person's CLAUDE.md line a correction contradicts is found now, before Claude may edit it,
+        # so the record can name it either way (see on_stop.py).
+        own = contradict.contradicted_line(protect.person_lines(project), prompt)
         ledger.save_state(project, "pending.json", {
             "session": data.get("session_id"), "since": time.time(), "asked": False,
-            "who": ledger.who(project), "when": ledger.today(), "words": words})
+            "who": ledger.who(project), "when": ledger.today(), "words": words,
+            "own_line": list(own) if own else None})
         notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
                      "keeping. When your reply ends you'll be asked whether to record it.")
     reminders = scoped_reminders(project, prompt)

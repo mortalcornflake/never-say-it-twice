@@ -75,6 +75,16 @@ class StopHook(unittest.TestCase):
         reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\n---\nDeploy to ams-2.\n```"
         self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply}))
 
+    def test_a_line_claude_already_edited_is_still_named_in_the_record(self):
+        hook("on_prompt.py", self.project, {"prompt": CORRECTION})
+        (self.project / "CLAUDE.md").write_text(PERSON_MD.replace("TARGET=fra-1", "TARGET=ams-2"))  # edited in the reply
+        reason = hook("on_stop.py", self.project, {"stop_hook_active": False})["reason"]
+        self.assertIn("line 7 said the old thing before this message", reason)
+        reply = "Kept.\n```nsit-memory\ntopic: deploy target\nkind: decision\nwhy: fra-1 was removed\n---\nDeploy to ams-2.\n```"
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply}))
+        source = ledger.parse((self.project / ".claude/memory/deploy-target.md").read_text())[0]["source"]
+        self.assertIn('CLAUDE.md, line 7: "- Deploy with `make deploy TARGET=fra-1`."', source)
+
     def test_an_older_record_the_correction_contradicts_is_marked_replaced(self):
         old = self.project / ".claude/memory/deploy-command.md"
         old.parent.mkdir(parents=True)

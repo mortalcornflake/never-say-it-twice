@@ -54,6 +54,10 @@ OLD_RECORD = """This kept record still says the old thing ({id}):
     {body}
 Write the whole updated memory, keeping what still holds from it (for example the full command, with the new value), and add `replaces: {id}`."""
 
+OWN_LINE_DONE = """The person's CLAUDE.md line {number} said the old thing before this message:
+    {line}
+Put it in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
+
 STILL_THERE = """never-say-it-twice: line {number} of CLAUDE.md, which the person wrote, still says the old thing:
     {line}
 Replace that line now with the Edit tool so it says what holds after the correction (keep it in their words and place). Then end your turn with no further text."""
@@ -128,11 +132,14 @@ def main():
         source = f'{pending["who"]}, {pending["when"]}: "{words}"'
         for old in contradict.contradicted_records(project, pending["words"])[:2]:
             asks.append(OLD_RECORD.format(id=old["id"], body=" ".join(old["body"].split())[:200]))
-        own = contradict.contradicted_line(protect.person_lines(project), pending["words"])
+        own = pending.get("own_line") or contradict.contradicted_line(protect.person_lines(project), pending["words"])
         if own:
             pending["own_line"] = own
             ledger.save_state(project, "pending.json", pending)
-            asks.append(OWN_LINE.format(number=own[0], line=own[1]))
+            if still_there(project, pending):
+                asks.append(OWN_LINE.format(number=own[0], line=own[1]))
+            else:  # Claude already replaced it: the record must still keep the old line and where it was
+                asks.append(OWN_LINE_DONE.format(number=own[0], line=own[1]))
     lesson = learned(project, session)
     if lesson:
         goal, bad, good = lesson
