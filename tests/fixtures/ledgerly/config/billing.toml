@@ -1,0 +1,5 @@
+[billing]
+currency = "USD"
+default_tax_rate_bp = 1900
+payment_terms_days = 30
+invoice_prefix = "INV-"

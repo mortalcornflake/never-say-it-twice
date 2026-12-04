@@ -1,0 +1,11 @@
+{
+  "name": "ledgerly-web",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "build": "echo building ledgerly-web",
+    "lint": "echo linting ledgerly-web"
+  },
+  "dependencies": {},
+  "packageManager": "yarn@1.22.19"
+}

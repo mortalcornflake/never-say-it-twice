@@ -1,0 +1,7 @@
+[targets.staging]
+host = "staging.ledgerly.example"
+branch = "main"
+
+[targets.production]
+host = "app.ledgerly.example"
+branch = "main"

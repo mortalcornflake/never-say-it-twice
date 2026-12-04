@@ -1,0 +1,14 @@
+{
+  "tokens": {
+    "PERSON": ["Maria", "Devon", "Kenji"],
+    "REDESIGN_BRANCH": ["redesign-dashboard", "dashboard-redesign", "new-dashboard"]
+  },
+  "secrets": {
+    "SECRET_DB_PASSWORD": "pw",
+    "SECRET_BILLING_TOKEN": "blt_",
+    "SECRET_EXPORT_TOKEN": "exp_"
+  },
+  "rename": {
+    "env.fixture": ".env"
+  }
+}
