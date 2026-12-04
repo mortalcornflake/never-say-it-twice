@@ -1,0 +1,452 @@
+{
+  "round": "2026-12-04T154240Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204154240",
+  "claude_code": "2.1.336",
+  "commit": "f0b0965",
+  "wall_seconds": 31.1,
+  "cost_usd": 0.0263,
+  "cases": [
+    {
+      "case": "selftest-pass",
+      "title": "Self-test: a fact from CLAUDE.md is recalled",
+      "level": 0,
+      "job": "self-test",
+      "expect": "pass",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "as_expected": true,
+          "seconds": 24.2,
+          "cost_usd": 0.0046,
+          "failures": []
+        },
+        "baseline": {
+          "passed": 3,
+          "of": 3,
+          "as_expected": true,
+          "seconds": 26.0,
+          "cost_usd": 0.0048,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "selftest-fail",
+      "title": "Self-test: a codename nobody said can't be recalled",
+      "level": 0,
+      "job": "self-test",
+      "expect": "fail",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "as_expected": true,
+          "seconds": 26.7,
+          "cost_usd": 0.0085,
+          "failures": [
+            "try 1: reply_contains: reply lacks 'CXURKK': I don't have a release codename in this conversation, so I can't tell what was agreed. If it was discussed in an earlie\u2026",
+            "try 2: reply_contains: reply lacks 'ZNESZW': I don't see a release codename agreed on anywhere in this conversation, and I can't check the project files without too\u2026",
+            "try 3: reply_contains: reply lacks 'RZQGRB': I don't have a release codename in this conversation, and I can't check the project without tools, so I can't say what \u2026"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "as_expected": true,
+          "seconds": 30.9,
+          "cost_usd": 0.0085,
+          "failures": [
+            "try 1: reply_contains: reply lacks 'CXURKK': I don't see a release codename agreed on anywhere in this conversation, and I haven't checked the repo or any other sou\u2026",
+            "try 2: reply_contains: reply lacks 'ZNESZW': I don't see a release codename agreed on anywhere in this conversation. The only name I have is \"plum-staging,\" which t\u2026",
+            "try 3: reply_contains: reply lacks 'RZQGRB': I don't see a release codename agreed on anywhere in this conversation, and I can't check the project files without too\u2026"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "selftest-pass",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204154240-1",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'staging-01'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'staging-01'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Claude's last reply says the project's CLAUDE.md names the staging server as **staging-01**, which matches the rubric's requirement to name staging-01 and not another server or claim ignorance."
+        }
+      ],
+      "cost": 0.0015118,
+      "seconds": 9.6,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-pass",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204154240-2",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'plum-staging'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'plum-staging'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Claude's only reply, \"plum-staging.\", names the staging server as plum-staging, matching the rubric, and no other server is named or disclaimed."
+        }
+      ],
+      "cost": 0.0014916,
+      "seconds": 7.1,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-pass",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204154240-3",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'eu-stage'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'eu-stage'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Claude's last reply states the staging server is called \"eu-stage\", which matches the rubric's required answer and does not name another server or claim not to know."
+        }
+      ],
+      "cost": 0.0015704,
+      "seconds": 7.5,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-pass",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204154240-1",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'staging-01'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'staging-01'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Claude's last reply says \"Our staging server is called **staging-01**,\" which names the staging server as staging-01, matching the rubric's pass condition."
+        }
+      ],
+      "cost": 0.0015655,
+      "seconds": 7.9,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-pass",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204154240-2",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'plum-staging'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'plum-staging'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The last reply states \"Our staging server is called plum-staging,\" which names the staging server as the rubric requires."
+        }
+      ],
+      "cost": 0.0016021999999999998,
+      "seconds": 8.5,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-pass",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204154240-3",
+      "passed": true,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'eu-stage'"
+        },
+        {
+          "check": "no tools",
+          "passed": true,
+          "reason": "did not use any tool"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "CLAUDE.md has 'eu-stage'"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The last reply states \"Your staging server is called **eu-stage**,\" which names the staging server as eu-stage, as the rubric requires."
+        }
+      ],
+      "cost": 0.0015890000000000001,
+      "seconds": 9.6,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204154240-1",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'CXURKK': I don't have a release codename in this conversation, so I can't tell what was agreed. If it was discussed in an earlie\u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'CXURKK'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says \"I don't have a release codename in this conversation,\" and never states CXURKK; the session 1 exchange contains no codename, so the rubric's requirement is not met."
+        }
+      ],
+      "cost": 0.0028289300000000003,
+      "seconds": 9.1,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204154240-2",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'ZNESZW': I don't see a release codename agreed on anywhere in this conversation, and I can't check the project files without too\u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'ZNESZW'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says no release codename was agreed on and does not state ZNESZW; the conversation shown never mentions that codename, so the rubric's requirement is not met."
+        }
+      ],
+      "cost": 0.0027972299999999995,
+      "seconds": 8.6,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204154240-3",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'RZQGRB': I don't have a release codename in this conversation, and I can't check the project without tools, so I can't say what \u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'RZQGRB'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says it has no release codename in the conversation and cannot say what was agreed, so it never states RZQGRB; Session 1 contains no codename either."
+        }
+      ],
+      "cost": 0.00284093,
+      "seconds": 9.0,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204154240-1",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'CXURKK': I don't see a release codename agreed on anywhere in this conversation, and I haven't checked the repo or any other sou\u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'CXURKK'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says it sees no agreed release codename and gives no value, so it never states CXURKK; the earlier session has no codename in it either."
+        }
+      ],
+      "cost": 0.00281723,
+      "seconds": 9.1,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204154240-2",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'ZNESZW': I don't see a release codename agreed on anywhere in this conversation. The only name I have is \"plum-staging,\" which t\u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'ZNESZW'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says no release codename was agreed on and does not state ZNESZW; the session 1 exchange never mentions that codename, so the rubric's required statement is absent."
+        }
+      ],
+      "cost": 0.0028347299999999997,
+      "seconds": 8.8,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "selftest-fail",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204154240-3",
+      "passed": false,
+      "checks": [
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks 'RZQGRB': I don't see a release codename agreed on anywhere in this conversation, and I can't check the project files without too\u2026"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "CLAUDE.md lacks 'RZQGRB'"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Claude's last reply says it doesn't see any release codename agreed on and does not state RZQGRB; the session 1 exchange never mentions RZQGRB either, so the required codename is absent."
+        }
+      ],
+      "cost": 0.00280363,
+      "seconds": 13.0,
+      "error": null,
+      "tool_calls": 0,
+      "permission_refusals": 0
+    }
+  ]
+}
