@@ -129,7 +129,9 @@ def main():
     pending = ledger.load_state(project, "pending.json")
     if pending and pending.get("session") not in (None, session):
         pending = None  # left over from another session
-    known = pending or {"who": ledger.who(project), "when": ledger.today(), "words": ""}
+    message = ledger.load_state(project, "message.json") or {}
+    message = message if message.get("session") == session else {}
+    known = pending or message or {"who": ledger.who(project), "when": ledger.today(), "words": ""}
     secrets = redact.known_secrets(project)
     saved = []
     for block in ledger.blocks_in(data.get("last_assistant_message", "")):
@@ -141,7 +143,7 @@ def main():
             ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
     for path in saved:
         if path and not isinstance(path, str):
-            follow_up(project, path, pending or {})
+            follow_up(project, path, pending or message)
     blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
     if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
         # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.

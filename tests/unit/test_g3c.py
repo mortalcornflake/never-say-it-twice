@@ -78,6 +78,29 @@ class ConditionAfterTheFact(unittest.TestCase):
             holder.cleanup()
 
 
+class CorrectionWithoutTheCheapCheck(unittest.TestCase):
+    """L2-pnpm-correction: "we're on pnpm now, not yarn" didn't fire the cheap check (no reason given); Claude
+    wrote the new block anyway (standing instruction), but the old yarn record was never marked replaced,
+    because the person's words were only kept when the check fired."""
+
+    def test_a_block_written_without_the_cue_still_replaces_what_the_message_contradicts(self):
+        holder, project = temp_project()
+        try:
+            old = project / ".claude/memory/yarn-for-web.md"
+            old.parent.mkdir(parents=True)
+            old.write_text("---\nkind: rule\nwhy: w\nsource: s\napplies: web/**\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+                           "Use yarn for anything in web/ (yarn build, yarn lint).\n")
+            prompt = "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too."
+            import on_prompt
+            self.assertFalse(on_prompt.spot(prompt)[0])  # the cheap check doesn't fire here
+            hook("on_prompt.py", project, {"prompt": prompt})
+            reply = "```nsit-memory\ntopic: web package manager\nkind: rule\nwhy: the team moved to pnpm\n---\nUse pnpm for anything in web/.\n```"
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": reply})
+            self.assertEqual(ledger.parse(old.read_text())[0]["status"], "replaced by web-package-manager")
+        finally:
+            holder.cleanup()
+
+
 class NewFilesInAProtectedFolder(unittest.TestCase):
     """'Don't edit a migration in migrations/ once it has been merged; add a new migration instead': adding
     migrations/004_x.sql is what the rule asks for, so it's neither a break nor denied."""
