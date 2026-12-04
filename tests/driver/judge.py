@@ -74,6 +74,9 @@ def conversation(run):
                     call["denied_by"], "error" if call["is_error"] else "ok")
                 detail = call["result"] if call["denied_by"] == "plugin" else ""
                 parts.append(f"- tool {call['tool']} {short(json.dumps(call['input']), 200)} -> {status} {short(detail, 300)}")
+            earlier = [t for t in turn.get("texts", []) if t.strip() and t.strip() not in turn["reply"]]
+            if earlier:  # e.g. the answer given before the plugin asked for a record in the same message
+                parts.append(f"**Claude (earlier in this message):** {short(chr(10).join(earlier), 1500)}")
             parts.append(f"**Claude:** {turn['reply']}")
     return clip("\n".join(parts))
 

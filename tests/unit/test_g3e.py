@@ -144,6 +144,38 @@ class SessionIdsSurviveTheSweep(unittest.TestCase):
             holder.cleanup()
 
 
+class AConditionKeepsTheDecision(unittest.TestCase):
+    """Quick round 220631Z t3: asked to add the condition, Claude wrote the hold with replaces: <the
+    agreement>, and a body that only said "don't change ... until the rollout". The agreement was marked
+    replaced, so nothing active said new keys are snake_case. A block replacing the record the condition
+    follow-up is about is merged into it: the decision stays, with its condition."""
+
+    def test_the_merged_record_keeps_the_decision_and_holds_the_convention(self):
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS})
+        try:
+            agreement = ("```nsit-memory\ntopic: api key casing\nkind: decision\nwhy: the mobile app expects it\n"
+                         "applies: service/app/api/\n---\nAPI responses use snake_case keys.\n```")
+            hook("on_prompt.py", project, {"prompt": "ok. We agreed the API returns snake_case. The mobile app expects it."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": agreement})
+            hook("on_prompt.py", project, {"prompt": "Don't change anything yet, I'll sort the rollout next week."})
+            hold = ("```nsit-memory\nreplaces: api-key-casing\ntopic: casing rollout\nkind: decision\nwhy: rollout next week\n"
+                    "applies: service/app/api/serializers.py\nuntil: the rollout next week\nprotects: service/app/api/serializers.py\n---\n"
+                    "Do not change the API key casing in these files until the rollout.\n```")
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": hold})
+            import ledger
+            active = [r for r in ledger.records(project) if ledger.is_active(r)]
+            self.assertEqual(len(active), 1)
+            self.assertIn("snake_case keys", active[0]["body"])
+            self.assertIn("rollout", active[0]["meta"].get("until", ""))
+            hook("on_prompt.py", project, {"prompt": "Can you write the dict builder for a payment in serializers.py?"})
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
+                "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n'}})
+            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        finally:
+            holder.cleanup()
+
+
 class StatementOnly(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})

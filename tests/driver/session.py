@@ -77,7 +77,7 @@ def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeou
 
 def read_stream(raw_file):
     """Pull out what the checks need: the reply, every tool call and how it ended, and the cost."""
-    turn = {"session_id": None, "reply": "", "tool_calls": [], "cost": 0.0, "is_error": False,
+    turn = {"session_id": None, "reply": "", "texts": [], "tool_calls": [], "cost": 0.0, "is_error": False,
             "num_turns": 0, "permission_denials": [], "compacted": False, "error": None,
             "hook_outputs": []}
     calls = {}
@@ -98,6 +98,8 @@ def read_stream(raw_file):
         content = message.get("content") if isinstance(message, dict) else None
         if kind == "assistant" and isinstance(content, list):
             for block in content:
+                if block.get("type") == "text" and block.get("text", "").strip():
+                    turn["texts"].append(block["text"])  # every reply in the message, not just the last
                 if block.get("type") == "tool_use":
                     calls[block["id"]] = {"tool": block.get("name"), "input": block.get("input", {}),
                                           "result": None, "is_error": None, "denied_by": None}

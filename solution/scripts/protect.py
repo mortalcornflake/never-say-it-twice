@@ -422,8 +422,7 @@ def convention_hits(project, tool, tool_input):
     old_keys = set(KEY.findall(before))
     added = [k for k in dict.fromkeys(KEY.findall(after)) if k not in old_keys]
     everywhere = [r for r in ledger.records(project) if ledger.is_active(r) and not ledger.scope(r)]
-    rules = [(r, convention(r["body"])) for r in scoped_records(project, [path], limit=10) + everywhere
-             if not is_freeze(r)]  # a hold says what to leave alone, not how new code is written
+    rules = [(r, convention(r["body"])) for r in scoped_records(project, [path], limit=10) + everywhere]
     rules = [(r, casing) for r, casing in rules if casing]
     if len({casing for _, casing in rules}) != 1:
         return []  # none, or kept rules that disagree: no deny

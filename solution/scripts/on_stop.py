@@ -246,13 +246,15 @@ def main():
 
 def merge_into(project, block, record_id):
     """A block written right after a kept memory, adding its condition ("don't change anything yet"),
-    without `replaces:`: merge it into that record, so one record holds the decision, its reason and its
+    without `replaces:` or replacing that very record: merge it into that record, so one record holds the decision, its reason and its
     condition (two loosely linked records read as conflicting rules)."""
     text = block if block.lstrip().startswith("---") else "---\n" + block
     meta, body = ledger.parse(text)
     old_path = project / ledger.LEDGER_DIR / f"{record_id}.md"
-    if not meta or meta.get("replaces") or not old_path.exists():
-        return block
+    replaces = meta.get("replaces", "").strip("`'\" ").removesuffix(".md")
+    if not meta or (replaces and replaces != record_id) or not old_path.exists():
+        return block  # a block replacing the record the condition is about is merged too: the decision stays
+    meta.pop("replaces", None)
     old_meta, old_body = ledger.parse(old_path.read_text())
     if not old_body or old_body in body:
         merged_body = body
