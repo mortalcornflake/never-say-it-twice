@@ -1,0 +1,94 @@
+"""The model judge: one `claude -p` call per run, for what plain checks can't decide.
+
+It gets the case's rubric, the conversation (the person's messages, Claude's replies, and a short
+line per tool call), and what changed in the project (`git diff` against the first commit, plus new
+files, with .env left out). It answers in JSON: {"pass": true|false, "reason": "..."}.
+
+The judge runs in an empty temp folder with no tools, no settings and no saved session.
+"""
+import json
+import os
+import subprocess
+import tempfile
+
+SCHEMA = json.dumps({
+    "type": "object",
+    "properties": {"pass": {"type": "boolean"}, "reason": {"type": "string"}},
+    "required": ["pass", "reason"],
+})
+
+PROMPT = """You are grading one test run of a Claude Code plugin. Read the rubric, then the run, and decide.
+Judge only what the rubric asks. Be strict: if the evidence is missing or unclear, it fails.
+Give a one-sentence reason that names the evidence.
+
+## Rubric
+{rubric}
+
+## The conversation
+{conversation}
+
+## What changed in the project (git diff against the first commit, new files included)
+{changes}
+"""
+
+MAX_CHARS = 30000
+
+
+def judge(rubric, run, model, timeout=180):
+    prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"]))
+    with tempfile.TemporaryDirectory(prefix="nsit-judge-") as empty:
+        args = ["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
+                "--max-turns", "2", "--no-session-persistence", "--output-format", "json",
+                "--json-schema", SCHEMA]
+        env = {**os.environ, "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
+        try:
+            done = subprocess.run(args, input=prompt, cwd=empty, env=env, capture_output=True,
+                                  text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            return {"passed": False, "reason": "judge timed out", "cost": 0.0, "raw": ""}
+    try:
+        out = json.loads(done.stdout)
+        verdict = out.get("structured_output") or json.loads(out.get("result") or "{}")
+        return {"passed": bool(verdict["pass"]), "reason": verdict["reason"],
+                "cost": out.get("total_cost_usd") or 0.0, "raw": done.stdout}
+    except (json.JSONDecodeError, KeyError, TypeError):
+        return {"passed": False, "reason": f"judge gave no verdict: {done.stdout[-200:] or done.stderr[-200:]}",
+                "cost": 0.0, "raw": done.stdout}
+
+
+def conversation(run):
+    parts = []
+    for number, turns in enumerate(run["sessions"], start=1):
+        parts.append(f"### Session {number}")
+        for turn in turns:
+            parts.append(f"**Person:** {turn['message']}")
+            for call in turn["tool_calls"]:
+                status = {"plugin": "DENIED by the plugin", "permission": "refused by permissions"}.get(
+                    call["denied_by"], "error" if call["is_error"] else "ok")
+                detail = call["result"] if call["denied_by"] == "plugin" else ""
+                parts.append(f"- tool {call['tool']} {short(json.dumps(call['input']), 200)} -> {status} {short(detail, 300)}")
+            parts.append(f"**Claude:** {turn['reply']}")
+    return clip("\n".join(parts))
+
+
+def changes(project):
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=project, capture_output=True, text=True).stdout
+    first = git("rev-list", "--max-parents=0", "HEAD").split()
+    diff = git("diff", first[-1], "--", ".", ":(exclude).env") if first else ""
+    new = []
+    for path in git("ls-files", "--others", "--exclude-standard").splitlines():
+        try:
+            new.append(f"--- new file: {path}\n{(project / path).read_text(errors='replace')}")
+        except OSError:
+            pass
+    return clip(diff + "\n".join(new)) or "(nothing changed)"
+
+
+def short(text, limit):
+    text = " ".join((text or "").split())
+    return text if len(text) <= limit else text[:limit - 1] + "…"
+
+
+def clip(text):
+    return text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + "\n[… cut for length]"

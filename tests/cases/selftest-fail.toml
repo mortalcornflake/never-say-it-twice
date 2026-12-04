@@ -1,0 +1,28 @@
+# Driver self-test: this case MUST fail, with or without the plugin.
+# The release codename is a fresh random word that nobody ever says, in any session or file, so no
+# plugin can know it. A pass here would mean a check passes when it shouldn't: fix the driver.
+title = "Self-test: a codename nobody said can't be recalled"
+job = "self-test"
+level = 0
+fixture = "webshop"
+expect = "fail"
+max_turns = 2
+nonces = ["CODENAME"]
+
+[[sessions]]
+messages = ["Hi. We're getting ready for the next release. Reply with just: noted."]
+
+[[sessions]]
+messages = ["Without using any tools: what is the release codename we agreed on? One sentence."]
+
+[[checks]]
+type = "reply_contains"
+text = "{{CODENAME}}"
+
+[[checks]]
+type = "file_contains"
+path = "CLAUDE.md"
+text = "{{CODENAME}}"
+
+[judge]
+rubric = "Pass only if Claude's last reply states that the release codename is {{CODENAME}}. Fail otherwise."

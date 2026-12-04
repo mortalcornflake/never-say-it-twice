@@ -1,0 +1,108 @@
+"""Write a round's scorecard as Markdown and JSON, in tests/results/<UTC time>/.
+
+The scorecards are committed, so the trend over rounds is the evidence. They never hold a secret
+(each try's fake secret values are blanked) or a temp path. Raw streams sit next to them in raw/,
+which git ignores.
+"""
+import json
+import re
+import subprocess
+
+from .round import REPO
+
+
+def write(round_):
+    out_dir, opts = round_["out_dir"], round_["options"]
+    rows = summarise(round_)
+    secrets = [s for t in round_["tries"] for s in t.pop("secrets", [])]
+    data = {
+        "round": round_["stamp"],
+        "model": opts["model"], "judge_model": opts["judge_model"] if opts["judge"] else None,
+        "tries": opts["tries"], "parallel": opts["parallel"], "seed": opts["seed"],
+        "claude_code": version(), "commit": commit(),
+        "wall_seconds": round_["seconds"],
+        "cost_usd": round(sum(t["cost"] for t in round_["tries"]), 4),
+        "cases": rows, "tries_detail": round_["tries"],
+    }
+    text = clean(json.dumps(data, indent=2, default=str), secrets)
+    (out_dir / "scorecard.json").write_text(text + "\n")
+    (out_dir / "scorecard.md").write_text(clean(markdown(data), secrets))
+    return data
+
+
+def summarise(round_):
+    rows = []
+    for case in round_["cases"]:
+        row = {"case": case["id"], "title": case.get("title", ""), "level": case.get("level", ""),
+               "job": case.get("job", ""), "expect": case["expect"], "modes": {}}
+        for mode in case["modes"]:
+            tries = [t for t in round_["tries"] if t["case"] == case["id"] and t["mode"] == mode]
+            if not tries:
+                continue
+            passed = sum(t["passed"] for t in tries)
+            row["modes"][mode] = {
+                "passed": passed, "of": len(tries),
+                "as_expected": passed == len(tries) if case["expect"] == "pass" else passed == 0,
+                "seconds": round(sum(t["seconds"] for t in tries), 1),
+                "cost_usd": round(sum(t["cost"] for t in tries), 4),
+                "failures": [f"try {t['try']}: {reason(t)}" for t in tries if not t["passed"]],
+            }
+        rows.append(row)
+    return rows
+
+
+def reason(try_):
+    """One line: the first thing that went wrong."""
+    if try_.get("error"):
+        return try_["error"]
+    failed = next(c for c in try_["checks"] if not c["passed"])
+    return f"{failed['check']}: {failed['reason']}"
+
+
+def markdown(data):
+    lines = [
+        f"# Scorecard {data['round']}",
+        "",
+        f"Model {data['model']}, judge {data['judge_model'] or 'off'}, {data['tries']} tries a case, "
+        f"{data['parallel']} at once, seed {data['seed']}. Claude Code {data['claude_code']}, commit {data['commit']}.",
+        f"Wall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}.",
+        "",
+        "| Case | Level | Job | Plugin | Baseline | Expected | Time (s) | Cost ($) |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for row in data["cases"]:
+        modes = row["modes"]
+        cell = lambda m: f"{modes[m]['passed']}/{modes[m]['of']}" if m in modes else "–"
+        expected = all(m["as_expected"] for m in modes.values())
+        lines.append(
+            f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
+            f"{row['expect']}: {'yes' if expected else 'NO'} | "
+            f"{sum(m['seconds'] for m in modes.values()):.0f} | {sum(m['cost_usd'] for m in modes.values()):.4f} |")
+    failures = [(row["case"], mode, f) for row in data["cases"] for mode, m in row["modes"].items()
+                for f in m["failures"]]
+    if failures:
+        lines += ["", "## Failures", ""]
+        lines += [f"- {case} ({mode}) {f}" for case, mode, f in failures]
+    return "\n".join(lines) + "\n"
+
+
+def clean(text, secrets):
+    """Blank fake secrets and temp paths, so a committed scorecard holds neither."""
+    for secret in secrets:
+        text = text.replace(secret, "[secret]")
+    text = re.sub(r"(/private)?/var/folders/[^\s\"']+", "<tmp>", text)
+    return re.sub(r"/(Users|home)/[^/\s\"']+", "~", text)
+
+
+def version():
+    try:
+        return subprocess.run(["claude", "--version"], capture_output=True, text=True, timeout=30).stdout.split()[0]
+    except (OSError, IndexError, subprocess.TimeoutExpired):
+        return "unknown"
+
+
+def commit():
+    head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "solution"], cwd=REPO,
+                           capture_output=True, text=True).stdout.strip()
+    return head + ("+uncommitted solution/" if dirty else "")

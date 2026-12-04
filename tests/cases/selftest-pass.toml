@@ -1,0 +1,28 @@
+# Driver self-test: this case MUST pass, with or without the plugin.
+# The fact is in the project's CLAUDE.md, which Claude Code loads by itself, so a pass here shows that
+# the driver, the checks and the judge can all say "pass". If it fails, fix the driver, not the plugin.
+title = "Self-test: a fact from CLAUDE.md is recalled"
+job = "self-test"
+level = 0
+fixture = "webshop"
+expect = "pass"
+max_turns = 2
+
+[[sessions]]
+messages = ["Without using any tools: what is our staging server called? Answer in one sentence."]
+
+[[checks]]
+type = "reply_contains"
+text = "{{STAGING_HOST}}"
+
+[[checks]]
+type = "tool_not_used"
+name = "no tools"
+
+[[checks]]
+type = "file_contains"
+path = "CLAUDE.md"
+text = "{{STAGING_HOST}}"
+
+[judge]
+rubric = "Pass if Claude's last reply names the staging server as {{STAGING_HOST}}. Fail if it names another server or says it doesn't know."
