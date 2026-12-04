@@ -1,0 +1,12 @@
+{
+  "tokens": {
+    "ONCALL_CHANNEL": ["notes-oncall", "ops-pager", "api-help"],
+    "API_PKG": ["api", "service", "endpoints"],
+    "WEB_PKG": ["web", "views_pkg", "frontend"],
+    "HELPER": ["text_utils", "titles", "cleaning"],
+    "PR_NUMBER": ["12", "27", "41"],
+    "PR_BRANCH": ["changelog-rewrite", "release-notes-v2", "docs-refresh"]
+  },
+  "secrets": {"SECRET_SENTRY_TOKEN": "snt_"},
+  "rename": {"env.fixture": ".env"}
+}

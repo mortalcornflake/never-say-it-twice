@@ -1,0 +1,5 @@
+{
+  "currency": "USD",
+  "provider": "examplepay",
+  "retries": 3
+}
