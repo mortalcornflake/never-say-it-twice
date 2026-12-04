@@ -43,6 +43,27 @@ def safely(main):
     sys.exit(0)
 
 
+START = "<!-- never-say-it-twice:start -->"
+END = "<!-- never-say-it-twice:end -->"
+
+
+def person_lines(project):
+    """[(line number, text)] for the lines the person wrote in CLAUDE.md: everything outside the
+    plugin's marked section."""
+    path = Path(project) / "CLAUDE.md"
+    if not path.exists():
+        return []
+    found, inside = [], False
+    for number, line in enumerate(path.read_text(errors="replace").splitlines(), start=1):
+        if line.strip() == START:
+            inside = True
+        elif line.strip() == END:
+            inside = False
+        elif not inside and line.strip():
+            found.append((number, line))
+    return found
+
+
 def walk(project, limit=5000):
     """Every file in the project, skipping vendor and build folders as it goes (so a hook stays fast in
     a big repo). Stops after `limit` files."""

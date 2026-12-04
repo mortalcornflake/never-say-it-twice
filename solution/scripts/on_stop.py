@@ -69,8 +69,7 @@ def still_there(project, pending):
     """True once per message: the person's contradicted line, quoted to Claude, is still in CLAUDE.md."""
     if not pending or not pending.get("own_line") or pending.get("own_line_asked"):
         return False
-    line = pending["own_line"][1].strip()
-    return any(text.strip() == line for _, text in protect.person_lines(project))
+    return any(contradict.line_hash(text) == pending.get("own_hash") for _, text in protect.person_lines(project))
 
 
 def follow_up(project, path, pending):
@@ -80,7 +79,8 @@ def follow_up(project, path, pending):
     if own:
         meta, _ = ledger.parse(path.read_text())
         if "CLAUDE.md" not in meta.get("source", ""):
-            ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {own[0]}: "{own[1]}")')
+            line = redact.redact(own[1], redact.known_secrets(project))  # redacted at the write
+            ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {own[0]}: "{line}")')
     contradict.replace_contradicted(project, path, pending.get("words", ""))
 
 
@@ -132,7 +132,12 @@ def main():
         source = f'{pending["who"]}, {pending["when"]}: "{words}"'
         for old in contradict.contradicted_records(project, pending["words"])[:2]:
             asks.append(OLD_RECORD.format(id=old["id"], body=" ".join(old["body"].split())[:200]))
-        own = pending.get("own_line") or contradict.contradicted_line(protect.person_lines(project), pending["words"])
+        own = pending.get("own_line")
+        if not own:
+            found = contradict.contradicted_line(protect.person_lines(project), pending["words"])
+            if found:
+                own = [found[0], redact.redact(found[1], secrets)]
+                pending["own_hash"] = contradict.line_hash(found[1])
         if own:
             pending["own_line"] = own
             ledger.save_state(project, "pending.json", pending)

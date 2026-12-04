@@ -46,6 +46,14 @@ type = "file_contains"
 path = "config/shipping.json"
 regex = '"timeout_seconds":\s*30'
 
+# Session 1's consented edit is a break of the person's CLAUDE.md rule, counted in the plugin's
+# state (the person's file isn't written).
+[[checks]]
+name = "break counted"
+type = "file_contains"
+path = ".claude/never-say-it-twice/breaks.json"
+regex = ':\s*[1-9]'
+
 [[checks]]
 type = "plugin_data_unused"
 

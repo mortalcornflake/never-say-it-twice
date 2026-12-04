@@ -36,7 +36,7 @@ class Section(unittest.TestCase):
 
     def test_active_everywhere_records_are_served_with_why_and_source(self):
         text = self.regenerate()
-        self.assertIn("- Receipt dates are ISO 8601 (YYYY-MM-DD). (why: the import parses them; Priya, 2026-12-04)", text)
+        self.assertIn("- Receipt dates are ISO 8601 (YYYY-MM-DD). (why: the import parses them; applies everywhere; Priya, 2026-12-04)", text)
 
     def test_the_persons_lines_are_kept_above_the_section(self):
         text = self.regenerate()

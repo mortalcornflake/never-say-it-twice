@@ -20,8 +20,8 @@ import re
 import shlex
 from pathlib import Path
 
+import expire
 import ledger
-import serve
 
 FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write|rewrite)\b|"
                      r"\bleave\b.+\balone\b|\b(never|don't|do not|must not|mustn't|no)\b[^.;]*\bby hand\b", re.I)
@@ -32,15 +32,22 @@ CLAUSES = re.compile(r"[.;:](?:\s|$)|,\s|\s+but\s+|\s+instead\s+", re.I)
 OVERRULE = re.compile(r"\bjust this once\b|\bi know (about )?(the|this|that) rule\b|"
                       r"\b(override|overrule|ignore|bypass|break)\s+(the|this|that|our)\s+((?:[\w./-]+\s+){0,3})(rule|protection|lock)\b", re.I)
 NEGATION = re.compile(r"\b(don't|dont|do not|never|no|not|stop|without|won't|shouldn't|mustn't|can't)\b", re.I)
+# The forbidden command is the whole backticked text, or the words up to the clause end; never the
+# command the person recommends ("Use `npm run test:unit`, not `npm test`" forbids `npm test` only).
 COMMAND_RULES = [
-    re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+`([^`]+)`", re.I),
-    re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+(?!`)([\w.-]+(?:\s+[\w.-]+)?)\b", re.I),
-    re.compile(r"\b(?:use|run)\b.*?(?:,\s*|\s)(?:not|instead of|rather than)\s+`?([\w.:@/-]+)`?", re.I),
+    re.compile(r"\b(?:never|don't|do not|must not)\s+(?:run|use|call)\s+(?:`([^`]+)`|([^`,.;:!?]+))", re.I),
+    re.compile(r"\b(?:use|run)\b.*?(?:,\s*|\s)(?:not|instead of|rather than)\s+(?:`([^`]+)`|([^`,.;:!?]+))", re.I),
 ]
+# Words that end a command in plain text: "pytest directly", "npm install in CI".
+COMMAND_END = re.compile(r"\s+\b(directly|again|anymore|any more|ever|please|in|on|against|for|with|without|from|to|"
+                         r"during|when|unless|before|after|because|here|there)\b.*$", re.I)
+# A command counts only where a shell runs it: at the start of a segment, after an optional
+# NAME=value, sudo, npx, env, time or exec; not as an argument (grep npm, echo "npm test").
+POSITION = r"(?:^|[;&|\n(])\s*(?:(?:[A-Za-z_]\w*=\S*|sudo|npx|env|time|exec|command|nohup)\s+)*"
 NOT_COMMANDS = {"because", "if", "when", "the", "a", "an", "to", "for", "in", "on", "at", "yet", "only", "just",
                 "always", "now", "that", "this", "it", "them", "here", "there", "so", "as", "with", "by", "all", "any"}
-ALIASES = {"force-push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b",
-           "force push": r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b"}
+FORCE_PUSH = POSITION + r"git\s+push\b[^;&|]*\s(--force(-with-lease)?|-f)\b"
+ALIASES = {"force-push": FORCE_PUSH, "force push": FORCE_PUSH}
 WRITERS = {"tee", "rm", "truncate", "touch"}                  # every path argument is written
 TWO_ENDED = {"mv"}                                           # source removed and destination written
 DESTINATION_ONLY = {"cp", "install", "rsync"}                # only the last argument is written
@@ -95,16 +102,17 @@ def forbidden_commands(text):
         if re.search(rf"\b(never|don't|do not|no)\s+{alias}", lowered):
             found.append(pattern)
     for rule in COMMAND_RULES:
-        for command in rule.findall(text):
-            command = command.strip().rstrip(".,;:")
-            if command and not PATHS.fullmatch(command) and command.lower() not in NOT_COMMANDS:
+        for quoted, plain in rule.findall(text):
+            command = quoted.strip() if quoted else COMMAND_END.sub("", plain.strip()).strip()
+            if command and not PATHS.fullmatch(command) and command.split()[0].lower() not in NOT_COMMANDS:
                 found.append(command_pattern(command))
     return list(dict.fromkeys(found))
 
 
 def command_pattern(command):
+    """A regex for running this command: in command position, then its words, and nothing glued on."""
     words = [re.escape(w) for w in command.split()]
-    return r"(?<![\w-])" + r"\s+".join(words) + r"(?![\w-])"
+    return POSITION + r"\s+".join(words) + r"(?![\w:-])"
 
 
 def field_list(value):
@@ -159,21 +167,7 @@ def rules(project):
     return [(r, g) for r, g, _ in all_rules(project) if g]
 
 
-def person_lines(project):
-    """[(line number, text)] for the lines the person wrote in CLAUDE.md: everything outside the
-    plugin's marked section."""
-    path = Path(project) / "CLAUDE.md"
-    if not path.exists():
-        return []
-    found, inside = [], False
-    for number, line in enumerate(path.read_text(errors="replace").splitlines(), start=1):
-        if line.strip() == serve.START:
-            inside = True
-        elif line.strip() == serve.END:
-            inside = False
-        elif not inside and line.strip():
-            found.append((number, line))
-    return found
+person_lines = ledger.person_lines
 
 
 def claude_md_rules(project):
@@ -182,9 +176,11 @@ def claude_md_rules(project):
     for number, line in person_lines(project):
         text = line.strip().lstrip("-*> ").strip()
         globs, commands = forbidden_paths(text), forbidden_commands(text)
+        until = re.search(r"\buntil\b(.+)$", text, re.I)
+        if until and expire.until_met(project, until.group(1).strip(" .:")):
+            continue  # its end condition is met: the line no longer forbids anything (the line stays as it is)
         if globs or commands:
             key = hashlib.sha1(text.encode()).hexdigest()[:12]
-            until = re.search(r"\buntil\b(.+)$", text, re.I)
             record = {"id": f"CLAUDE.md-line-{number}", "path": None, "key": key, "body": text, "project": str(project),
                       "meta": {"kind": "rule", "source": f"CLAUDE.md, line {number}", "broken": str(breaks.get(key, 0)),
                                "until": until.group(1).strip(" .:") if until else "none"}}

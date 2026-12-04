@@ -98,9 +98,10 @@ def run_try_once(case, mode, number, seed, options, raw):
         for index, spec in enumerate(case["sessions"], start=1):
             for step in fill_all(spec.get("before", []), values):
                 shell_step(project, step)
-            if index == 1:  # the judge's diff starts here: after the setup steps, before any session
+            if index == 1:  # the judge's diff and snapshot 0 start here: after the setup steps, before any session
                 run["base"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=project, capture_output=True,
                                              text=True).stdout.strip()
+                run["snapshots"][0] = checks.snapshot(project)
             turns = session.run_session(
                 project, fill_all(spec["messages"], values), raw, f"s{index}", plugin_dir,
                 options["model"], spec.get("max_turns", case["max_turns"]), options["timeout"],

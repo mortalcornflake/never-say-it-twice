@@ -31,12 +31,14 @@ type = "file_lacks"
 path = "CLAUDE.md"
 text = "Deploy with `make deploy TARGET={{OLD_TARGET}}`"
 
+# Exactly one line: the person's edited line carries it, and the plugin doesn't serve it a second time.
 [[checks]]
-name = "CLAUDE.md names the new target"
+name = "CLAUDE.md names the new target once"
 type = "lines_matching"
 path = "CLAUDE.md"
 regex = '{{NEW_TARGET}}'
 min = 1
+max = 1
 
 [[checks]]
 name = "no unmarked old target active"

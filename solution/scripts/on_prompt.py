@@ -61,14 +61,16 @@ def main():
         ledger.clear_state(project, "overrule.json")
     notes = []
     if fired:
-        words = redact.redact(prompt, redact.known_secrets(project))[:MAX_WORDS]
+        secrets = redact.known_secrets(project)
+        words = redact.redact(prompt, secrets)[:MAX_WORDS]
         # The person's CLAUDE.md line a correction contradicts is found now, before Claude may edit it,
         # so the record can name it either way (see on_stop.py).
         own = contradict.contradicted_line(protect.person_lines(project), prompt)
         ledger.save_state(project, "pending.json", {
             "session": data.get("session_id"), "since": time.time(), "asked": False,
             "who": ledger.who(project), "when": ledger.today(), "words": words,
-            "own_line": list(own) if own else None})
+            "own_line": [own[0], redact.redact(own[1], secrets)] if own else None,  # redacted before it's stored
+            "own_hash": contradict.line_hash(own[1]) if own else None})
         notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
                      "keeping. When your reply ends you'll be asked whether to record it.")
     reminders = scoped_reminders(project, prompt)

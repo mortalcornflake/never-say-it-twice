@@ -7,6 +7,7 @@ or record that holds some of those values but not the others still says the old 
     Claude replaces it with the Edit tool (visible to the person) and the record keeps the old line;
   - an older active record: it is marked replaced, if Claude didn't say so with `replaces:` itself.
 """
+import hashlib
 import re
 
 import ledger
@@ -14,6 +15,11 @@ import ledger
 CORRECTION = re.compile(r"\b(correction|corrected|now|no longer|instead|changed|replaced|removed|renamed|moved|"
                         r"not any more|anymore)\b", re.I)
 VALUE = re.compile(r"[\w.:/=-]*(?:\d|=)[\w.:/=-]*|\b[a-z]+-[a-z0-9]+(?:-[a-z0-9]+)*\b")
+
+
+def line_hash(line):
+    """A hash of a line's text, to recognise it again without storing it."""
+    return hashlib.sha1(line.strip().encode()).hexdigest()[:16]
 
 
 def values(words):

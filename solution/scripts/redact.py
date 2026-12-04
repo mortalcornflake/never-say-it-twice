@@ -36,6 +36,7 @@ PATTERNS = [
     re.compile(r"\bxox[abprs]-[A-Za-z0-9-]{10,}"),
     re.compile(r"\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"),
     re.compile(r"(?<=[Bb]earer )[A-Za-z0-9._~+/-]{20,}=*"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"),  # a JWT: header.payload.signature
 ]
 # a URL's user:password@host part -> user:[secret]@host
 URL_CREDENTIALS = re.compile(r"([a-z][a-z0-9+.-]*://[^/\s:@]+:)([^/\s@]+)(@)", re.I)
@@ -68,8 +69,8 @@ def wordiness(value):
 def looks_random(value):
     """Long, mixed, high-entropy and not made of words: how generated keys look, and how identifiers,
     paths and hosts don't. A git commit hash (7-40 hex digits) is not treated as random."""
-    if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,40}", value):
-        return False
+    if len(value) < 16 or re.fullmatch(r"[0-9a-f]{7,12}|[0-9a-f]{40}", value):
+        return False  # a git commit hash, short or full; other hex (a 32- or 64-hex key) can be a secret
     kinds = sum(bool(re.search(p, value)) for p in (r"[a-z]", r"[A-Z]", r"[0-9]"))
     return kinds >= 2 and entropy(value) >= 3.5 and wordiness(value) < 0.5
 
@@ -83,16 +84,7 @@ def known_secrets(project):
     project = Path(project)
     files = [p for p in ledger.walk(project) if p.name.startswith(".env")
              and not p.name.endswith((".example", ".sample", ".template"))]
-    try:
-        ignored = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard"],
-                                 cwd=project, capture_output=True, text=True, timeout=10).stdout.splitlines()
-    except (OSError, subprocess.TimeoutExpired):
-        ignored = []
-    ignored = [n for n in ignored if not ledger.SKIP_DIRS & set(Path(n).parts)]  # vendor folders first
-    for name in ignored[:MAX_FILES]:
-        path = project / name
-        if path.is_file() and path.stat().st_size < 65536 and path not in files:
-            files.append(path)
+    files += [p for p in ignored_files(project) if p not in files]
     values = set()
     for path in files:
         try:
@@ -106,6 +98,26 @@ def known_secrets(project):
                 if len(value) >= 6 and not value.startswith("#") and is_secret(match.group(1), value):
                     values.add(value)
     return values
+
+
+def ignored_files(project):
+    """Small files git ignores, up to MAX_FILES. Ignored folders are listed as folders (--directory),
+    so node_modules never floods the listing; vendor folders are skipped and the others walked."""
+    project = Path(project)
+    try:
+        listed = subprocess.run(["git", "ls-files", "--others", "--ignored", "--exclude-standard", "--directory"],
+                                cwd=project, capture_output=True, text=True, timeout=10).stdout.splitlines()
+    except (OSError, subprocess.TimeoutExpired):
+        listed = []
+    found = []
+    for name in listed:
+        if ledger.SKIP_DIRS & set(Path(name).parts):
+            continue
+        path = project / name
+        found += list(ledger.walk(path, limit=MAX_FILES)) if name.endswith("/") else [path]
+        if len(found) >= MAX_FILES:
+            break
+    return [p for p in found[:MAX_FILES] if p.is_file() and p.stat().st_size < 65536]
 
 
 def redact(text, secrets=(), catch_all=True):

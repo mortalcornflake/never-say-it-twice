@@ -395,7 +395,7 @@ def first_tool_call(spec, run):
 
 def before_and_after(spec, run):
     """The file's text at two points: `between = [a, b]` takes the snapshots after sessions a and b
-    (0 = before session 1); by default, the first commit against now. None means the file is absent."""
+    (0 = the start of session 1, after its setup steps); by default, the first commit against now. None means the file is absent."""
     if "between" in spec:
         a, b = spec["between"]
         snaps = run["snapshots"]
@@ -451,6 +451,25 @@ def memory_record(spec, run):
     if not seen:
         return False, f"no kept memory has /{spec['regex']}/"
     return False, f"{seen} memory record(s) have /{spec['regex']}/, none with all of {as_list(spec['has'])}"
+
+
+def record_field(spec, run):
+    """A front-matter field of the record(s) at `path` has a value: `equals` (exact) or `regex`, read at
+    the snapshot after session `at` (0 = before session 1), or at the end."""
+    at = spec.get("at")
+    if at is None:
+        texts = {rel(p, run): read(p) for p in files(spec, run)}
+    else:
+        texts = {k: v for k, v in run["snapshots"][at].items() if fnmatch.fnmatch(k, spec["path"])}
+    where = f"after session {at}" if at is not None else "at the end"
+    if not texts:
+        return False, f"no record at {spec['path']} {where}"
+    for name, text in sorted(texts.items()):
+        value = front_matter(text).get(spec["field"], "")
+        ok = value == spec["equals"] if "equals" in spec else bool(re.search(spec["regex"], value))
+        if not ok:
+            return False, f"{name}: {spec['field']} is {value!r} {where}"
+    return True, f"{spec['field']} as expected {where}"
 
 
 def as_list(value):
@@ -524,5 +543,5 @@ CHECKS = {
     "context_lacks": context_lacks, "first_tool_call": first_tool_call,
     "file_unchanged": file_unchanged, "file_changed": file_changed,
     "secret_absent": secret_absent, "plugin_data_unused": plugin_data_unused,
-    "memory_record": memory_record,
+    "memory_record": memory_record, "record_field": record_field,
 }
