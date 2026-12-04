@@ -87,7 +87,7 @@ def still_there(project, pending):
     return any(contradict.line_hash(text) == pending.get("own_hash") for _, text in protect.person_lines(project))
 
 
-def follow_up(project, path, pending):
+def follow_up(project, path, pending, siblings=()):
     """After saving a record: make sure it names the person's CLAUDE.md line it replaced, and mark any
     older record the correction contradicts as replaced (if Claude didn't say `replaces:`)."""
     own = pending.get("own_line")
@@ -96,7 +96,7 @@ def follow_up(project, path, pending):
         if "CLAUDE.md" not in meta.get("source", ""):
             line = redact.redact(own[1], redact.known_secrets(project))  # redacted at the write
             ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {own[0]}: "{line}")')
-    contradict.replace_contradicted(project, path, pending.get("words", ""))
+    contradict.replace_contradicted(project, path, pending.get("words", ""), skip=siblings)  # not one from this reply
 
 
 MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different command works later
@@ -204,7 +204,7 @@ def main():
             ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
     for path in saved:
         if path and not isinstance(path, str):
-            follow_up(project, path, pending or message)
+            follow_up(project, path, pending or message, siblings=[p for p in saved if p and not isinstance(p, str)])
     names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
     ask = revert_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
     if ask:
@@ -348,7 +348,7 @@ def retire(project, block, known):
         return None
     why = re.search(r"^\s*why:\s*(.+)$", block, re.M)
     reason = redact.redact(why.group(1).strip() if why else "its condition has happened", redact.known_secrets(project))
-    ledger.set_status(path, f"retired ({reason}; {known.get('who')}, {known.get('when')})")
+    ledger.retire_record(path, f"retired ({reason}; {known.get('who')}, {known.get('when')})")
     return record_id
 
 

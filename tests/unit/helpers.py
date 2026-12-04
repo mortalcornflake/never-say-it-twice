@@ -8,6 +8,14 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "solution" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 
+def record_text(path):
+    """A record's text wherever it now is: in the ledger, or moved to its history folder (replaced or
+    retired records go there)."""
+    path = Path(path)
+    moved = path.parent / "history" / path.name
+    return (path if path.exists() else moved).read_text()
+
+
 def temp_project(files=None):
     """A git repo in a temp folder with the given {path: text} files. Returns (TemporaryDirectory, Path)."""
     holder = tempfile.TemporaryDirectory(prefix="nsit-unit-")

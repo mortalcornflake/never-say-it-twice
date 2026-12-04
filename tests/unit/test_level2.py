@@ -14,7 +14,7 @@ import subprocess
 import sys
 import unittest
 
-from tests.unit.helpers import SCRIPTS, temp_project
+from tests.unit.helpers import record_text, SCRIPTS, temp_project
 import contradict  # noqa: E402
 import expire  # noqa: E402
 import ledger  # noqa: E402
@@ -43,7 +43,7 @@ def record(project, name, body, applies="everywhere", until="none", extra=""):
 
 
 def status(path):
-    return ledger.parse(path.read_text())[0]["status"]
+    return ledger.parse(record_text(path))[0]["status"]
 
 
 # ---- B5 --------------------------------------------------------------------------------------------

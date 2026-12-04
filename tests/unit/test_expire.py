@@ -5,7 +5,7 @@ Run: python3 -m unittest discover -s tests/unit -t .
 import subprocess
 import unittest
 
-from tests.unit.helpers import temp_project
+from tests.unit.helpers import record_text, temp_project
 import expire  # noqa: E402
 import ledger  # noqa: E402
 
@@ -39,7 +39,7 @@ class Expire(unittest.TestCase):
         self.holder.cleanup()
 
     def status(self, path):
-        return ledger.parse(path.read_text())[0]["status"]
+        return ledger.parse(record_text(path))[0]["status"]
 
     def test_nothing_changes_before_the_merge(self):
         path = write_record(self.project, "pricing", "Leave pages/pricing alone.", until="PR 27 (branch pricing-v2) merged")

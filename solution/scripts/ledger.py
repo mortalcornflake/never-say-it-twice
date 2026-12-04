@@ -164,7 +164,25 @@ def save_record(project, block, known):
     return path
 
 
-HISTORY = "history"  # replaced records: kept (git is their history too), served nowhere
+HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
+
+
+def to_history(path):
+    """Move a record into the ledger's history folder. Returns the new path."""
+    path = Path(path)
+    history = path.parent / HISTORY
+    history.mkdir(exist_ok=True)
+    moved, n = history / path.name, 2
+    while moved.exists():
+        moved, n = history / f"{path.stem}-{n}.md", n + 1
+    path.rename(moved)
+    return moved
+
+
+def retire_record(path, status):
+    """Mark a record retired and move it to history, where nothing reads it as memory."""
+    set_status(path, status)
+    return to_history(path)
 
 
 def replace(old, new):
@@ -172,12 +190,7 @@ def replace(old, new):
     as memory; the new record points to it (`replaces: history/<file>`). Returns the moved path."""
     old, new = Path(old), Path(new)
     set_status(old, f"replaced by {new.stem}")
-    history = old.parent / HISTORY
-    history.mkdir(exist_ok=True)
-    moved, n = history / old.name, 2
-    while moved.exists():
-        moved, n = history / f"{old.stem}-{n}.md", n + 1
-    old.rename(moved)
+    moved = to_history(old)
     set_field(new, "replaces", f"{HISTORY}/{moved.name}")
     import contradict  # here, not at the top: contradict imports ledger
     meta, body = parse(new.read_text())

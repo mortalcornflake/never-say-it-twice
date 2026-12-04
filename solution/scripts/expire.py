@@ -122,7 +122,10 @@ def check(project):
         else:
             gone = missing(project, record)
             status = f"stale ({gone}; checked {today})" if gone else None
-        if status:
+        if status and status.startswith("retired"):
+            ledger.retire_record(record["path"], status)
+            changed.append((record["id"], status))
+        elif status:
             ledger.set_status(record["path"], status)
             changed.append((record["id"], status))
     return changed

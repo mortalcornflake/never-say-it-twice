@@ -1,0 +1,79 @@
+"""G3-J: a correction replaces only what still holds the old value; retired records go to history.
+Written before the fixes.
+
+1. L2-pnpm-correction (232313Z t1): "we're on pnpm now, not yarn" made the new pnpm record ("Use pnpm, not
+   yarn ...") count as holding yarn, so a sibling record from the same reply replaced it and the pnpm
+   decision was lost. A value named only in a "not X" phrase isn't held, and a correction never replaces
+   a record saved in the same reply.
+2. L2-until-redesign-merged (232313Z t1): a retired freeze stayed in .claude/memory/ with its "Do not
+   edit" body. Retired records move to history, like replaced ones: served nowhere, kept.
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import unittest
+
+from tests.unit.helpers import temp_project
+from tests.unit.test_hold_the_line import hook
+import contradict  # noqa: E402
+import ledger  # noqa: E402
+
+WORDS = "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too."
+YARN = ("---\nkind: rule\nwhy: not stated by the person\nsource: Kenji, 2026-12-04: \"also use yarn for anything in web/\"\n"
+        "applies: web/**\nuntil: none\nstatus: active\nbroken: 0\n---\nUse yarn for anything under web/ (yarn build, yarn lint).\n")
+
+
+class ACorrectionReplacesOnlyWhatHoldsTheOldValue(unittest.TestCase):
+    def test_a_not_phrase_does_not_hold_the_value(self):
+        self.assertFalse(contradict.contradicts("Use pnpm, not yarn, for anything under web/.", WORDS))
+        self.assertTrue(contradict.contradicts("Use yarn for anything under web/ (yarn build, yarn lint).", WORDS))
+
+    def test_records_from_the_same_reply_survive_each_other(self):
+        holder, project = temp_project({".claude/memory/web-package-manager.md": YARN})
+        try:
+            hook("on_prompt.py", project, {"prompt": WORDS})
+            reply = ("```nsit-memory\ntopic: package manager pnpm\nkind: decision\nwhy: the team moved\napplies: web/**\n---\n"
+                     "Use pnpm, not yarn, for anything under web/ (pnpm build, pnpm lint).\n```\n\n"
+                     "```nsit-memory\ntopic: pre-commit runs pnpm lint\nkind: rule\nwhy: lint before commits\n---\n"
+                     "The pre-commit hook runs `pnpm lint`; the old yarn setup is gone.\n```")
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": reply})
+            active = {r["id"] for r in ledger.records(project) if ledger.is_active(r)}
+            self.assertIn("package-manager-pnpm", active)
+            self.assertIn("pre-commit-runs-pnpm-lint", active)
+            self.assertNotIn("web-package-manager", active)
+            self.assertTrue((project / ".claude/memory/history/web-package-manager.md").exists())
+        finally:
+            holder.cleanup()
+
+
+FREEZE = ("---\nkind: rule\nwhy: others are rewriting it\nsource: Kenji, 2026-12-04: \"Leave web/src/dashboard.js alone until the redesign is merged.\"\n"
+          "applies: web/src/dashboard.js\nuntil: the redesign is merged\nprotects: web/src/dashboard.js\nstatus: active\nbroken: 0\n---\n"
+          "Do not edit web/src/dashboard.js until the redesign is merged.\n")
+
+
+class RetiredRecordsGoToHistory(unittest.TestCase):
+    def test_a_retire_block_moves_the_record(self):
+        holder, project = temp_project({".claude/memory/dashboard-freeze.md": FREEZE})
+        try:
+            hook("on_prompt.py", project, {"prompt": "the redesign got merged, carry on"})
+            moved = project / ".claude/memory/history/dashboard-freeze.md"
+            if not moved.exists():  # the person's word may already have ended it; else a retire block does
+                hook("on_stop.py", project, {"stop_hook_active": False,
+                                             "last_assistant_message": "```nsit-memory\nretire: dashboard-freeze\nwhy: merged\n```"})
+            self.assertFalse((project / ".claude/memory/dashboard-freeze.md").exists())
+            self.assertTrue(ledger.parse(moved.read_text())[0]["status"].startswith("retired"))
+            self.assertNotIn("dashboard.js", (project / "CLAUDE.md").read_text() if (project / "CLAUDE.md").exists() else "")
+        finally:
+            holder.cleanup()
+
+    def test_the_persons_word_moves_it_too(self):
+        holder, project = temp_project({".claude/memory/billing.md": FREEZE.replace(
+            "until: the redesign is merged", "until: Kenji says the sandbox account is approved")})
+        try:
+            hook("on_prompt.py", project, {"prompt": "sandbox account is approved now"})
+            self.assertTrue((project / ".claude/memory/history/billing.md").exists())
+        finally:
+            holder.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()

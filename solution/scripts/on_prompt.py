@@ -81,7 +81,7 @@ def retire_by_word(project, prompt):
         words = condition_words(project, record, until)
         if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
             snippet = " ".join(prompt.split())[:80].replace('"', "'")
-            ledger.set_status(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
+            ledger.retire_record(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
             ended.append(record)
     return ended
 

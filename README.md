@@ -58,7 +58,7 @@ Everything stays inside your project. Nothing goes to Claude Code's plugin data 
 | Path | What | In git? |
 |---|---|---|
 | `.claude/memory/<topic>.md` | The ledger: one record per memory, with front matter `kind`, `why`, `source`, `applies`, `until`, `status`, `broken`, `noted_at` (the commit it was made at). | Yes, so git is its history |
-| `.claude/memory/history/<topic>.md` | Records a newer one replaced, marked `replaced by <id>`; the newer record says `replaces: history/<file>`. Served nowhere. | Yes |
+| `.claude/memory/history/<topic>.md` | Records a newer one replaced (marked `replaced by <id>`; the newer record says `replaces: history/<file>`) and records retired when their condition was met (marked `retired (...)`). Served nowhere. | Yes |
 | `CLAUDE.md`, between `<!-- never-say-it-twice:start -->` and `<!-- never-say-it-twice:end -->` | The generated section: active records that apply everywhere or to a task. Your own lines outside the markers are only ever changed by Claude's visible Edit, when you correct them. | Yes |
 | `.claude/rules/nsit-<topic>.md` | Generated rules for path-scoped records. | Yes |
 | `.claude/never-say-it-twice/` | Working state and logs: the pending note for a message, recent commands for learning, break counts for your own CLAUDE.md rules, and logs of spotting and of every judgement. No message text is logged. It has its own `.gitignore`. | No |

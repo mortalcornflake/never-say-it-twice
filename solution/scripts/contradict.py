@@ -109,7 +109,16 @@ def contradicts(text, words):
     """True if text holds a value the correction names as old, and not all of its new values."""
     old = old_values(words)
     new = [v for v in values(words) if v not in old and not any(holds(v, o) for o in old)]
+    text = cut_negated(text, old)  # "use pnpm, not yarn" doesn't hold yarn
     return any(holds(text, o) for o in old) and not all(holds(text, n) for n in new if new)
+
+
+def cut_negated(text, old):
+    """The text without "not X" / "instead of X" / "no longer X" / "rather than X" phrases for these values."""
+    for value in old:
+        text = re.sub(rf"\s*[,;(]?\s*\b(?:not|instead of|no longer|rather than)\s+`?'?{re.escape(value)}`?'?\)?(?![\w-])",
+                      "", text, flags=re.I)
+    return text
 
 
 def contradicted_line(person_lines, words):
@@ -129,14 +138,14 @@ def contradicted_records(project, words):
     return [r for r in ledger.records(project) if ledger.is_active(r) and contradicts(r["body"], words)]
 
 
-def replace_contradicted(project, new_path, words):
+def replace_contradicted(project, new_path, words, skip=()):
     """Mark older active records that a correction contradicts as replaced by the new record.
     Returns the ids it marked."""
     if not CORRECTION.search(words or ""):
         return []
     marked = []
     for record in ledger.records(project):
-        if record["path"] == new_path or not ledger.is_active(record):
+        if record["path"] == new_path or record["path"] in skip or not ledger.is_active(record):
             continue
         if contradicts(record["body"], words):
             ledger.replace(record["path"], new_path)

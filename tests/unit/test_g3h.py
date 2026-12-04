@@ -11,7 +11,7 @@ Run: python3 -m unittest discover -s tests/unit -t .
 """
 import unittest
 
-from tests.unit.helpers import temp_project
+from tests.unit.helpers import record_text, temp_project
 from tests.unit.test_hold_the_line import hook
 import contradict  # noqa: E402
 import ledger  # noqa: E402
@@ -36,7 +36,7 @@ class ItEndsOnThePersonsWord(unittest.TestCase):
                                         "config/billing.toml": "x = 1\n"})
         try:
             hook("on_prompt.py", project, {"prompt": message})
-            return ledger.parse((project / ".claude/memory/billing-freeze.md").read_text())[0]["status"]
+            return ledger.parse(record_text(project / ".claude/memory/billing-freeze.md"))[0]["status"]
         finally:
             holder.cleanup()
 
