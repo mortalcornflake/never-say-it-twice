@@ -173,6 +173,21 @@ class Served(unittest.TestCase):
         finally:
             holder.cleanup()
 
+    def test_a_project_name_in_claudes_record_doesnt_count_as_a_new_value(self):
+        # G3-C gate, L1-clean-own-line: the record named the project (notes-api), which the person's edited
+        # line doesn't contain, so the record was served beside it. New values come from the person's words.
+        holder, project = temp_project(dict([
+            ("CLAUDE.md", "# notes-api\n\n- Deploy with `make deploy TARGET=eu-central-2`.\n"),
+            record("deploy-target", "Deploy notes-api with `make deploy TARGET=eu-central-2`. The eu-west-1 target no longer exists.",
+                   source='Lena, 2026-12-04: "deploys now go to TARGET=eu-central-2. The eu-west-1 target was removed last week." '
+                          '(replaces CLAUDE.md, line 3: "- Deploy with `make deploy TARGET=eu-west-1`.")'),
+        ]))
+        try:
+            serve.regenerate(project)
+            self.assertEqual(len([l for l in (project / "CLAUDE.md").read_text().splitlines() if "eu-central-2" in l]), 1)
+        finally:
+            holder.cleanup()
+
     def test_each_line_says_where_it_applies(self):
         everywhere = {"id": "a", "meta": {"applies": "everywhere", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}
         receipts = {"id": "b", "meta": {"applies": "receipts", "why": "w", "source": "P, 2026-12-04"}, "body": "Use ISO dates."}

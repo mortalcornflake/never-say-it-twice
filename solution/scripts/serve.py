@@ -91,7 +91,15 @@ def carried_by_person(record, person):
         return False
     quoted = re.search(r'CLAUDE\.md,? line \d+:?\s*"([^"]*)"', source)
     old = quoted.group(1) if quoted else source.split("CLAUDE.md", 1)[1]  # the old line only, not what follows it
-    new = [t for t in contradict.values(record["body"]) if t not in old]
+    # The new values come from the person's own words (the first quote in the source), not from Claude's
+    # wording of the record, which may name other things (the project, say) that their line never holds.
+    words = re.search(r'"([^"]*)"', source.split("CLAUDE.md", 1)[0])
+    new = []
+    if words:
+        olds = contradict.old_values(words.group(1))
+        new = [t for t in contradict.values(words.group(1)) if t not in old and t not in olds]
+    if not new:  # no usable quote: the record's own values that look like settings (a digit or an =)
+        new = [t for t in contradict.values(record["body"]) if t not in old and re.search(r"[\d=]", t)]
     return bool(new) and any(all(t in text for t in new) for _, text in person)
 
 
