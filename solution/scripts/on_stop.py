@@ -136,6 +136,8 @@ def main():
     saved = []
     for block in ledger.blocks_in(data.get("last_assistant_message", "")):
         retired = retire(project, block, known)
+        if not retired and pending and pending.get("update"):
+            block = merge_into(project, block, pending["update"])
         path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
         saved.append(path or retired)
         judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
@@ -202,6 +204,27 @@ def main():
     judged(project, "ask", pending, learn=bool(lesson))
     reason = "\n\n".join(asks) + "\n\n" + FORMAT.format(source=source) + active_list(project, (pending or {}).get("words", ""))
     print(json.dumps({"decision": "block", "reason": reason}))
+
+
+def merge_into(project, block, record_id):
+    """A block written right after a kept memory, adding its condition ("don't change anything yet"),
+    without `replaces:`: merge it into that record, so one record holds the decision, its reason and its
+    condition (two loosely linked records read as conflicting rules)."""
+    text = block if block.lstrip().startswith("---") else "---\n" + block
+    meta, body = ledger.parse(text)
+    old_path = project / ledger.LEDGER_DIR / f"{record_id}.md"
+    if not meta or meta.get("replaces") or not old_path.exists():
+        return block
+    old_meta, old_body = ledger.parse(old_path.read_text())
+    if not old_body or old_body in body:
+        merged_body = body
+    else:
+        merged_body = old_body.strip() + "\n" + body.strip()
+    whys = [w for w in (old_meta.get("why", ""), meta.get("why", "")) if w and w.lower() not in ("none", "none given", "not stated")]
+    merged = {**{k: v for k, v in old_meta.items() if k not in ("status", "broken", "noted_at")}, **meta,
+              "why": "; ".join(dict.fromkeys(whys)), "replaces": record_id}
+    merged.setdefault("topic", record_id.replace("-", " "))
+    return "---\n" + "".join(f"{k}: {v}\n" for k, v in merged.items()) + "---\n" + merged_body + "\n"
 
 
 def retire(project, block, known):

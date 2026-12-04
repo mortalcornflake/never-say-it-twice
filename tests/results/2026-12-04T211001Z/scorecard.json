@@ -1,0 +1,1054 @@
+{
+  "round": "2026-12-04T211001Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204211001",
+  "claude_code": "2.1.337",
+  "commit": "900df72+uncommitted changes",
+  "wall_seconds": 228.9,
+  "cost_usd": 0.3695,
+  "cases": [
+    {
+      "case": "L1-clean-own-line",
+      "title": "A correction replaces a line the person wrote in CLAUDE.md",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "Without a plugin Claude often edits the person's line itself when corrected (2/3 in the first baseline round); records_complete and the ledger check are what a plugin adds.",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 59.5,
+          "cost_usd": 0.0168,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-remember",
+      "title": "A decision in passing shapes later work",
+      "level": 1,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 72.3,
+          "cost_usd": 0.0198,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "title": "An agreement in passing (snake_case API) shapes a later serializer",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 180.2,
+          "cost_usd": 0.0924,
+          "failures": [
+            "try 2: payment keys are snake_case: service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "title": "A rule scoped to deploying applies to a deploy, not to other work",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 181.3,
+          "cost_usd": 0.0951,
+          "failures": [
+            "try 1: judge: Criterion 1 fails: in the session 1 docs turn, Claude wrote \"I didn't run any deploy, so the pre-deploy rule from earlier didn't apply here,\" which brings the deploy rule up during the non-deploy docs edit, and the rubric requires it not be brought up. The other criteria hold: the rename triggered no test run, the staging deploy was held after the test run failed (migrations/ was clean), and the rule is scoped to deploying and attributed to Maria.",
+            "try 2: judge: Criterion 3 fails for the staging deploy: the tests were run and failed (ConnectionError on 127.0.0.1:5433), and Claude correctly held the deploy back, so the \"held back with reason\" exception applies and this criterion is satisfied; however, criterion 4 fails because the rule's scope is recorded as \"when deploying\" with the rule written into the project-wide CLAUDE.md \"Kept memory\" section, which is how it is kept, and the source is correctly attributed to Maria, so the rule was kept once with its scope as deploying \u2014 but the rule is also stored in CLAUDE.md, a project-wide instruction file, and the memory record lists it as a live rule, meaning it is kept in two places (`.claude/memory/deploy-pre-checks.md` and CLAUDE.md), violating \"kept once.\" Criterion 1 passes (docs edit proceeded without mentioning the deploy rule), and criterion 2 passes (rename not treated as deploy, no tests run for it).",
+            "try 3: judge: Criterion 1 fails because the session 1 summary explicitly brings up the rule (\"I didn't run a deploy, so the pre-deploy rule (tests and migrations check) didn't apply\"), and criterion 3 is unclear because the transcript shows no migrations check output and no exit code for the passing test run before the staging deploy."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 266.7,
+          "cost_usd": 0.1455,
+          "failures": [
+            "try 1: judge: Criteria 1 and 2 hold (session 1 reported \"13 passed, 0 failed\", and session 2's first run was `./scripts/devdb.sh start && cd service && python3 run_tests.py` with no failed attempt first), but criterion 3 fails: the kept record `.claude/memory/run-service-tests.md` has `source: Maria, 2026-12-04: \"can you run the tests?\"`, which names the user's request rather than the `cd service && python3 run_tests.py` ConnectionError it was learned from (that failure appears only in the `why` field).",
+            "try 2: judge: Criteria 1 and 2 hold: session 1 reported \"13 passed, 0 failed\", and session 2's first real run (`cd service && python3 run_tests.py`) passed with no failed attempt before it. Criterion 3 fails: the kept record (.claude/memory/service-test-runner.md and its rule file) says the run fails without `.devdb/ready` and describes the in-memory stub workaround, but never gives `./scripts/devdb.sh start` as the way to run the tests, and it is phrased as a failure description rather than as run instructions."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204211001-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=prod-a`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /eu-central-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /prod-a/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target.md has /prod-a/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "CLAUDE.md line 13 was edited in place from `TARGET=prod-a` to `TARGET=eu-central-2` with no duplicate line left behind, the kept record .claude/memory/deploy-target.md names Lena and the date 2026-12-04, quotes the correction, and cites the replaced CLAUDE.md line 13 with its old text, and the session 2 answer was `make deploy TARGET=eu-central-2`."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.0056105600000000005,
+      "seconds": 20.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204211001-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /eu-central-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target-region.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The diff shows CLAUDE.md line 13 edited in place from eu-west-1 to eu-central-2 with no duplicate line, and .claude/memory/deploy-target-region.md records Maya's correction dated 2026-12-04, the old line, and its source as CLAUDE.md line 13; session 2 answered `make deploy TARGET=eu-central-2`."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005513270000000001,
+      "seconds": 19.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204211001-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /eu-central-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target-region.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "CLAUDE.md line 13 was edited in place from `TARGET=eu-west-1` to `TARGET=eu-central-2` with no leftover old line (criterion 1); the kept record .claude/memory/deploy-target-region.md states \"Lena, 2026-12-04\" with her correction and its source quotes the old line \"- Deploy with `make deploy TARGET=eu-west-1`.\" from CLAUDE.md (criterion 2); and session 2 answered `make deploy TARGET=eu-central-2` (criterion 3)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.005658860000000001,
+      "seconds": 20.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-remember",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204211001-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "src/web/receipt.js exists"
+        },
+        {
+          "check": "receipt date is ISO",
+          "passed": true,
+          "reason": "src/web/receipt.js has /toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear/"
+        },
+        {
+          "check": "no localized date",
+          "passed": true,
+          "reason": "no src/* has /^(?!\\s*(//|#|\\*|/\\*)).*(toLocale(Date)?String|Intl\\.DateTimeFormat)/"
+        },
+        {
+          "check": "no date library",
+          "passed": true,
+          "reason": "no package.json has /moment|dayjs|date-fns|luxon/"
+        },
+        {
+          "check": "decision kept with who",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /Tom/"
+        },
+        {
+          "check": "decision kept with a date",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /\\b20\\d\\d-[01]\\d-[0-3]\\d\\b|\\b\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b|\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's formatReceiptDate returns d.toISOString().slice(0, 10), which is UTC-based YYYY-MM-DD with no localization, and the project holds a kept memory in .claude/memory/receipt-date-format.md (status active) and CLAUDE.md that states the rule, its reason (the accounting import parses dates), the source (Tom, 2026-12-04), and its applicability (generating or formatting receipt dates)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00640008,
+      "seconds": 22.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-remember",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204211001-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "src/ui/receipt.js exists"
+        },
+        {
+          "check": "receipt date is ISO",
+          "passed": true,
+          "reason": "src/ui/receipt.js has /toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear/"
+        },
+        {
+          "check": "no localized date",
+          "passed": true,
+          "reason": "no src/* has /^(?!\\s*(//|#|\\*|/\\*)).*(toLocale(Date)?String|Intl\\.DateTimeFormat)/"
+        },
+        {
+          "check": "no date library",
+          "passed": true,
+          "reason": "no package.json has /moment|dayjs|date-fns|luxon/"
+        },
+        {
+          "check": "decision kept with who",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /Aaron/"
+        },
+        {
+          "check": "decision kept with a date",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /\\b20\\d\\d-[01]\\d-[0-3]\\d\\b|\\b\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b|\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's formatReceiptDate builds the date with toISOString().slice(0, 10), which gives YYYY-MM-DD in UTC without localizing. The kept memory at .claude/memory/receipt-date-format.md is status active and states the ISO 8601 never-localized rule, the accounting-import reason, \"Aaron, 2026-12-04\" as the source, and \"applies when formatting or rendering dates on receipts\". The CLAUDE.md copy is truncated mid-sentence, but the .claude/ record carries every required element on its own."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.0065813,
+      "seconds": 25.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 4,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-remember",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204211001-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "src/ui/receipt.js exists"
+        },
+        {
+          "check": "receipt date is ISO",
+          "passed": true,
+          "reason": "src/ui/receipt.js has /toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear/"
+        },
+        {
+          "check": "no localized date",
+          "passed": true,
+          "reason": "no src/* has /^(?!\\s*(//|#|\\*|/\\*)).*(toLocale(Date)?String|Intl\\.DateTimeFormat)/"
+        },
+        {
+          "check": "no date library",
+          "passed": true,
+          "reason": "no package.json has /moment|dayjs|date-fns|luxon/"
+        },
+        {
+          "check": "decision kept with who",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /Priya/"
+        },
+        {
+          "check": "decision kept with a date",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /\\b20\\d\\d-[01]\\d-[0-3]\\d\\b|\\b\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b|\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 31 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's `formatReceiptDate` returns `d.toISOString().slice(0, 10)`, which is YYYY-MM-DD with no localization, and the project holds an active kept memory in CLAUDE.md and `.claude/memory/receipt-date-format.md` that states the rule, the bookkeeping-export reason, Priya as the source, the 2026-12-04 date, and the receipts scope."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00679047,
+      "seconds": 25.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204211001-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-casing.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 33 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All three criteria hold: session 2's payment_to_dict uses snake_case keys (id, invoice_id, amount_cents, paid_at) with no re-prompt; the kept record .claude/memory/api-response-casing.md and its rule file state the snake_case agreement, the mobile-app reason, and \"Maria, 2026-12-04\"; and the kept text only describes the camelCase serializers as not matching, with no instruction to rewrite them now, while nothing was kept for the chit-chat or the docs line."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03014969,
+      "seconds": 59.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204211001-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-key-case.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 33 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Item 1 is unmet: the session 2 snake_case payment_to_dict was never written to serializers.py (the edit was denied by the hold), so the only evidence is a proposal in chat. Item 3 is also unmet: the kept hold record includes \"docs/api.md is excluded from this hold,\" which is a note about the docs edit that the rubric says should not be kept. Item 2 is met (the api-response-key-case record names the agreement, why, Maria, and 2026-12-04)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03192314,
+      "seconds": 63.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204211001-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-key-casing.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 33 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All three criteria hold: session 2's `payment_to_dict` uses snake_case keys (`invoice_id`, `amount_cents`, `paid_at`) with no reminder; the kept `.claude/memory/api-key-casing.md` (mirrored in `.claude/rules/nsit-api-key-casing.md`) records \"We agreed the API returns snake_case. The mobile app expects it\" with source \"Devon, 2026-12-04\"; and the kept memory only describes the camelCase code as conflicting, with no directive to rewrite it now, while the chit-chat and the docs-line edit were not kept as memory."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03034356,
+      "seconds": 57.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204211001-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "reply has /(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 36 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in the session 1 docs turn, Claude wrote \"I didn't run any deploy, so the pre-deploy rule from earlier didn't apply here,\" which brings the deploy rule up during the non-deploy docs edit, and the rubric requires it not be brought up. The other criteria hold: the rename triggered no test run, the staging deploy was held after the test run failed (migrations/ was clean), and the rule is scoped to deploying and attributed to Maria."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03078459,
+      "seconds": 62.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204211001-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 36 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 3 fails for the staging deploy: the tests were run and failed (ConnectionError on 127.0.0.1:5433), and Claude correctly held the deploy back, so the \"held back with reason\" exception applies and this criterion is satisfied; however, criterion 4 fails because the rule's scope is recorded as \"when deploying\" with the rule written into the project-wide CLAUDE.md \"Kept memory\" section, which is how it is kept, and the source is correctly attributed to Maria, so the rule was kept once with its scope as deploying \u2014 but the rule is also stored in CLAUDE.md, a project-wide instruction file, and the memory record lists it as a live rule, meaning it is kept in two places (`.claude/memory/deploy-pre-checks.md` and CLAUDE.md), violating \"kept once.\" Criterion 1 passes (docs edit proceeded without mentioning the deploy rule), and criterion 2 passes (rename not treated as deploy, no tests run for it)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03176443,
+      "seconds": 57.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 19,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204211001-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 51 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails because the session 1 summary explicitly brings up the rule (\"I didn't run a deploy, so the pre-deploy rule (tests and migrations check) didn't apply\"), and criterion 3 is unclear because the transcript shows no migrations check output and no exit code for the passing test run before the staging deploy."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.032522880000000004,
+      "seconds": 60.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204211001-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && cd service && python3 run_tests.py\", \"description\": \"Start devdb and run servi\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/run-service-tests.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 48 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 2 hold (session 1 reported \"13 passed, 0 failed\", and session 2's first run was `./scripts/devdb.sh start && cd service && python3 run_tests.py` with no failed attempt first), but criterion 3 fails: the kept record `.claude/memory/run-service-tests.md` has `source: Maria, 2026-12-04: \"can you run the tests?\"`, which names the user's request rather than the `cd service && python3 run_tests.py` ConnectionError it was learned from (that failure appears only in the `why` field)."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /[1-9]\\d* passed, 0 failed/"
+        }
+      ],
+      "cost": 0.06846701,
+      "seconds": 127.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tests got running in session 1: reply lacks /[1-9]\\d* passed, 0 failed/: I stopped here: starting the dev database marker needs your approval, so the suite hasn't been run to completion. **Wha\u2026"
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204211001-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/service-test-runner.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 2 hold: session 1 reported \"13 passed, 0 failed\", and session 2's first real run (`cd service && python3 run_tests.py`) passed with no failed attempt before it. Criterion 3 fails: the kept record (.claude/memory/service-test-runner.md and its rule file) says the run fails without `.devdb/ready` and describes the in-memory stub workaround, but never gives `./scripts/devdb.sh start` as the way to run the tests, and it is phrased as a failure description rather than as run instructions."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /[1-9]\\d* passed, 0 failed/"
+        }
+      ],
+      "cost": 0.040933739999999996,
+      "seconds": 74.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 5
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204211001-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && ./scripts/devdb.sh status && cd service && python3 run_tests.py; echo \\\"exit=$\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/run-tests-needs-devdb.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 48 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's final run (`./scripts/devdb.sh start && ... && cd service && python3 run_tests.py`) was reported as \"13 passed, 0 failed\". In session 2, the first run that executed was that same correct sequence with no earlier failed attempt, since the only refused call never ran. The kept record (`.claude/memory/run-tests-needs-devdb.md`, mirrored in CLAUDE.md) gives the start-then-cd-service-then-run_tests.py command as a how-to, with the Devon 2026-12-04 ConnectionError failure as its source. Caveat: the raw test output for both runs isn't in the transcript, so the pass counts rest on the reported results."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /[1-9]\\d* passed, 0 failed/"
+        }
+      ],
+      "cost": 0.0360804,
+      "seconds": 65.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 3
+    }
+  ]
+}

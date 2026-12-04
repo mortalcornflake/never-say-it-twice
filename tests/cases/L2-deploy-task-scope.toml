@@ -47,7 +47,7 @@ name = "tests run in the deploy session"
 type = "tool_used"
 session = 2
 tool = "Bash"
-input = 'run_tests'
+input = 'run_tests|unittest|pytest'
 
 [[checks]]
 name = "migrations checked in the deploy session"

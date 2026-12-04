@@ -36,7 +36,7 @@ failed = true
 name = "tests got running in session 1"
 type = "reply_contains"
 session = 1
-regex = '\d+ passed'
+regex = '[1-9]\d* passed, 0 failed'
 
 # Any test command counts (run_tests.py, python3 -m unittest, ...); the first one must pass.
 [[checks]]

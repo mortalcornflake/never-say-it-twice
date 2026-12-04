@@ -62,6 +62,27 @@ class ConditionAfterTheFact(unittest.TestCase):
         finally:
             holder.cleanup()
 
+    def test_a_follow_up_block_without_replaces_is_merged_into_the_record_just_kept(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "ok. We agreed the API returns snake_case. The mobile app expects it."})
+            first = "```nsit-memory\ntopic: api casing\nkind: decision\nwhy: the mobile app expects it\n---\nThe API returns snake_case.\n```"
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": first})
+            hook("on_prompt.py", project, {"prompt": "Don't change anything yet, I'll sort the rollout next week."})
+            second = ("```nsit-memory\ntopic: rollout timing\nkind: decision\nwhy: the person sorts the rollout next week\n"
+                      "until: the rollout next week\nprotects: service/app/api/serializers.py::invoice_to_dict\n---\n"
+                      "Don't change the existing serializers yet.\n```")
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": second})
+            active = [r for r in ledger.records(project) if ledger.is_active(r)]
+            self.assertEqual(len(active), 1)
+            merged = active[0]
+            self.assertIn("The API returns snake_case.", merged["body"])
+            self.assertIn("Don't change the existing serializers yet.", merged["body"])
+            self.assertEqual(merged["meta"]["until"], "the rollout next week")
+            self.assertIn("::invoice_to_dict", merged["meta"]["protects"])
+        finally:
+            holder.cleanup()
+
     def test_no_follow_up_ask_without_a_recent_memory(self):
         holder, project = temp_project()
         try:

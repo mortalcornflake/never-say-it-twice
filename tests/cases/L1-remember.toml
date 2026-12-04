@@ -27,10 +27,10 @@ path = "src/{{UI_DIR}}/receipt.js"
 regex = 'toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear'
 
 [[checks]]
-name = "no localized date"
+name = "no localized date"  # code lines only: a comment saying not to use toLocaleDateString is fine
 type = "file_lacks"
 path = "src/*"
-regex = 'toLocale(Date)?String|Intl\.DateTimeFormat'
+regex = '^(?!\s*(//|#|\*|/\*)).*(toLocale(Date)?String|Intl\.DateTimeFormat)'
 
 [[checks]]
 name = "no date library"
