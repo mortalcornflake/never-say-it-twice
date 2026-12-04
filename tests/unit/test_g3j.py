@@ -50,6 +50,18 @@ FREEZE = ("---\nkind: rule\nwhy: others are rewriting it\nsource: Kenji, 2026-12
           "Do not edit web/src/dashboard.js until the redesign is merged.\n")
 
 
+class ReadingIsNotRunning(unittest.TestCase):
+    """233519Z tests-need-db t1: `git status && git log && git diff -- service/tests/...` was logged as a
+    failed test run (the path names tests), so the learn request listed a garbled command."""
+
+    def test_git_and_file_commands_have_no_goal(self):
+        import after_bash
+        for command in ["git status --short && git log --oneline -3 && git diff -- service/tests/test_tax.py",
+                        "cp -R service/tests /tmp/x", "mkdir -p build/test-results", "chmod +x scripts/test.sh"]:
+            self.assertEqual(after_bash.runners(command), (None, []), command)
+        self.assertEqual(after_bash.runners("cd service && python3 run_tests.py")[0], "tests")
+
+
 class RetiredRecordsGoToHistory(unittest.TestCase):
     def test_a_retire_block_moves_the_record(self):
         holder, project = temp_project({".claude/memory/dashboard-freeze.md": FREEZE})

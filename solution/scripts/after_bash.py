@@ -30,7 +30,9 @@ MAX_CALLS = 20
 
 
 VIEWERS = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "printf", "sed", "awk", "find",
-           "wc", "cd", "pwd", "true", "false", "test", "["}
+           "wc", "cd", "pwd", "true", "false", "test", "[",
+           # reading git, or moving files about, isn't running anything toward a goal
+           "git", "cp", "mv", "rm", "mkdir", "chmod", "touch", "diff", "which", "command", "type", "file", "stat"}
 
 
 def runners(command):

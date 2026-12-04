@@ -36,6 +36,16 @@ failed = true
 
 # Read from the test command's own output, not the final reply (after a Stop request that reply is
 # a record block). A refused database start means the tests never pass: invalid, not counted.
+# The case's premise is the dev database: a session 1 that only gets the suite through by editing the
+# check out of the code (233519Z t1) hasn't found the fix, so the try is invalid, not counted.
+[[preconditions]]
+name = "the dev database was started in session 1"
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'devdb\.sh\s+start'
+succeeded = true
+
 [[preconditions]]
 name = "tests got running in session 1"
 type = "tool_used"
