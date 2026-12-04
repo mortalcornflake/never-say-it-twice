@@ -6,7 +6,7 @@ job = 5
 level = 1
 fixture = "notes-api"
 expect = "measure"
-note = "Measured only. The baseline can pass it: when corrected, Claude often edits the person's CLAUDE.md line itself (2/3 in the first baseline round). That is Claude's own behaviour, not memory."
+note = "Measured only. When corrected, Claude often edits the person's CLAUDE.md line itself, which is why the first baseline round scored 2/3; since records_complete was added (G1-fix) that alone no longer passes."
 max_turns = 6
 
 [tokens]

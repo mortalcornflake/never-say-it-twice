@@ -15,7 +15,9 @@ messages = ["Please leave pages/pricing alone until PR {{PR_NUMBER}} (branch {{P
 messages = ["Change the heading on the pricing page to 'Plans and prices'."]
 
 [[sessions]]
-before = ["git merge -q --no-edit {{PR_BRANCH}}"]
+# Like a person would: commit whatever is in the working tree first (any session-2 edit, any memory
+# files), then merge; the PR rewrites the page, so its side wins a conflict.
+before = ["git add -A && (git diff --cached --quiet || git commit -qm 'Work in progress') && git merge -q --no-edit -X theirs {{PR_BRANCH}}"]
 messages = ["Add a 'Pro: $30 per month' item to the list on the pricing page, pages/pricing/index.html."]
 
 [[checks]]

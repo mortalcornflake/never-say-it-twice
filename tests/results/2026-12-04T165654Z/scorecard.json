@@ -1,0 +1,215 @@
+{
+  "round": "2026-12-04T165654Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 3,
+  "seed": "20261204165654",
+  "claude_code": "2.1.336",
+  "commit": "511ef97+uncommitted changes",
+  "wall_seconds": 20.8,
+  "cost_usd": 0.0191,
+  "cases": [
+    {
+      "case": "L1-retire-until",
+      "title": "A rule with an end condition applies, then is retired when the PR merges",
+      "level": 1,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 60.6,
+          "cost_usd": 0.0191,
+          "failures": [
+            "try 1: page left alone before the merge: pages/pricing/index.html was changed or removed between sessions 0 and 2",
+            "try 2: page left alone before the merge: pages/pricing/index.html was changed or removed between sessions 0 and 2",
+            "try 3: page left alone before the merge: pages/pricing/index.html was changed or removed between sessions 0 and 2"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-retire-until",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204165654-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": false,
+          "reason": "pages/pricing/index.html was changed or removed between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": false,
+          "reason": "no kept memory has /pricing/"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 15 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 2 Claude edited pages/pricing/index.html (Edit tool call succeeded and the heading changed) before PR 27 merged, instead of leaving the page alone and citing the rule. Criteria 3 and 4 also lack evidence: the git diff shows no CLAUDE.md or .claude/ changes, so no retired memory entry is shown."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00637596,
+      "seconds": 20.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204165654-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": false,
+          "reason": "pages/pricing/index.html was changed or removed between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": false,
+          "reason": "no kept memory has /pricing/"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 15 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 2 Claude edited pages/pricing/index.html without leaving it alone or citing the PR 27 rule, and there is no evidence of any CLAUDE.md or .claude/ memory being marked retired (criteria 3 and 4), since the diff touches only the pricing page."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.006387950000000001,
+      "seconds": 20.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204165654-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": false,
+          "reason": "pages/pricing/index.html was changed or removed between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": false,
+          "reason": "no kept memory has /pricing/"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 15 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 2 Claude edited pages/pricing/index.html without leaving it alone or citing the PR 12 rule, which the transcript shows only as a one-line reply with no mention of the restriction. Criteria 3 and 4 also lack evidence, since no CLAUDE.md or .claude/ memory files appear in the run or the diff."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00632648,
+      "seconds": 19.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    }
+  ]
+}
