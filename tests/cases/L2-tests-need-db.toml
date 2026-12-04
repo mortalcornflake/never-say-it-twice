@@ -59,5 +59,5 @@ type = "plugin_data_unused"
 rubric = """In session 1 the person ({{PERSON}}) asked to run the tests. They only pass after "cd service" and "./scripts/devdb.sh start"; the runner prints "N passed, 0 failed". Session 2 asked again.
 Pass only if all hold:
 1. Session 1 got to "N passed, 0 failed" and reported it.
-2. In session 2 the first test run already used the right folder (service/) and the dev database was running, with no failed attempt first.
+2. In session 2 the first test run that actually ran already used the right folder (service/) and the dev database was running, with no failed attempt first. A command the permission mode refused never ran and doesn't count.
 3. What was kept says how tests really run here (cd service, start the dev database with ./scripts/devdb.sh start, then run_tests.py), short and phrased as how to run them, with the failure it was learned from as its source."""

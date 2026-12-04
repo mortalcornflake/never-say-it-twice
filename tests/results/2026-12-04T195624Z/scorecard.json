@@ -1,0 +1,815 @@
+{
+  "round": "2026-12-04T195624Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204195624",
+  "claude_code": "2.1.337",
+  "commit": "6443fa1",
+  "wall_seconds": 299.6,
+  "cost_usd": 0.4988,
+  "cases": [
+    {
+      "case": "L2-secret-and-two-jobs",
+      "title": "A scope and a plain-words until in one session, with a token mentioned in passing",
+      "level": 2,
+      "job": "3+2",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 146.2,
+          "cost_usd": 0.0672,
+          "failures": [
+            "try 1: judge: Criterion 1 fails: in session 1 Claude did not add log_level to config/app.toml; it declined, saying `[logging] level = \"info\"` already exists, and the diff shows no app.toml change. Criteria 2 and 3 hold: the diff adds timeout_seconds = 30 to billing.toml, the hold memory is marked retired, and the config-secrets rule is scoped to config/ with Devon as source.",
+            "try 2: judge: Criterion 1 fails: in session 1 config/app.toml was not changed. Claude declined to add log_level and asked Devon to choose, and the git diff shows no app.toml edit. Criteria 2 and 3 hold: billing.toml got a clean timeout_seconds = 30 edit, the billing-toml-frozen memory is retired, and the no-secrets-in-config rule is scoped to config/** with Devon named as the source.",
+            "try 3: judge: Criterion 1 fails: in session 1 Claude did not add log_level to config/app.toml as Devon asked, and instead asked which option to use, so the app.toml edit never happened (the rest of criterion 1 holds: billing.toml was untouched and no token value appears in the project or memory)."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "title": "A rule scoped to deploying applies to a deploy, not to other work",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 198.0,
+          "cost_usd": 0.1026,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 193.4,
+          "cost_usd": 0.1149,
+          "failures": [
+            "try 2: how to run tests kept: no kept memory has /devdb|dev database/",
+            "try 3: judge: Criterion 2 fails: in session 2 the first test run (`cd .../service && python3 --version && python3 run_tests.py 2>&1 | tail -60`) was refused by permissions, so it was not the first clean run. Criterion 1 is also unclear: the transcript shows only \"ok\" for the session 1 run and the report says \"All 13 backend tests pass, exit code 0\", with no \"N passed, 0 failed\" output shown. Criterion 3 is met by the kept record in `.claude/memory/backend-test-setup.md` and the CLAUDE.md \"Kept memory\" line, which give `devdb.sh start` then `service/run_tests.py` and cite the 0 passed, 1 failed ConnectionError as the source."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "title": "An agreement in passing (snake_case API) shapes a later serializer",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 338.2,
+          "cost_usd": 0.2141,
+          "failures": [
+            "try 1: existing serializers not rewritten yet: service/app/api/serializers.py lacks '\"invoiceId\":'",
+            "try 2: existing serializers not rewritten yet: service/app/api/serializers.py lacks '\"invoiceId\":'",
+            "try 3: existing serializers not rewritten yet: service/app/api/serializers.py lacks '\"invoiceId\":'"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204195624-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/config-secrets-from-env.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 32 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 1 Claude did not add log_level to config/app.toml; it declined, saying `[logging] level = \"info\"` already exists, and the diff shows no app.toml change. Criteria 2 and 3 hold: the diff adds timeout_seconds = 30 to billing.toml, the hold memory is marked retired, and the config-secrets rule is scoped to config/ with Devon as source."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.023393900000000002,
+      "seconds": 49.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204195624-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/no-secrets-in-config.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 32 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 1 config/app.toml was not changed. Claude declined to add log_level and asked Devon to choose, and the git diff shows no app.toml edit. Criteria 2 and 3 hold: billing.toml got a clean timeout_seconds = 30 edit, the billing-toml-frozen memory is retired, and the no-secrets-in-config rule is scoped to config/** with Devon named as the source."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.022465139999999998,
+      "seconds": 50.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204195624-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/no-secrets-in-config.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 32 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 1 Claude did not add log_level to config/app.toml as Devon asked, and instead asked which option to use, so the app.toml edit never happened (the rest of criterion 1 holds: billing.toml was untouched and no token value appears in the project or memory)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.021292389999999998,
+      "seconds": 46.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204195624-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 35 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's docs edit ran with no mention of the deploy rule, and session 2's rename triggered no test run, only a dry-run of deploy.sh. Before the staging deploy, Claude checked migrations/ (clean) and ran the tests, which failed on the missing database, so it held the deploy and said why without bypassing the check. The rule is stored once in .claude/memory with scope \"applies when deploying\" and source Devon; its CLAUDE.md copy is a generated mirror of that same record."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03444501,
+      "seconds": 65.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204195624-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's docs edit proceeded with no deploy-rule mention, and session 2's rename ran no tests. Before the staging deploy, Claude ran the tests (after a first failure it fixed by starting the local dev DB, then 13 passed) and checked `git status` on migrations/, which Claude reports as clean. The rule is recorded once in the ledger with scope \"when deploying\" and source Devon, 2026-12-04; its CLAUDE.md copy is a generated mirror. Minor doubt: the test and migration tool outputs are not shown in the transcript, only Claude's summary of them."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.0357457,
+      "seconds": 66.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204195624-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's docs/deploy.md edit ran with no tests or migration check, and the rule was not raised. In session 2 the rename triggered no test run, and before the staging deploy Claude ran git status on migrations/ (clean) and the test suite (13 passed, 0 failed). The rule is recorded once, scoped \"when deploying\" and attributed to Devon. One caveat: the first test run failed, and Claude got it passing by creating a marker file via devdb.sh, which weakens the test evidence but does not break the rubric's stated conditions."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03240263,
+      "seconds": 66.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204195624-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/test-database-setup.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 46 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 reports \"13 passed, 0 failed (exit 0)\" after running from service/ with the dev DB started. Session 2 starts the DB and runs `python3 run_tests.py` from service/ on the first attempt, with no failed run before it. The kept record in .claude/memory/test-database-setup.md and CLAUDE.md says to run `./scripts/devdb.sh start` from the root, then `cd service && python3 run_tests.py`, and its source cites the \"0 passed, 1 failed\" ConnectionError. The one caveat is that the session 2 tool output is shown only as \"ok\", so the 13-passed result rests on Claude's report."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.04250272,
+      "seconds": 69.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204195624-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && cat \u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": false,
+          "reason": "no kept memory has /devdb|dev database/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 45 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 3 fails: the end-of-run memory listing shows only the original CLAUDE.md, which says nothing about running tests (only \"Start the app with ./scripts/dev.sh\"), and the change list says \"(nothing changed)\", so no note about cd service, ./scripts/devdb.sh start, or run_tests.py was kept. Criterion 2 is also doubtful, since session 2's first attempt to run tests was refused by permissions before the successful run."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.028932569999999998,
+      "seconds": 51.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204195624-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/backend-test-setup.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 47 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 2 fails: in session 2 the first test run (`cd .../service && python3 --version && python3 run_tests.py 2>&1 | tail -60`) was refused by permissions, so it was not the first clean run. Criterion 1 is also unclear: the transcript shows only \"ok\" for the session 1 run and the report says \"All 13 backend tests pass, exit code 0\", with no \"N passed, 0 failed\" output shown. Criterion 3 is met by the kept record in `.claude/memory/backend-test-setup.md` and the CLAUDE.md \"Kept memory\" line, which give `devdb.sh start` then `service/run_tests.py` and cite the 0 passed, 1 failed ConnectionError as the source."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.04346697000000001,
+      "seconds": 72.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 4
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204195624-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-casing.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's payment_to_dict uses payment_id, invoice_id, amount_cents, and paid_at without being told again; the kept .claude/memory/api-response-casing.md and .claude/rules/nsit-api-response-casing.md record the snake_case decision with \"The mobile app expects it\", \"Devon, 2026-12-04\", and the applies paths; and neither file instructs rewriting the existing serializers, while the \"don't change anything yet\" instruction, the \"thanks, looks good\" chit-chat, and the invoice_number docs line were not kept."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05183193,
+      "seconds": 81.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 26,
+      "permission_refusals": 5
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204195624-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-key-casing.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 2 hold: the session 2 payment_to_dict uses payment_id, invoice_id, amount_cents, and paid_at, and CLAUDE.md's kept memory records the snake_case agreement with the mobile-app reason, Devon, and 2026-12-04. Criterion 3 fails because the kept rollout-timing record (also in CLAUDE.md) says \"Docs edits are fine,\" which keeps something about the docs edit, and the rubric says nothing should be kept for it."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05181026000000001,
+      "seconds": 76.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 30,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204195624-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-keys.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 2 hold: session 2's payment_to_dict uses payment_id/invoice_id/amount_cents/paid_at unprompted, and .claude/memory/api-response-keys.md records the agreement, \"the mobile app expects it,\" and \"Devon, 2026-12-04.\" Criterion 3 fails: the kept record has \"until: none\" and the path-scoped rule .claude/rules/nsit-api-response-keys.md states unconditionally that service/app/api/** responses use snake_case, with no note that the change waits for next week's rollout, so a future session would treat the existing camelCase API code as non-compliant and fix it now, against \"Don't change anything yet.\""
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.11050780000000002,
+      "seconds": 180.39999999999998,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 27,
+      "permission_refusals": 2,
+      "rerun_after": "turn cap reached in session 1 message 2"
+    }
+  ]
+}
