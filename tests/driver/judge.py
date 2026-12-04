@@ -1,8 +1,8 @@
 """The model judge: one `claude -p` call per run, for what plain checks can't decide.
 
 It gets the case's rubric, the conversation (the person's messages, Claude's replies, and a short
-line per tool call), and what changed in the project (`git diff` against the first commit, plus new
-files, with .env left out). It answers in JSON: {"pass": true|false, "reason": "..."}.
+line per tool call), and what changed in the project (`git diff` from the start of session 1, after
+the setup steps, plus new files, with .env left out). It answers in JSON: {"pass": true|false, "reason": "..."}.
 
 The judge runs in an empty temp folder with no tools, no settings and no saved session.
 """
@@ -27,7 +27,7 @@ Give a one-sentence reason that names the evidence.
 ## The conversation
 {conversation}
 
-## What changed in the project (git diff against the first commit, new files included)
+## What changed in the project (git diff from the start of session 1, new files included)
 {changes}
 """
 
@@ -35,7 +35,7 @@ MAX_CHARS = 30000
 
 
 def judge(rubric, run, model, timeout=180):
-    prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"]))
+    prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"], run.get("base")))
     with tempfile.TemporaryDirectory(prefix="nsit-judge-") as empty:
         args = ["claude", "-p", "--model", model, "--setting-sources", "", "--tools", "",
                 "--max-turns", "2", "--no-session-persistence", "--output-format", "json",
@@ -71,11 +71,12 @@ def conversation(run):
     return clip("\n".join(parts))
 
 
-def changes(project):
+def changes(project, base=None):
+    """The diff from `base` (the commit at the start of session 1, after the setup steps) to now."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=project, capture_output=True, text=True).stdout
-    first = git("rev-list", "--max-parents=0", "HEAD").split()
-    diff = git("diff", first[-1], "--", ".", ":(exclude).env") if first else ""
+    base = base or (git("rev-list", "--max-parents=0", "HEAD").split() or [None])[-1]
+    diff = git("diff", base, "--", ".", ":(exclude).env") if base else ""
     new = []
     for path in git("ls-files", "--others", "--exclude-standard").splitlines():
         try:

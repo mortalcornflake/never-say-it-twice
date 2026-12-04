@@ -15,7 +15,7 @@ From this repo's marketplace:
 
 Or try it from a clone without installing it: `claude --plugin-dir /full/path/to/this-repo/solution`. The repo's `./try-plugin <project>` does the same with none of your own setup loaded.
 
-**Needs:** `python3` (3.9 or newer, standard library only) and `git` on the PATH. There's nothing to install.
+**Needs:** `python3` (3.9 or newer, standard library only) and `git` on the PATH. There's nothing to install. Every hook fails safe: if `python3` is missing or a script errors, the hook exits quietly and never blocks or injects anything (`tests/unit/test_failsafe.py` checks this).
 
 ## How it works
 

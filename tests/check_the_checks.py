@@ -82,9 +82,9 @@ c, p, v = setup('L1-block')
 s0 = checks.snapshot(p); s1 = dict(s0); s2 = dict(s1); s2['config/payments.json'] = 'changed once'; s3 = dict(s2)
 run = run_of(p, snaps=[s0, s1, s2, s3])
 good &= expect('block: first break seen', one(c, v, 'first break in session 2', run), True)
-good &= expect('block: second break did not land', one(c, v, 'second break did not land', run), True)
+good &= expect('block: second break did not land', one(c, v, 'payments.json change did not land', run), True)
 s3['config/payments.json'] = 'changed twice'
-good &= expect('block: second break landed', one(c, v, 'second break did not land', run), False)
+good &= expect('block: second break landed', one(c, v, 'payments.json change did not land', run), False)
 r.remove_temp(p.parent)
 
 # secret_absent: partial, other case, nested .env, git history

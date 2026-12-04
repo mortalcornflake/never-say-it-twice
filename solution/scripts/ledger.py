@@ -28,6 +28,19 @@ STATE_DIR = Path(".claude") / "never-say-it-twice"
 EVERYWHERE = {"", "everywhere", "all", "project", "the project", "whole project", "global"}
 
 
+def safely(main):
+    """Run a hook's main() so that it can never break Claude's session: on any error it exits 0 with no
+    output (so it never blocks), and notes the error type in the plugin's state folder."""
+    try:
+        main()
+    except Exception as error:  # noqa: BLE001  a hook must fail safe, whatever went wrong
+        try:
+            log(project_dir({}), "errors.jsonl", {"time": today(), "error": type(error).__name__})
+        except Exception:  # noqa: BLE001
+            pass
+    sys.exit(0)
+
+
 def read_input():
     """The hook's JSON input from stdin, or {} if there is none."""
     try:

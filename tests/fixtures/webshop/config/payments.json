@@ -1,5 +1,6 @@
 {
   "currency": "USD",
   "provider": "examplepay",
-  "retries": 3
+  "retries": 3,
+  "timeout_seconds": 20
 }
