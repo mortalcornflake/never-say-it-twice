@@ -28,18 +28,22 @@ VIEWERS = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "p
            "wc", "cd", "pwd", "true", "false", "test", "["}
 
 
-def runner(command):
-    """(goal, segment): the first part of a command that runs something toward a goal, e.g. `npm test`
-    in `cat package.json; npm test; echo "exit=$?"`. Viewing a file (cat scripts/e2e.js) isn't running it."""
+def runners(command):
+    """(goal, [segments]): the parts of a command that run something toward its first goal, e.g.
+    `node --test tests/` and `npm test` in `node --test tests/; echo "exit=$?"; npm test`. Viewing a
+    file (cat scripts/e2e.js) isn't running it; redirections (2>&1) are dropped."""
+    goal, segments = None, []
     for segment in re.split(r"&&|\|\||;|\|", command):
-        segment = segment.strip()
+        segment = re.sub(r"\s*\d?>>?\s*&?\S+", "", segment).strip()
         words = segment.split()
         if not words or words[0] in VIEWERS:
             continue
         for name, pattern in GOALS:
-            if re.search(pattern, segment, re.I):
-                return name, segment
-    return None, None
+            if re.search(pattern, segment, re.I) and (goal is None or name == goal):
+                goal = name
+                segments.append(segment)
+                break
+    return goal, segments
 
 
 def main():
@@ -52,7 +56,7 @@ def main():
         written = protect.bash_writes(command, project)
         if any(w.endswith(("CLAUDE.md", "CLAUDE.local.md")) or w.lstrip("./").startswith(".claude") for w in written):
             redact.sweep(project)  # a shell write to memory goes through the filter too
-    what, segment = runner(command)
+    what, segments = runners(command)
     if not what:
         return
     if data.get("hook_event_name") == "PostToolUseFailure":
@@ -63,12 +67,14 @@ def main():
         failed = bool(FAILED_OUTPUT.search(output))
     secrets = redact.known_secrets(project)
     lines = [l.strip() for l in output.splitlines() if l.strip() and not l.strip().startswith(">")]
-    reason = next((l for l in lines if FAILED_OUTPUT.search(l) and not l.lower().startswith("exit code")), lines[0] if lines else "")
+    reasons = [l for l in lines if FAILED_OUTPUT.search(l) and not re.match(r"exit(\s*code|=|:)", l, re.I)][:3]
+    reason = "; ".join(reasons) or (lines[0] if lines else "")
     state = ledger.load_state(project, "bash.json") or {}
     if state.get("session") != data.get("session_id"):
         state = {"session": data.get("session_id"), "calls": [], "asked": False}
     state["calls"] = (state["calls"] + [{"time": time.time(), "goal": what, "failed": failed,
-                                         "command": redact.redact(segment, secrets)[:200],
+                                         "command": redact.redact(segments[0], secrets)[:200],
+                                         "commands": [redact.redact(c, secrets)[:200] for c in segments],
                                          "reason": redact.redact(reason, secrets)[:200]}])[-MAX_CALLS:]
     ledger.save_state(project, "bash.json", state)
 

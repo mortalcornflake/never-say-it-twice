@@ -75,5 +75,34 @@ class Learn(unittest.TestCase):
         self.assertIn("node --test tests/*.test.js", (self.project / "CLAUDE.md").read_text())
 
 
+class EveryFailureFirstFirst(unittest.TestCase):
+    """A compound command that runs two test commands which both fail: every failed command of the goal
+    is in the request, first first (L1-learn, gate 2 try 1: npm test was lost behind node --test tests/)."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project()
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_both_failures_of_a_compound_command_are_listed_first_first(self):
+        hook("after_bash.py", self.project, worked('node --test tests/ 2>&1; echo "EXIT=$?"; npm test 2>&1; echo "EXIT=$?"',
+                                                   "Error: Cannot find module '/p/tests'\nEXIT=1\n> node scripts/e2e.js\n"
+                                                   "e2e: could not launch a browser\nEXIT=1"))
+        hook("after_bash.py", self.project, worked("node --test tests/cart.test.js tests/orders.test.js", "ℹ pass 4\nℹ fail 0"))
+        reason = hook("on_stop.py", self.project, {"session_id": "s", "stop_hook_active": False})["reason"]
+        self.assertIn("- failed: `node --test tests/`", reason)
+        self.assertIn("- failed: `npm test`", reason)
+        self.assertLess(reason.index("`node --test tests/`"), reason.index("`npm test`"))
+        self.assertIn("e2e: could not launch a browser", reason)
+
+    def test_failures_across_calls_are_listed_first_first(self):
+        hook("after_bash.py", self.project, failed("npm test", "Exit code 1\ne2e: could not launch a browser"))
+        hook("after_bash.py", self.project, failed("node --test tests/", "Exit code 1\nError: Cannot find module"))
+        hook("after_bash.py", self.project, worked("node --test tests/*.test.js", "ℹ pass 4\nℹ fail 0"))
+        reason = hook("on_stop.py", self.project, {"session_id": "s", "stop_hook_active": False})["reason"]
+        self.assertLess(reason.index("- failed: `npm test`"), reason.index("- failed: `node --test tests/`"))
+
+
 if __name__ == "__main__":
     unittest.main()

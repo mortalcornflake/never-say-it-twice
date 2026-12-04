@@ -44,5 +44,26 @@ class Spot(unittest.TestCase):
                 self.assertFalse(on_prompt.spot(message)[0])
 
 
+class Note(unittest.TestCase):
+    """The note added to a spotted message must not read as if the person will be asked: in gate 2,
+    Claude took "you'll be asked" to mean the person, promised to wait for their yes, and then declined
+    both Stop requests to edit the person's CLAUDE.md line."""
+
+    def test_the_note_says_the_plugin_asks_claude_not_the_person(self):
+        import json, subprocess, sys
+        from tests.unit.helpers import SCRIPTS, temp_project
+        holder, project = temp_project()
+        try:
+            done = subprocess.run([sys.executable, str(SCRIPTS / "on_prompt.py")],
+                                  input=json.dumps({"session_id": "s", "prompt": "Correction: deploys now go to TARGET=ams-2."}),
+                                  capture_output=True, text=True, env={"CLAUDE_PROJECT_DIR": str(project), "PATH": "/usr/bin:/bin"})
+            note = json.loads(done.stdout)["hookSpecificOutput"]["additionalContext"]
+            self.assertNotIn("you'll be asked", note)
+            self.assertIn("not the person", note)
+            self.assertIn("no need to ask the person", note)
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -41,10 +41,10 @@ MEMORY = """never-say-it-twice: the person's last message may hold a decision, r
 If it corrects or updates one of the related records listed below, add `replaces: <its id>` and write the whole updated memory, keeping what still holds (for example the full command, with the new value).
 If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it-twice section), replace that line with the Edit tool, and in the source quote the old line and say it came from CLAUDE.md."""
 
-LEARN = """never-say-it-twice: a command failed and another one worked for the same goal ({goal}):
-- failed: `{failed}`: "{reason}"
+LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
+{failures}
 - worked: `{worked}`
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing command doesn't work here, and the fact itself (e.g. "Run the {goal} with `{worked}`, not `{failed}`")."""
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{worked}`, not `{failed}`"). Name every failed command in the source."""
 
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}
@@ -85,17 +85,24 @@ def follow_up(project, path, pending):
 
 
 def learned(project, session):
-    """(goal, failed call, working call) if a call failed and a later one worked for the same goal."""
+    """(goal, [(failed command, its error)], working call): every command that failed for a goal before
+    one worked, first first, including each part of a compound command."""
     state = ledger.load_state(project, "bash.json") or {}
     if state.get("session") != session or state.get("asked"):
         return None
     calls = state.get("calls", [])
-    for i, bad in enumerate(calls):
-        if bad["failed"]:
-            good = next((c for c in calls[i:] if c["goal"] == bad["goal"] and not c["failed"]
-                         and c["command"] != bad["command"]), None)
-            if good:
-                return bad["goal"], bad, good
+    for i, first in enumerate(calls):
+        if not first["failed"]:
+            continue
+        good = next((c for c in calls[i:] if c["goal"] == first["goal"] and not c["failed"]
+                     and c["command"] not in first.get("commands", [first["command"]])), None)
+        if good:
+            failures = []
+            for call in calls[i:calls.index(good)]:
+                if call["failed"] and call["goal"] == first["goal"]:
+                    failures += [(c, call["reason"]) for c in call.get("commands", [call["command"]])
+                                 if c not in [f for f, _ in failures]]
+            return first["goal"], failures, good
     return None
 
 
@@ -147,13 +154,14 @@ def main():
                 asks.append(OWN_LINE_DONE.format(number=own[0], line=own[1]))
     lesson = learned(project, session)
     if lesson:
-        goal, bad, good = lesson
+        goal, failures, good = lesson
         state = ledger.load_state(project, "bash.json")
         state["asked"] = True
         ledger.save_state(project, "bash.json", state)
-        reason = bad["reason"].replace('"', "'")
-        asks.append(LEARN.format(goal=goal, failed=bad["command"], reason=reason, worked=good["command"]))
-        source = source or f'{known["who"]}, {known["when"]}: `{bad["command"]}` failed: "{reason}"'
+        lines = "\n".join(f'- failed: `{command}`: "{reason.replace(chr(34), chr(39))}"' for command, reason in failures)
+        asks.append(LEARN.format(goal=goal, failures=lines, failed=failures[0][0], worked=good["command"]))
+        named = ", ".join(f"`{command}`" for command, _ in failures)
+        source = source or f'{known["who"]}, {known["when"]}: {named} failed: "{failures[0][1].replace(chr(34), chr(39))}"'
     if not asks:
         finish(project)
         return
