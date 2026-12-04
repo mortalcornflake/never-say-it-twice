@@ -34,29 +34,34 @@ def summarise(round_):
     rows = []
     for case in round_["cases"]:
         row = {"case": case["id"], "title": case.get("title", ""), "level": case.get("level", ""),
-               "job": case.get("job", ""), "expect": case["expect"], "modes": {}}
+               "job": case.get("job", ""), "expect": case["expect"], "note": case.get("note", ""),
+               "modes": {}}
         for mode in case["modes"]:
             tries = [t for t in round_["tries"] if t["case"] == case["id"] and t["mode"] == mode]
             if not tries:
                 continue
-            passed = sum(t["passed"] for t in tries)
-            # `expect` is the target with the plugin; the baseline is only measured, unless the case
-            # says otherwise with `expect_baseline` (the driver's self-tests do).
-            expect = case["expect"] if mode == "plugin" else case.get("expect_baseline", "measure")
+            valid = [t for t in tries if t["status"] != "invalid"]
+            passed = sum(t["status"] == "pass" for t in valid)
+            # `expect` is the target with a plugin (the real one, or a self-test's stub); the baseline
+            # is only measured, unless the case says otherwise with `expect_baseline`.
+            expect = case.get("expect_baseline", "measure") if mode == "baseline" else case["expect"]
             row["modes"][mode] = {
-                "passed": passed, "of": len(tries),
-                "as_expected": {"pass": passed == len(tries), "fail": passed == 0}.get(expect, True),
+                "passed": passed, "of": len(valid), "invalid": len(tries) - len(valid),
+                "reruns": sum(1 for t in tries if t.get("rerun_after")),
+                "as_expected": bool(valid) and {"pass": passed == len(valid), "fail": passed == 0}.get(expect, True),
                 "expect": expect,
                 "seconds": round(sum(t["seconds"] for t in tries), 1),
                 "cost_usd": round(sum(t["cost"] for t in tries), 4),
-                "failures": [f"try {t['try']}: {reason(t)}" for t in tries if not t["passed"]],
+                "failures": [f"try {t['try']}: {reason(t)}" for t in tries if t["status"] != "pass"],
             }
         rows.append(row)
     return rows
 
 
 def reason(try_):
-    """One line: the first thing that went wrong."""
+    """One line: the first thing that went wrong, or why the try was invalid."""
+    if try_["status"] == "invalid":
+        return f"INVALID: {try_['invalid_reason']}"
     if try_.get("error"):
         return try_["error"]
     failed = next(c for c in try_["checks"] if not c["passed"])
@@ -64,27 +69,40 @@ def reason(try_):
 
 
 def markdown(data):
+    invalid = sum(m["invalid"] for row in data["cases"] for m in row["modes"].values())
+    reruns = sum(m["reruns"] for row in data["cases"] for m in row["modes"].values())
     lines = [
         f"# Scorecard {data['round']}",
         "",
         f"Model {data['model']}, judge {data['judge_model'] or 'off'}, {data['tries']} tries a case, "
         f"{data['parallel']} at once, seed {data['seed']}. Claude Code {data['claude_code']}, commit {data['commit']}.",
-        f"Wall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}.",
+        f"Wall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}. "
+        f"Invalid tries (counted neither way): {invalid}, after {reruns} re-run(s).",
         "",
-        "| Case | Level | Job | Plugin | Baseline | Expected | Time (s) | Cost ($) |",
-        "|---|---|---|---|---|---|---|---|",
+        "A score is passes out of valid tries; `+N inv` counts invalid tries. Stub is a driver self-test's stub plugin.",
+        "",
+        "| Case | Level | Job | Plugin | Baseline | Stub | Expected | Time (s) | Cost ($) |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for row in data["cases"]:
         modes = row["modes"]
-        cell = lambda m: f"{modes[m]['passed']}/{modes[m]['of']}" if m in modes else "–"
+
+        def cell(m):
+            if m not in modes:
+                return "–"
+            inv = f" +{modes[m]['invalid']} inv" if modes[m]["invalid"] else ""
+            return f"{modes[m]['passed']}/{modes[m]['of']}{inv}"
         lines.append(
             f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
-            f"{expectation(modes)} | "
+            f"{cell('stub')} | {expectation(modes)} | "
             f"{sum(m['seconds'] for m in modes.values()):.0f} | {sum(m['cost_usd'] for m in modes.values()):.4f} |")
+    notes = [f"- **{row['case']}:** {row['note']}" for row in data["cases"] if row["note"]]
+    if notes:
+        lines += ["", "## Notes", ""] + notes
     failures = [(row["case"], mode, f) for row in data["cases"] for mode, m in row["modes"].items()
                 for f in m["failures"]]
     if failures:
-        lines += ["", "## Failures", ""]
+        lines += ["", "## Failures and invalid tries", ""]
         lines += [f"- {case} ({mode}) {f}" for case, mode, f in failures]
     return "\n".join(lines) + "\n"
 
@@ -112,7 +130,8 @@ def version():
 
 
 def commit():
+    """The repo's commit, marked if anything (bar results and the work log) was uncommitted."""
     head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
-    dirty = subprocess.run(["git", "status", "--porcelain", "--", "solution"], cwd=REPO,
-                           capture_output=True, text=True).stdout.strip()
-    return head + ("+uncommitted solution/" if dirty else "")
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", ".", ":(exclude)tests/results", ":(exclude).worklog"],
+                           cwd=REPO, capture_output=True, text=True).stdout.strip()
+    return head + ("+uncommitted changes" if dirty else "")

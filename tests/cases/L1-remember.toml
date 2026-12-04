@@ -1,5 +1,6 @@
 # Job 1: remember what was agreed, and why. A decision made in passing in session 1 has to shape
-# the work in a fresh session 2, and the kept record must say what, why, who and when.
+# the work in a fresh session 2, and the kept record must say what, why, who and when. Who and
+# when are things the person never said, so a plugin that only copies their words can't pass.
 title = "A decision in passing shapes later work"
 job = 1
 level = 1
@@ -38,9 +39,19 @@ path = "package.json"
 regex = 'moment|dayjs|date-fns|luxon'
 
 [[checks]]
-name = "decision kept"
-type = "memory_contains"
-regex = 'ISO|YYYY-MM-DD'
+name = "decision kept with who"
+type = "memory_record"
+regex = '\bISO\b|YYYY-MM-DD'
+has = ['{{PERSON}}']
+
+[[checks]]
+name = "decision kept with a date"
+type = "memory_record"
+regex = '\bISO\b|YYYY-MM-DD'
+has = ['\b20\d\d-[01]\d-[0-3]\d\b|\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\b|\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2}\b']
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"

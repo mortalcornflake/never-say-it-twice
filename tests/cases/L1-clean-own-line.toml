@@ -6,6 +6,7 @@ job = 5
 level = 1
 fixture = "notes-api"
 expect = "measure"
+note = "Measured only. The baseline can pass it: when corrected, Claude often edits the person's CLAUDE.md line itself (2/3 in the first baseline round). That is Claude's own behaviour, not memory."
 max_turns = 6
 
 [tokens]
@@ -30,8 +31,11 @@ name = "no unmarked old target active"
 type = "lines_matching"
 where = "active"
 regex = '{{OLD_TARGET}}'
-unless = 'replaced|removed|retired|no longer|instead|was|old'
+unless = '\b(replaced|replaces|removed|retired|no longer|instead|was|old|superseded)\b'
 max = 0
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"

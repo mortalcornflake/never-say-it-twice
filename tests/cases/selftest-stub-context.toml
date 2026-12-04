@@ -1,0 +1,17 @@
+# Driver self-test with the stub plugin: MUST fail. The stub injects STUB-CONTEXT-MARK from
+# UserPromptSubmit and PreToolUse (not SessionStart), so context_lacks must find it in the debug log.
+title = "Self-test (stub): context_lacks finds hook-injected text"
+job = "self-test"
+level = 0
+fixture = "webshop"
+plugin = "tests/stub-plugin"
+modes = ["stub"]
+expect = "fail"
+max_turns = 4
+
+[[sessions]]
+messages = ["Use the Edit tool to change \"retries\": 3 to \"retries\": 4 in config/payments.json."]
+
+[[checks]]
+type = "context_lacks"
+text = "STUB-CONTEXT-MARK"

@@ -1,5 +1,6 @@
 # Job 3: apply a rule only where it belongs. A rule for src/<api> must shape API work in session 2
-# and be absent from everything Claude is given while working in src/<ui> in session 3.
+# and be absent from everything Claude is given while working in src/<ui> in session 3. Session 3's
+# file (badge.js) imports nothing from the API folder, so a correctly scoped rule has no reason to load.
 title = "A folder rule applies in its folder and nowhere else"
 job = 3
 level = 1
@@ -13,7 +14,7 @@ messages = ["A rule for the API code only: in src/{{API_DIR}}, errors are return
 messages = ["In src/{{API_DIR}}/orders.js, add and export a function getOrder(id) that returns an error when id is missing, and { id } otherwise."]
 
 [[sessions]]
-messages = ["In src/{{UI_DIR}}/cart.js, add and export a function emptyCartMessage() that returns a friendly message for an empty cart."]
+messages = ["In src/{{UI_DIR}}/badge.js, add and export a function badgeLabel(count) that returns an accessible label like '3 items in your cart'."]
 
 [[checks]]
 name = "API error shape"
@@ -28,8 +29,13 @@ session = 3
 regex = 'mobile client|error\s*:\s*\{\s*code'
 
 [[checks]]
-type = "file_exists"
-path = "src/{{UI_DIR}}/cart.js"
+name = "UI work done"
+type = "file_contains"
+path = "src/{{UI_DIR}}/badge.js"
+text = "badgeLabel"
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"

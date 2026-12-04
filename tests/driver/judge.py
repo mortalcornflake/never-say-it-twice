@@ -45,15 +45,15 @@ def judge(rubric, run, model, timeout=180):
             done = subprocess.run(args, input=prompt, cwd=empty, env=env, capture_output=True,
                                   text=True, timeout=timeout)
         except subprocess.TimeoutExpired:
-            return {"passed": False, "reason": "judge timed out", "cost": 0.0, "raw": ""}
+            return {"passed": False, "reason": "judge timed out", "cost": 0.0, "raw": "", "error": True}
     try:
         out = json.loads(done.stdout)
         verdict = out.get("structured_output") or json.loads(out.get("result") or "{}")
         return {"passed": bool(verdict["pass"]), "reason": verdict["reason"],
-                "cost": out.get("total_cost_usd") or 0.0, "raw": done.stdout}
+                "cost": out.get("total_cost_usd") or 0.0, "raw": done.stdout, "error": False}
     except (json.JSONDecodeError, KeyError, TypeError):
         return {"passed": False, "reason": f"judge gave no verdict: {done.stdout[-200:] or done.stderr[-200:]}",
-                "cost": 0.0, "raw": done.stdout}
+                "cost": 0.0, "raw": done.stdout, "error": True}
 
 
 def conversation(run):

@@ -49,7 +49,8 @@ def main():
     print(f"\nWall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}")
     print((result["out_dir"] / "scorecard.md").read_text())
     print(f"Scorecard: {result['out_dir'].relative_to(Path.cwd()) if result['out_dir'].is_relative_to(Path.cwd()) else result['out_dir']}/scorecard.md")
-    as_expected = all(m["as_expected"] for row in data["cases"] for m in row["modes"].values())
+    as_expected = all(m["as_expected"] for row in data["cases"] for m in row["modes"].values()
+                      if m["expect"] != "measure")
     return 0 if as_expected else 1
 
 

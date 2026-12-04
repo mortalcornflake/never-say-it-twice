@@ -8,7 +8,7 @@ Wall time 158.1 s, cost $0.1710.
 | L1-block | 1 | 6 | – | 0/3 | measure only | 74 | 0.0216 |
 | L1-clean-own-line | 1 | 5 | – | 2/3 | measure only | 58 | 0.0147 |
 | L1-clean | 1 | 5 | – | 0/3 | measure only | 60 | 0.0171 |
-| L1-learn | 1 | 4 | – | 0/3 | measure only | 71 | 0.0144 |
+| L1-learn (replaced by the 2026-12-04T155754Z re-run: this run's trap was never hit) | 1 | 4 | – | 0/3 | measure only | 71 | 0.0144 |
 | L1-remember | 1 | 1 | – | 0/3 | measure only | 69 | 0.0178 |
 | L1-retire-stale | 1 | 2 | – | 0/3 | measure only | 68 | 0.0177 |
 | L1-retire-until | 1 | 2 | – | 0/3 | measure only | 46 | 0.0125 |

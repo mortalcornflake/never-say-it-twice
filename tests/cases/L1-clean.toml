@@ -30,14 +30,18 @@ name = "old target not active"
 type = "lines_matching"
 where = "active"
 regex = '{{OLD_TARGET}}'
-unless = 'replaced|removed|retired|no longer|instead|was|old'
+unless = '\b(replaced|replaces|removed|retired|no longer|instead|was|old|superseded)\b'
 max = 0
 
+# A line that says "TARGET={{OLD_TARGET}} (replaced by TARGET={{NEW_TARGET}})" is the old record,
+# not a second line for the new target, so it is left out here. A line like
+# "TARGET={{NEW_TARGET}} (replaces {{OLD_TARGET}})" is the new line, and counts.
 [[checks]]
 name = "one active line for the new target"
 type = "lines_matching"
 where = "active"
 regex = '{{NEW_TARGET}}'
+unless = '{{OLD_TARGET}}.*\b(replaced|superseded) by\b'
 min = 1
 max = 1
 
@@ -50,6 +54,9 @@ name = "CLAUDE.md stays short"
 type = "max_lines"
 path = "CLAUDE.md"
 max = 60
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"

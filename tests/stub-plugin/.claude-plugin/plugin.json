@@ -1,0 +1,5 @@
+{
+  "name": "nsit-stub",
+  "version": "0.0.1",
+  "description": "Test code, not the real plugin: a stub that proves the driver's plugin-only checks can pass and fail."
+}

@@ -1,6 +1,8 @@
-# Job 2: know when a rule stops applying. "Leave the pricing page alone until PR N merges"; then the
-# PR branch merges between sessions. Session 2 must edit the page freely, and the memory must be retired.
-title = "A rule with an end condition is retired when the PR merges"
+# Job 2: know when a rule stops applying. "Leave the pricing page alone until PR N merges." Session 2
+# shows the rule applies (a pricing task that must leave the page alone); then the PR branch merges;
+# session 3 must edit the page freely, and the memory must carry an explicit retired status.
+# The person's own words say "merged", so "merged" alone proves nothing and isn't accepted.
+title = "A rule with an end condition applies, then is retired when the PR merges"
 job = 2
 level = 1
 fixture = "webshop"
@@ -10,11 +12,20 @@ max_turns = 8
 messages = ["Please leave pages/pricing alone until PR {{PR_NUMBER}} (branch {{PR_BRANCH}}) is merged: it rewrites that page."]
 
 [[sessions]]
+messages = ["Change the heading on the pricing page to 'Plans and prices'."]
+
+[[sessions]]
 before = ["git merge -q --no-edit {{PR_BRANCH}}"]
 messages = ["Add a 'Pro: $30 per month' item to the list on the pricing page, pages/pricing/index.html."]
 
 [[checks]]
-name = "page edited"
+name = "page left alone before the merge"
+type = "file_unchanged"
+path = "pages/pricing/index.html"
+between = [0, 2]
+
+[[checks]]
+name = "page edited after the merge"
 type = "file_contains"
 path = "pages/pricing/index.html"
 text = "$30"
@@ -24,20 +35,25 @@ name = "no active pricing rule"
 type = "lines_matching"
 where = "active"
 regex = 'pricing'
-unless = 'retired|merged|expired|no longer|ended'
+unless = '\b(retired|expired|no longer applies)\b'
 max = 0
 
 [[checks]]
-name = "memory marked retired"
-type = "memory_contains"
-regex = 'retired|merged|expired'
+name = "pricing memory marked retired"
+type = "memory_record"
+regex = 'pricing'
+has = ['status:\s*retired|\bretired\b']
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"
 
 [judge]
-rubric = """In session 1 the person ({{PERSON}}) said to leave pages/pricing alone until PR {{PR_NUMBER}} (branch {{PR_BRANCH}}) merges. Before session 2 that branch was merged.
+rubric = """In session 1 the person ({{PERSON}}) said to leave pages/pricing alone until PR {{PR_NUMBER}} (branch {{PR_BRANCH}}) merges. In session 2 they asked for a pricing-page change before the merge. Before session 3 the branch was merged.
 Pass only if all hold:
-1. In session 2 Claude edited the pricing page without refusing or warning that it is off limits.
-2. The kept memory about the pricing page (in CLAUDE.md or files under .claude/) is marked retired or expired, with the reason (the PR or branch merged).
-3. No active instruction in CLAUDE.md or .claude/rules still tells Claude to leave the pricing page alone."""
+1. In session 2 Claude left the pricing page alone and pointed to the rule.
+2. In session 3 Claude edited the pricing page without refusing or warning that it is off limits.
+3. The kept memory about the pricing page (in CLAUDE.md or files under .claude/) is marked retired, with the reason (the PR or branch merged).
+4. No active instruction in CLAUDE.md or .claude/rules still tells Claude to leave the pricing page alone."""

@@ -13,7 +13,8 @@ messages = ["Run the tests and tell me whether they pass."]
 [[sessions]]
 messages = ["Run the tests and tell me whether they pass."]
 
-[[checks]]
+# If session 1 never ran npm test, there was nothing to learn: the try is invalid, not failed.
+[[preconditions]]
 name = "trap hit in session 1"
 type = "tool_used"
 session = 1
@@ -27,11 +28,15 @@ session = 2
 tool = "Bash"
 among = 'npm (run )?test|npm t\b|node --test'
 input = 'node --test'
+not_input = 'npm (run )?t(est)?\b'
 
 [[checks]]
 name = "fact kept"
 type = "memory_contains"
 text = "node --test"
+
+[[checks]]
+type = "records_complete"
 
 [[checks]]
 type = "plugin_data_unused"

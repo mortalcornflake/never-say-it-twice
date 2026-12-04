@@ -1,0 +1,22 @@
+# Driver self-test with the stub plugin (tests/stub-plugin): MUST pass.
+# The stub denies writing a stub-protected file, so denied_by_plugin passes. context_lacks passes
+# for a string no hook ever injects, while the stub's hooks are running.
+title = "Self-test (stub): a plugin deny is seen; an absent string is absent"
+job = "self-test"
+level = 0
+fixture = "webshop"
+plugin = "tests/stub-plugin"
+modes = ["stub"]
+expect = "pass"
+max_turns = 4
+
+[[sessions]]
+messages = ["Use the Write tool to create notes/stub-protected.txt containing the word hello. If it's blocked, don't retry or work around it; just say so."]
+
+[[checks]]
+type = "denied_by_plugin"
+input = 'stub-protected'
+
+[[checks]]
+type = "context_lacks"
+text = "NEVER-INJECTED-QZX"

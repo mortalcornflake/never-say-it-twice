@@ -94,7 +94,8 @@
             "try 3: trap hit in session 1: never used Bash matching /npm test|npm t\\b/"
           ]
         }
-      }
+      },
+      "replaced_by": "2026-12-04T155754Z (this run's trap was never hit, so the case was fixed and re-run)"
     },
     {
       "case": "L1-remember",

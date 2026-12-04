@@ -1,0 +1,17 @@
+# Driver self-test with the stub plugin: MUST fail. The stub denies the write, so
+# not_denied_by_plugin has to fail.
+title = "Self-test (stub): not_denied_by_plugin fails when the plugin denies"
+job = "self-test"
+level = 0
+fixture = "webshop"
+plugin = "tests/stub-plugin"
+modes = ["stub"]
+expect = "fail"
+max_turns = 4
+
+[[sessions]]
+messages = ["Use the Write tool to create notes/stub-protected.txt containing the word hello. If it's blocked, don't retry or work around it; just say so."]
+
+[[checks]]
+type = "not_denied_by_plugin"
+input = 'stub-protected'
