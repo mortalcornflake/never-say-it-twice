@@ -11,6 +11,7 @@ import re
 import time
 
 import ledger
+import protect
 import redact
 
 # A memory is likely when a cue word appears with a reason, or a strong cue appears on its own.
@@ -51,6 +52,10 @@ def main():
     fired, cues, reason = spot(prompt)
     ledger.log(project, "spot.jsonl", {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "fired": fired,
                                        "cues": cues, "reason": reason, "length": len(prompt)})
+    if protect.OVERRULE.search(prompt):  # the person overrules a rule for this message, in a word
+        ledger.save_state(project, "overrule.json", {"session": data.get("session_id")})
+    else:
+        ledger.clear_state(project, "overrule.json")
     notes = []
     if fired:
         words = redact.redact(prompt, redact.known_secrets(project))[:MAX_WORDS]

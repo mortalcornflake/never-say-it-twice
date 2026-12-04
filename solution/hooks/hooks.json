@@ -60,6 +60,17 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/before_tool.py\" 2>/dev/null || true"
+          }
+        ]
+      }
     ]
   }
 }

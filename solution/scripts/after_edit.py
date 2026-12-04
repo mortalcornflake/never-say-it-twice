@@ -6,6 +6,7 @@ also regenerates what Claude reads from it.
 from pathlib import Path
 
 import ledger
+import protect
 import redact
 import serve
 
@@ -16,6 +17,8 @@ def main():
     path = (data.get("tool_input") or {}).get("file_path")
     if not path:
         return
+    for record, _ in protect.hits(project, data.get("tool_name"), data.get("tool_input") or {}):
+        protect.count_break(record)  # the edit landed: on the ladder, that's a break
     path = Path(path) if Path(path).is_absolute() else project / path
     try:
         rel = path.resolve().relative_to(project)

@@ -25,6 +25,7 @@ why: <the reason, in one sentence>
 source: {source}
 applies: everywhere | <path globs it is limited to, e.g. src/api/**>
 until: <what would end it, e.g. a PR merging; or none>
+protects: <only for a rule that forbids editing certain files: their paths or globs; otherwise leave this line out>
 ---
 <the memory itself, in one or two plain sentences>
 ```
@@ -101,6 +102,7 @@ def main():
 
 def finish(project):
     ledger.clear_state(project, "pending.json")
+    ledger.clear_state(project, "overrule.json")
     serve.regenerate(project)
 
 

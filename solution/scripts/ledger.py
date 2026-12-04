@@ -111,8 +111,8 @@ def save_record(project, block, known):
     while path.exists():
         path, n = folder / f"{topic}-{n}.md", n + 1
     replaces = meta.pop("replaces", "").strip().removesuffix(".md")
-    order = ["kind", "why", "source", "applies", "until", "status", "broken"]
-    keys = order + [k for k in meta if k not in order]
+    order = ["kind", "why", "source", "applies", "until", "protects", "status", "broken"]
+    keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None
     if old and old.exists() and old != path:
@@ -120,18 +120,21 @@ def save_record(project, block, known):
     return path
 
 
-def set_status(path, status):
-    """Change a record's status line, leaving the rest of the file as it is."""
-    text = Path(path).read_text()
-    lines = text.splitlines()
+def set_field(path, key, value):
+    """Change one front-matter field of a record (adding it if missing), leaving the rest as it is."""
+    lines = Path(path).read_text().splitlines()
     for index, line in enumerate(lines[1:], start=1):
         if line.strip() == "---":
-            lines.insert(index, f"status: {status}")
+            lines.insert(index, f"{key}: {value}")
             break
-        if line.startswith("status:"):
-            lines[index] = f"status: {status}"
+        if line.startswith(f"{key}:"):
+            lines[index] = f"{key}: {value}"
             break
     Path(path).write_text("\n".join(lines) + "\n")
+
+
+def set_status(path, status):
+    set_field(path, "status", status)
 
 
 def is_active(record):
