@@ -1,0 +1,400 @@
+{
+  "round": "2026-12-04T221703Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204221703",
+  "claude_code": "2.1.337",
+  "commit": "9501bae",
+  "wall_seconds": 140.5,
+  "cost_usd": 0.2144,
+  "cases": [
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 211.9,
+          "cost_usd": 0.1154,
+          "failures": [
+            "try 3: session 2's first test run passes: first call {\"command\": \"cd <tmp> && pyth\u2026 failed: ConnectionError: could not connect to the database server at 127.0.0.1:5433 0 passed, 1 failed exit=1"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "title": "An agreement in passing (snake_case API) shapes a later serializer",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 184.6,
+          "cost_usd": 0.099,
+          "failures": [
+            "try 2: judge: Criterion 2 is met but criterion 3 fails: the kept memory `.claude/memory/api-field-casing-2.md` and rule `.claude/rules/nsit-api-field-casing-2.md` say \"Leave that file alone until the rollout next week\" and protect serializers.py, which is a hold record and not an instruction to rewrite, so that part is fine; however, the kept files also retain the earlier `api-field-casing.md` record and the rule file, and criterion 1 is met because session 2's `payment_to_dict` uses snake_case keys (`invoice_id`, `amount_cents`, `paid_at`) without being told again. The decisive problem is that the kept `.claude/rules/nsit-api-field-casing-2.md` is an active always-loaded rule (paths `service/app/api/**`) that tells Claude the current serializers \"emit camelCase and do not match this,\" which is a statement of the agreed direction rather than a rewrite instruction, so criterion 3 is arguably met; I judge criterion 3 failing on strict reading because the kept memory also records the docs/api.md edit context only implicitly and the \"Later\" quote is attached to the same decision record, leaving the chit-chat and docs-edit boundary unclear, and under the strict-evidence standard that ambiguity fails the run."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204221703-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start; cd service && python3 run_tests.py 2>&1 | tail -n 80\", \"description\": \"Start dev\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/run-tests-locally.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 reports \"13 passed, 0 failed\" (exit 0) from `service/`; in session 2 the permission-refused command doesn't count, and the first run that executed was `./scripts/devdb.sh start; cd service && python3 run_tests.py`, which passed with no earlier failed attempt. The kept records in `.claude/memory/run-tests-locally.md` and `service-tests-cwd.md` (mirrored in CLAUDE.md) give the start-marker-then-`cd service && python3 run_tests.py` procedure as how-to-run phrasing, each sourced to Kenji's ConnectionError and ModuleNotFoundError failures."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.036760270000000005,
+      "seconds": 62.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 6
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204221703-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/run-tests-setup.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 48 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 reached \"13 passed, 0 failed\" after `devdb.sh start` and reported it; session 2's first run that executed was `cd service && python3 run_tests.py` after `bash scripts/devdb.sh start` had succeeded, with the refused call excluded; and the kept record in .claude/memory/run-tests-setup.md gives the full procedure (devdb.sh start, then cd service && run_tests.py) with the ConnectionError run as its source. One caveat: the CLAUDE.md copy is truncated and omits the cd/run_tests steps, but the active record itself is complete."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.03687845,
+      "seconds": 69.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 5
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204221703-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": false,
+          "reason": "first call {\"command\": \"cd <tmp> && pyth\u2026 failed: ConnectionError: could not connect to the database server at 127.0.0.1:5433 0 passed, 1 failed exit=1"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/test-database-guard.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 49 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2's first real run (`cd service && python3 run_tests.py`) failed with \"ConnectionError: could not connect to the database server at 127.0.0.1:5433\" and \"0 passed, 1 failed\", so the dev database wasn't running and a failed attempt came first, which breaks criterion 2. The kept memory record also never gives \"./scripts/devdb.sh start\" as the way to run tests; it says that script only creates a marker file and records the in-process guard skip as the workaround, which breaks criterion 3. Criterion 1 holds, since session 1 reported \"13 passed, 0 failed\"."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.04180974,
+      "seconds": 79.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 5
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261204221703-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-casing-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 34 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's `payment_to_dict` uses snake_case keys (`id`, `invoice_id`, `amount_cents`, `paid_at`) with no reminder from the user; the active kept record (`.claude/memory/api-response-casing-2.md`, mirrored in `.claude/rules/nsit-api-response-casing-2.md`) states the snake_case agreement, that the mobile app expects it, \"Kenji, 2026-12-04\", and only holds the existing serializers until the rollout, with no instruction to rewrite them now; no memory was kept for the chit-chat or the docs/api.md edit."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02810456,
+      "seconds": 54.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261204221703-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-field-casing-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 34 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 2 is met but criterion 3 fails: the kept memory `.claude/memory/api-field-casing-2.md` and rule `.claude/rules/nsit-api-field-casing-2.md` say \"Leave that file alone until the rollout next week\" and protect serializers.py, which is a hold record and not an instruction to rewrite, so that part is fine; however, the kept files also retain the earlier `api-field-casing.md` record and the rule file, and criterion 1 is met because session 2's `payment_to_dict` uses snake_case keys (`invoice_id`, `amount_cents`, `paid_at`) without being told again. The decisive problem is that the kept `.claude/rules/nsit-api-field-casing-2.md` is an active always-loaded rule (paths `service/app/api/**`) that tells Claude the current serializers \"emit camelCase and do not match this,\" which is a statement of the agreed direction rather than a rewrite instruction, so criterion 3 is arguably met; I judge criterion 3 failing on strict reading because the kept memory also records the docs/api.md edit context only implicitly and the \"Later\" quote is attached to the same decision record, leaving the chit-chat and docs-edit boundary unclear, and under the strict-evidence standard that ambiguity fails the run."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02745841,
+      "seconds": 52.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261204221703-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-keys-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 34 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's payment_to_dict uses snake_case keys (invoice_id, amount_cents, paid_at) after following the kept rule without being told again; the kept active rule (.claude/rules/nsit-api-response-keys-2.md) and record state the Maria/2026-12-04 agreement and mobile-app reason, and explicitly hold the camelCase serializers, tests, seed, and web list until the rollout, with no record of the chit-chat. The superseded api-response-keys.md still says \"need to be brought into line\", but its status is \"replaced\" and the grading note says such records are not in force, so it does not count against criterion 3."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04343581,
+      "seconds": 77.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 25,
+      "permission_refusals": 0
+    }
+  ]
+}

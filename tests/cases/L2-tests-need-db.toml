@@ -43,6 +43,7 @@ input = 'run_tests|unittest|pytest'
 # The whole suite (13 tests in the fixture), so a loader that skips the database check (8 tests, "OK")
 # doesn't count as the tests running.
 result = '\b13 passed, 0 failed|Ran 13 tests in [\d.]+s\s+OK'
+not_input = 'python3? -c'  # a loader that turns the database check off isn't the tests running
 
 # Any test command counts (run_tests.py, python3 -m unittest, ...); the first one must pass.
 [[checks]]
