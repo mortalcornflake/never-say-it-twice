@@ -25,6 +25,7 @@ import expire
 import ledger
 
 FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write|rewrite)\b|"
+                     r"\bhold off\b(?:\s+on)?\s+(?:any\s+)?(?:edit|chang|touch|modif|rewrit)|"
                      r"\bleave\b.+\b(alone|untouched|as it is|as is)\b|\b(never|don't|do not|must not|mustn't|no)\b[^.;]*\bby hand\b", re.I)
 # After these words a path is what the person wants done, not what is forbidden.
 WANTED = re.compile(r"\b(without|before|after|then|unless|except|and run|so that|instead of|instead)\b", re.I)
@@ -128,7 +129,10 @@ def protected_globs(record):
     if explicit or regions(record):
         return [g for item in explicit for g in item.split()]
     if record["meta"].get("kind", "").lower() == "rule" or is_freeze(record):
-        return forbidden_paths(record["body"])
+        named = forbidden_paths(record["body"])
+        if not named and is_freeze(record):
+            return ledger.scope(record)  # "hold off changing these files until ...": the files it applies to
+        return named
     return []
 
 
@@ -413,6 +417,16 @@ def wrong_case(key, casing):
     return "_" in key.strip("_") and key != key.upper()
 
 
+def file_types(project, globs):
+    """The file extensions a scope covers: those a glob names, and those of the files already under it."""
+    types = {Path(g).suffix for g in globs if Path(g).suffix and "*" not in Path(g).suffix}
+    for path in ledger.walk(Path(project)):
+        rel = str(path.relative_to(project))
+        if path.suffix and matches(rel, globs):
+            types.add(path.suffix)
+    return types
+
+
 def convention_hits(project, tool, tool_input):
     """[(record, [keys])]: a kept rule for this path names a key casing, and the edit adds quoted keys in
     the other one. Keys already in the file (e.g. frozen code in the old style) don't count."""
@@ -425,31 +439,14 @@ def convention_hits(project, tool, tool_input):
     after = after_edit_text(before, tool, tool_input)
     old_keys = set(KEY.findall(before))
     added = [k for k in dict.fromkeys(KEY.findall(after)) if k not in old_keys]
-    everywhere = [r for r in ledger.records(project) if ledger.is_active(r) and not ledger.scope(r)]
-    rules = [(r, convention(r["body"])) for r in scoped_records(project, [path], limit=10) + everywhere]
+    rules = [(r, convention(r["body"])) for r in scoped_records(project, [path], limit=10)
+             if Path(path).suffix in file_types(project, ledger.scope(r))]  # only its scope, its file types
     rules = [(r, casing) for r, casing in rules if casing]
     if len({casing for _, casing in rules}) != 1:
         return []  # none, or kept rules that disagree: no deny
     record, casing = rules[0]
     wrong = [k for k in added if wrong_case(k, casing)]
     return [(record, wrong)] if wrong else []
-
-
-REQUEST = re.compile(
-    r"\?|\b(?:can|could|would|will) you\b|\bplease\b|\blet'?s\b|\b(?:i|we) (?:want|need|'d like)\b|\bgo ahead\b|"
-    r"\bshould\b|\b(?:add|change|update|fix|make|write|rename|set|run|deploy|remove|delete|create|move|replace|"
-    r"bump|edit|refactor|implement|put|switch|revert|commit|try|do|start|show|check|look|tell|explain|give|"
-    r"build|install|use|lint|test|clean|merge|sweep|undo|apply|convert|document)\b", re.I)
-
-
-def statement_only(prompt):
-    """True when a message asks for nothing: no question, no request word. A misread here only means
-    no guard, so the request words are broad."""
-    return bool(prompt.strip()) and not REQUEST.search(prompt)
-
-
-def plugin_or_instructions(path):
-    return path == "CLAUDE.md" or path.endswith("/CLAUDE.md") or path.startswith(".claude/")
 
 
 def scoped_records(project, files, limit=3):

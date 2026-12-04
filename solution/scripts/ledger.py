@@ -160,8 +160,26 @@ def save_record(project, block, known):
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None
     if old and old.exists() and old != path:
-        set_status(old, f"replaced by {path.stem}")
+        replace(old, path)
     return path
+
+
+HISTORY = "history"  # replaced records: kept (git is their history too), served nowhere
+
+
+def replace(old, new):
+    """Mark `old` replaced by `new` and move it to the ledger's history folder, where nothing reads it
+    as memory; the new record points to it (`replaces: history/<file>`). Returns the moved path."""
+    old, new = Path(old), Path(new)
+    set_status(old, f"replaced by {new.stem}")
+    history = old.parent / HISTORY
+    history.mkdir(exist_ok=True)
+    moved, n = history / old.name, 2
+    while moved.exists():
+        moved, n = history / f"{old.stem}-{n}.md", n + 1
+    old.rename(moved)
+    set_field(new, "replaces", f"{HISTORY}/{moved.name}")
+    return moved
 
 
 def set_field(path, key, value):

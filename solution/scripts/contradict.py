@@ -114,6 +114,6 @@ def replace_contradicted(project, new_path, words):
         if record["path"] == new_path or not ledger.is_active(record):
             continue
         if contradicts(record["body"], words):
-            ledger.set_status(record["path"], f"replaced by {new_path.stem}")
+            ledger.replace(record["path"], new_path)
             marked.append(record["id"])
     return marked

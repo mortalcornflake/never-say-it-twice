@@ -144,7 +144,7 @@ class CorrectionWithoutTheCheapCheck(unittest.TestCase):
             hook("on_prompt.py", project, {"prompt": prompt})
             reply = "```nsit-memory\ntopic: web package manager\nkind: rule\nwhy: the team moved to pnpm\n---\nUse pnpm for anything in web/.\n```"
             hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": reply})
-            self.assertEqual(ledger.parse(old.read_text())[0]["status"], "replaced by web-package-manager")
+            self.assertEqual(ledger.parse((old.parent / "history" / old.name).read_text())[0]["status"], "replaced by web-package-manager")
         finally:
             holder.cleanup()
 

@@ -37,7 +37,8 @@ All of it is plain command hooks: `solution/hooks/hooks.json`, with scripts in `
 6. **Stop a rule being broken again** (`protect.py`, `before_tool.py`):
    - A rule that forbids editing files, or running a command ("never force-push", "use pnpm, not npm"), gets a reminder while it has never been broken, and a narrow deny once it has. The deny names the rule and its source.
    - Rules you wrote yourself in `CLAUDE.md` count too.
-   - A freeze ("leave X alone until …") is denied from the first attempt, until its condition is met.
+   - A freeze ("leave X alone until …", "don't change anything yet, I'll sort it next week") is denied from the first attempt, until its condition is met. It covers the files the record names (`protects:`, or the files it applies to), or single definitions (`file::name`), so new code beside held code is still allowed.
+   - A naming convention in a kept rule ("the API returns snake_case") is held for new keys, only within the rule's own paths and the file types there.
    - You can overrule a rule for one message in plain words ("just this once", "override the payments rule").
 
 **Secrets** (`redact.py`): everything the plugin keeps goes through a redaction filter, and a secret becomes `[secret]`. The filter covers:
@@ -57,6 +58,7 @@ Everything stays inside your project. Nothing goes to Claude Code's plugin data 
 | Path | What | In git? |
 |---|---|---|
 | `.claude/memory/<topic>.md` | The ledger: one record per memory, with front matter `kind`, `why`, `source`, `applies`, `until`, `status`, `broken`, `noted_at` (the commit it was made at). | Yes, so git is its history |
+| `.claude/memory/history/<topic>.md` | Records a newer one replaced, marked `replaced by <id>`; the newer record says `replaces: history/<file>`. Served nowhere. | Yes |
 | `CLAUDE.md`, between `<!-- never-say-it-twice:start -->` and `<!-- never-say-it-twice:end -->` | The generated section: active records that apply everywhere or to a task. Your own lines outside the markers are only ever changed by Claude's visible Edit, when you correct them. | Yes |
 | `.claude/rules/nsit-<topic>.md` | Generated rules for path-scoped records. | Yes |
 | `.claude/never-say-it-twice/` | Working state and logs: the pending note for a message, recent commands for learning, break counts for your own CLAUDE.md rules, and logs of spotting and of every judgement. No message text is logged. It has its own `.gitignore`. | No |

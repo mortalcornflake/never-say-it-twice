@@ -107,8 +107,7 @@ def main():
                "when": ledger.today(), "words": redact.redact(prompt, secrets)[:MAX_WORDS],
                "own_line": [own[0], redact.redact(own[1], secrets)] if own else None,
                "own_hash": contradict.line_hash(own[1]) if own else None,
-               "own_new": exact_replacement(own, prompt, secrets),
-               "statement_only": protect.statement_only(prompt)}
+               "own_new": exact_replacement(own, prompt, secrets)}
     ledger.save_state(project, "message.json", message)
     notes = []
     recent = ledger.load_state(project, "recent.json") or {}

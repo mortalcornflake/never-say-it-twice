@@ -24,16 +24,11 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
-    message = ledger.load_state(project, "message.json") or {}
-    if message.get("statement_only") and message.get("session") == data.get("session_id"):
-        writes = [p for p in protect.targets(project, tool, tool_input, include_new=True) if not protect.plugin_or_instructions(p)]
-        if writes:
-            say({"permissionDecision": "deny", "permissionDecisionReason": (
-                f"never-say-it-twice: in this message the person stated something but didn't ask for a change, "
-                f"so {writes[0]} stays as it is. Keep what they said (an nsit-memory block if it should last) "
-                f"and ask whether they want changes made now.")})
-            return
-    for record, keys in protect.convention_hits(project, tool, tool_input):
+    try:
+        conventions = protect.convention_hits(project, tool, tool_input)
+    except Exception:  # a failure here must never skip the freeze and the ladder below
+        conventions = []
+    for record, keys in conventions:
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: New keys here are {protect.CASING_NAMES[protect.convention(record['body'])]}, "
             f"by a kept decision ({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: "

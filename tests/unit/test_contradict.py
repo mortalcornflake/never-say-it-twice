@@ -95,7 +95,8 @@ class StopHook(unittest.TestCase):
         hook("on_stop.py", self.project, {"stop_hook_active": False})
         reply = "```nsit-memory\ntopic: deploy target\nkind: fact\nwhy: fra-1 was removed\n---\nDeploys go to TARGET=ams-2.\n```"
         hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": reply})
-        self.assertEqual(ledger.parse(old.read_text())[0]["status"], "replaced by deploy-target")
+        self.assertFalse(old.exists())  # moved to the ledger's history, served nowhere
+        self.assertEqual(ledger.parse((old.parent / "history" / old.name).read_text())[0]["status"], "replaced by deploy-target")
         served = (self.project / "CLAUDE.md").read_text()
         self.assertIn("- Deploys go to TARGET=ams-2.", served)
         self.assertNotIn("TARGET=fra-1", served)  # the old value stays in the ledger only, linked

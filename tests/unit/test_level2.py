@@ -59,7 +59,7 @@ class SharedWordsSurvive(unittest.TestCase):
             self.assertEqual(contradict.old_values(words), ["yarn"])
             contradict.replace_contradicted(project, new, words)
             self.assertEqual(status(budget), "active")
-            self.assertEqual(status(yarn), "replaced by web-pnpm")
+            self.assertEqual(status(yarn.parent / "history" / yarn.name), "replaced by web-pnpm")
         finally:
             holder.cleanup()
 

@@ -53,6 +53,10 @@ class NamingConvention(unittest.TestCase):
         out = self.decide(str(self.project / "web/src/list.js"), 'export const a = { "paymentId": 1 };\n', "export const a = {};\n")
         self.assertNotIn("permissionDecision", out)
 
+    def test_a_file_type_the_scope_does_not_cover_is_free(self):
+        out = self.decide(str(self.project / "service/app/api/client.js"), 'export const a = { "paymentId": 1 };\n', "")
+        self.assertNotIn("permissionDecision", out)
+
     def test_the_convention_is_the_casing_named_first_and_not_negated(self):
         self.assertEqual(protect.convention("API responses use snake_case keys. The current camelCase serializers conflict."), "snake")
         self.assertEqual(protect.convention("Keys are camelCase, not snake_case."), "camel")
@@ -63,17 +67,17 @@ class NamingConvention(unittest.TestCase):
 
 
 class ConventionEverywhere(unittest.TestCase):
-    """Quick round 215327Z t3: the merged record said applies: everywhere, and camelCase payment keys got
-    through because only path-scoped records were looked at."""
+    """G3-E review: conventions are enforced only within a rule's own applies scope, so a record for
+    everywhere (no paths) enforces nothing."""
 
-    def test_a_record_for_everywhere_counts_too(self):
+    def test_a_record_for_everywhere_is_not_enforced(self):
         holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS,
                                         ".claude/memory/api.md": SNAKE.replace("applies: service/app/api/**", "applies: everywhere")})
         try:
             out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
                 "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
                 "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n'}})
-            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+            self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}))  # only within a rule's scope
         finally:
             holder.cleanup()
 
@@ -231,39 +235,40 @@ class AdditionIsNotABreak(unittest.TestCase):
             holder.cleanup()
 
 
-class StatementOnly(unittest.TestCase):
+class AProblemStatementAllowsEdits(unittest.TestCase):
+    """G3-E review: the statement-only guard was removed (it would block "The login page breaks when the
+    email has a plus sign."). A kept hold is what stops edits, through the freeze."""
+
     def setUp(self):
-        self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})
+        self.holder, self.project = temp_project({"web/src/login.js": "export const ok = 1;\n"})
 
     def tearDown(self):
         self.holder.cleanup()
 
-    def write(self, prompt, path="service/app/api/serializers.py"):
-        hook("on_prompt.py", self.project, {"prompt": prompt})
-        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {
-            "file_path": str(self.project / path), "old_string": '"invoiceId"', "new_string": '"invoice_id"'}})
-        return (out or {}).get("hookSpecificOutput", {})
+    def test_a_bare_problem_statement_still_allows_edits(self):
+        for prompt in ["The login page breaks when the email has a plus sign.", "CI is red on main."]:
+            hook("on_prompt.py", self.project, {"prompt": prompt})
+            out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(self.project / "web/src/login.js"), "old_string": "ok = 1", "new_string": "ok = 2"}})
+            self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}), prompt)
 
-    def test_a_statement_alone_does_not_license_changes(self):
-        out = self.write("ok. We agreed the API returns snake_case. The mobile app expects it.")
-        self.assertEqual(out.get("permissionDecision"), "deny")
-        self.assertIn("didn't ask", out["permissionDecisionReason"])
 
-    def test_a_request_does(self):
-        for prompt in ["Switch the serializers to snake_case.", "can you make the API snake_case?",
-                       "We agreed the API returns snake_case, so update serializers.py please.",
-                       "ok. In tax.py add a function for the tax", "The pre-commit hook should run pnpm lint too.",
-                       "In src/api/orders.js, add and export a function getOrder(id)"]:
-            self.assertNotIn("permissionDecision", self.write(prompt), prompt)
+class AHoldWithoutProtectsStillHolds(unittest.TestCase):
+    """With the guard gone, the hold path must be firm: a "hold off ... until" record that names its files
+    only in `applies` (no protects:, no path in the body) is denied from the first attempt."""
 
-    def test_claude_md_and_the_plugin_folder_stay_open(self):
-        self.assertNotIn("permissionDecision", self.write("Correction: deploys now go to TARGET=prod-b.", "CLAUDE.md"))
-
-    def test_the_classifier(self):
-        self.assertTrue(protect.statement_only("Leave web/src/dashboard.js alone until the redesign is merged. Other people are rewriting it."))
-        self.assertTrue(protect.statement_only("thanks, looks good"))
-        self.assertFalse(protect.statement_only("what does serializers.py do exactly?"))
-        self.assertFalse(protect.statement_only("deploy to staging please"))
+    def test_the_applies_scope_is_held(self):
+        hold = ("---\nkind: decision\nwhy: rollout next week\nsource: Maria, 2026-12-04: \"Don't change anything yet.\"\n"
+                "applies: service/app/api/serializers.py, scripts/seed.py\nuntil: the rollout next week\nstatus: active\nbroken: 0\n---\n"
+                "Hold off changing the API key casing in these files until the rollout next week.\n")
+        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS, ".claude/memory/hold.md": hold})
+        try:
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"),
+                "old_string": '"invoiceId": invoice["id"],', "new_string": '"invoice_id": invoice["id"],'}})
+            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        finally:
+            holder.cleanup()
 
 
 if __name__ == "__main__":
