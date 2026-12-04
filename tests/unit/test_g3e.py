@@ -39,7 +39,7 @@ class NamingConvention(unittest.TestCase):
         out = self.decide(self.path, TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "paymentId": p["id"],\n        "paidAt": p["paid_at"],\n    }\n')
         self.assertEqual(out.get("permissionDecision"), "deny")
         self.assertIn("paymentId", out["permissionDecisionReason"])
-        self.assertIn("snake_case", out["permissionDecisionReason"])
+        self.assertIn("New keys here are snake_case", out["permissionDecisionReason"])
 
     def test_new_snake_case_keys_pass(self):
         out = self.decide(self.path, TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "payment_id": p["id"],\n        "paid_at": p["paid_at"],\n    }\n')
@@ -192,6 +192,24 @@ class TheMergedBodyReadsAsTheHold(unittest.TestCase):
             merged = on_stop.merge_into(project, block, "api-key-casing")
             self.assertNotIn("need to change", merged)
             self.assertIn("hold off", merged)
+        finally:
+            holder.cleanup()
+
+
+class TheMergedSourceKeepsBothQuotes(unittest.TestCase):
+    """Quick round 221409Z t2: the merged record's source was only the condition's quote; the agreement's
+    own words ("We agreed the API returns snake_case...") were lost."""
+
+    def test_both_quotes_stay(self):
+        import on_stop
+        holder, project = temp_project({".claude/memory/casing.md": (
+            "---\nkind: decision\nsource: Devon, 2026-12-04: \"We agreed the API returns snake_case.\"\n---\nAPI keys are snake_case.\n")})
+        try:
+            block = ("topic: casing\nkind: decision\nsource: Devon, 2026-12-04: \"Don't change anything yet.\"\n"
+                     "until: the rollout\n---\nHold off until the rollout; API keys are snake_case.")
+            merged = on_stop.merge_into(project, block, "casing")
+            self.assertIn("We agreed the API returns snake_case.", merged)
+            self.assertIn("Don't change anything yet.", merged)
         finally:
             holder.cleanup()
 

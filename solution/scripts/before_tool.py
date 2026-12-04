@@ -35,9 +35,9 @@ def main():
             return
     for record, keys in protect.convention_hits(project, tool, tool_input):
         say({"permissionDecision": "deny", "permissionDecisionReason": (
-            f"never-say-it-twice: a kept rule for this path says {record['body'].splitlines()[0][:200]} "
-            f"({record['meta'].get('source', '')[:120]}). This edit adds keys that don't follow it: "
-            f"{', '.join(keys[:6])}. Write the new code to the rule; keys already in the file can stay.")})
+            f"never-say-it-twice: New keys here are {protect.CASING_NAMES[protect.convention(record['body'])]}, "
+            f"by a kept decision ({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: "
+            f"{', '.join(keys[:6])}. Write the new keys that way; keys already in the file stay as they are.")})
         return
     found = protect.hits(project, tool, tool_input)
     if not found:

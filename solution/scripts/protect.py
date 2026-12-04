@@ -388,6 +388,7 @@ def hits(project, tool, tool_input, landed=False):
 
 
 CASINGS = {"snake": r"snake[_ ]case", "camel": r"camel[ -]?case"}
+CASING_NAMES = {"snake": "snake_case", "camel": "camelCase"}
 NEGATED_CASING = r"(?:\b(?:not|no|never|instead of|rather than)\s+(?:\w+\s+){0,2})$"
 KEY = re.compile(r"""["']([A-Za-z][A-Za-z0-9_]*)["']\s*:""")
 

@@ -266,6 +266,13 @@ def merge_into(project, block, record_id):
     whys = [w for w in (old_meta.get("why", ""), meta.get("why", "")) if w and w.lower() not in ("none", "none given", "not stated")]
     merged = {**{k: v for k, v in old_meta.items() if k not in ("status", "broken", "noted_at")}, **meta,
               "why": "; ".join(dict.fromkeys(whys)), "replaces": record_id}
+    old_source, new_source = old_meta.get("source", ""), meta.get("source", "")
+    if old_source and new_source and old_source not in new_source:
+        quote = re.search(r'"[^"]+"', new_source)  # the decision's own words, then the condition's
+        if quote and quote.group(0) not in old_source:
+            merged["source"] = f"{old_source} and {quote.group(0)}"
+    elif old_source and not new_source:
+        merged["source"] = old_source
     merged.setdefault("topic", record_id.replace("-", " "))
     return "---\n" + "".join(f"{k}: {v}\n" for k, v in merged.items()) + "---\n" + merged_body + "\n"
 
