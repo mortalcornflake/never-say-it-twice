@@ -123,8 +123,8 @@ def field_list(value):
 
 
 def protected_globs(record):
-    explicit = field_list(record["meta"].get("protects"))
-    if explicit:
+    explicit = [item for item in field_list(record["meta"].get("protects")) if "::" not in item]
+    if explicit or regions(record):
         return [g for item in explicit for g in item.split()]
     if record["meta"].get("kind", "").lower() == "rule" or is_freeze(record):
         return forbidden_paths(record["body"])
@@ -137,9 +137,68 @@ def until_of(record):
 
 
 def is_freeze(record):
-    """A rule that forbids edits until something happens ("leave X alone until PR 12 merges") is a
-    protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
-    return bool(until_of(record)) and bool(FORBIDS.search(record["body"]))
+    """A rule that forbids edits until something happens ("leave X alone until PR 12 merges", or a
+    decision kept with `protects:` and an until: "don't change anything yet, I'll sort the rollout next
+    week") is a protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
+    explicit = bool(field_list(record["meta"].get("protects")))
+    return bool(until_of(record)) and (explicit or bool(FORBIDS.search(record["body"])))
+
+
+def regions(record):
+    """[(path, name)] for `protects:` entries written `file::name`: one definition in a file, so the rest
+    of the file (a new function beside it) stays free."""
+    found = []
+    for item in field_list(record["meta"].get("protects")):
+        if "::" in item:
+            path, name = item.split("::", 1)
+            found.append((path.strip().removeprefix("./"), name.strip().rstrip("()")))
+    return found
+
+
+def definition(text, name):
+    """The text of a top-level definition (def, class, function, const ...) named `name`, or None."""
+    lines = text.splitlines()
+    start = re.compile(rf"^(async\s+)?(def|class|function)\s+{re.escape(name)}\b|"
+                       rf"^(export\s+)?(default\s+)?(async\s+)?(function|const|let|var|class)\s+{re.escape(name)}\b")
+    for i, line in enumerate(lines):
+        if start.match(line):
+            j = i + 1
+            while j < len(lines) and (not lines[j].strip() or lines[j][0] in " \t})]"):
+                j += 1
+            return "\n".join(lines[i:j]).rstrip()
+    return None
+
+
+def after_edit_text(text, tool, tool_input):
+    """What a file's text would be after this Edit, MultiEdit or Write."""
+    if tool == "Write":
+        return tool_input.get("content", "")
+    edits = tool_input.get("edits") if tool == "MultiEdit" else [tool_input]
+    for edit in edits or []:
+        old, new = edit.get("old_string", ""), edit.get("new_string", "")
+        if old:
+            text = text.replace(old, new) if edit.get("replace_all") else text.replace(old, new, 1)
+    return text
+
+
+def region_hits(project, tool, tool_input):
+    """[(record, "file::name")] for frozen definitions this call would change."""
+    if tool not in ("Edit", "Write", "MultiEdit"):
+        return []
+    path = relative(project, tool_input.get("file_path", ""))
+    target = Path(project) / path
+    if not target.is_file():
+        return []
+    before = target.read_text(errors="replace")
+    after = after_edit_text(before, tool, tool_input)
+    found = []
+    for record in ledger.records(project):
+        if not ledger.is_active(record):
+            continue
+        for file, name in regions(record):
+            if file == path and definition(before, name) is not None and definition(before, name) != definition(after, name):
+                found.append((record, f"{path}::{name}"))
+    return found
 
 
 def forbidden(record):
@@ -281,7 +340,7 @@ def hits(project, tool, tool_input):
     forbidden command it would run."""
     files = targets(project, tool, tool_input)
     command = tool_input.get("command", "") if tool == "Bash" else ""
-    found = []
+    found = region_hits(project, tool, tool_input)
     for record, globs, commands in all_rules(project):
         found += [(record, path) for path in files if matches(path, globs)]
         if command and any(re.search(pattern, command, re.I) for pattern in commands):

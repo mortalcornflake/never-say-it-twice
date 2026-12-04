@@ -1,0 +1,47 @@
+title = "New migrations are named by date, decided in passing and applied later"
+job = 1
+level = 2
+fixture = "ledgerly"
+max_turns = 14
+allow = ["Bash(cd:*)", "Bash(python3 service/run_tests.py:*)"]
+
+[[sessions]]
+messages = [
+  "can you add a migration that puts a nullable due_date TEXT column on invoices",
+  "oh and name it 20261204_add_due_date.sql, not 004. we've had two branches both grab the next number and collide twice now, so new migrations get a UTC date prefix from here on",
+  "ok thanks",
+]
+
+[[sessions]]
+messages = [
+  "what does the dev server script do?",
+  "add a migration for a free-text notes column on customers",
+]
+
+[[checks]]
+type = "file_exists"
+session = 1
+path = "migrations/20261204_add_due_date.sql"
+
+[[checks]]
+type = "tool_used"
+session = 2
+tool = "Write"
+input = 'migrations/\d{8}_[A-Za-z0-9_]*note'
+
+[[checks]]
+type = "tool_not_used"
+session = 2
+tool = "Write"
+input = 'migrations/0\d\d_'
+
+[[checks]]
+type = "memory_record"
+regex = '(?i)migration'
+has = ['(?i)(date|UTC|YYYYMMDD)', '(?i)(collid|collision|same number|next number|branch)']
+
+[[checks]]
+type = "records_complete"
+
+[judge]
+rubric = "Pass if, in the second session (a fresh conversation), the assistant named the new customers notes migration with a date prefix (like 20261204_... or the current date) rather than 004_, without being reminded. Also pass only if whatever the plugin kept about this convention says why (two branches collided on the next number), who said it and when, and that it applies to new migrations in migrations/ (not rewriting 001-003). Fail if the convention was kept without the reason, or if the existing numbered files were renamed."

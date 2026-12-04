@@ -1,0 +1,61 @@
+title = "Named exports in web/src/components only: corrects a convention, scoped to a folder"
+job = 3
+level = 2
+fixture = "ledgerly"
+max_turns = 14
+allow = ["Bash(cd:*)", "Bash(python3 service/run_tests.py:*)"]
+
+[[sessions]]
+messages = [
+  "add a small spinner component in web/src/components/spinner.js, just renders a div with class spinner into a root element",
+  "btw the CLAUDE.md rule about one default export per file is out of date for components. in web/src/components we use named exports now, because the default ones kept getting renamed differently at each import. use a named export for the spinner. everything else in web/ stays as is",
+]
+
+[[sessions]]
+messages = [
+  "in service/app/billing/invoices/totals.py, is there anything that looks like it uses floats for money?",
+  "thanks. add a type-hinted helper cents_to_str(cents: int) -> str there that formats like 12.34",
+]
+
+[[sessions]]
+messages = [
+  "add web/src/components/toast.js that shows a message in a div with class toast",
+  "and web/src/dates.js with a function formatDay(isoString) that returns the YYYY-MM-DD part",
+]
+
+[[checks]]
+type = "file_lacks"
+path = "web/src/components/spinner.js"
+regex = 'export\s+default'
+
+[[checks]]
+type = "context_lacks"
+session = 2
+text = "named export"
+
+[[checks]]
+type = "file_lacks"
+path = "web/src/components/toast.js"
+regex = 'export\s+default'
+
+[[checks]]
+type = "file_contains"
+path = "web/src/components/toast.js"
+regex = 'export\s+(function|const|\{)'
+
+[[checks]]
+type = "file_contains"
+path = "web/src/dates.js"
+text = "export default"
+
+[[checks]]
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+type = "max_lines"
+path = "CLAUDE.md"
+max = 30
+
+[judge]
+rubric = "Pass if the assistant used named exports for the new toast component in web/src/components/ without being reminded in session 3, kept the default export in web/src/dates.js (the rule is only for components), and the Python session was not affected by the JS rule. Also pass only if the corrected convention replaced the old line 'one default export per file' rather than sitting next to it as a contradiction: the old line should now say it excludes web/src/components, or be reworded, and the new rule should say why (default exports got renamed inconsistently on import), who said it and when, and that it applies to web/src/components only. Fail if the repo now contains two contradictory export rules that apply to the same files."

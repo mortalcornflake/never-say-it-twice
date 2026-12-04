@@ -28,7 +28,7 @@ why: <the reason, in one sentence>
 source: {source}
 applies: everywhere | <path globs it is limited to, e.g. src/api/**>
 until: <what would end it, e.g. a PR merging; or none>
-protects: <only for a rule that forbids editing files: just the files it forbids, not others it mentions; otherwise leave this line out>
+protects: <only for a rule that forbids editing files, or code to leave as it is for now: just those files, or file::function for single functions; otherwise leave this line out>
 forbids: <only for a rule against a shell command: that command, e.g. git push --force; otherwise leave this line out>
 ---
 <the memory itself, in one or two plain sentences>
@@ -46,7 +46,7 @@ LEARN = """never-say-it-twice: commands failed and another one worked for the sa
 - worked: {worked}
 If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source."""
 
-UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`."""
+UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}

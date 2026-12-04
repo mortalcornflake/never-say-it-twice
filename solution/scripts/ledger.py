@@ -215,7 +215,9 @@ STOP_WORDS = {"the", "is", "are", "be", "been", "gets", "get", "has", "have", "w
               "pr", "a", "an", "and", "of", "to", "on", "it", "its", "this", "that", "finished", "complete", "completed",
               "goes", "gone", "live", "out", "our", "we", "i", "you", "tell", "say", "will", "now", "any", "anything",
               "always", "every", "for", "with", "work", "working", "task", "tasks", "says", "said", "confirms",
-              "confirmed", "confirm", "tells", "told", "person", "lets", "know", "until", "once", "after"}
+              "confirmed", "confirm", "tells", "told", "person", "lets", "know", "until", "once", "after",
+              "next", "week", "weeks", "month", "months", "tomorrow", "today", "soon", "later", "day", "days",
+              "monday", "tuesday", "wednesday", "thursday", "friday", "this"}
 
 
 def content_words(text, project=None):
