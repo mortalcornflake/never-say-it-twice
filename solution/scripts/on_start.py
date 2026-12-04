@@ -27,7 +27,7 @@ until: <what ends it, or none>
 ---
 <the memory, in one or two plain sentences>
 ```
-Keep the person's conditions and timing in it (e.g. "not yet", "from next week"). The plugin saves and serves it, so don't also write it into CLAUDE.md, and never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
+Keep the person's conditions and timing in it (e.g. "not yet", "from next week"). Keeping a memory is not a request to act on it: don't change code for it unless the person asks. The plugin saves and serves it, so don't also write it into CLAUDE.md, and never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
 
 
 def main():

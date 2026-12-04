@@ -26,7 +26,7 @@ def main():
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
     found = protect.hits(project, tool, tool_input)
     if not found:
-        lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input))]
+        lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]
         if tool == "Bash":  # a command that does a kind of task a kept record is about ("when deploying")
             stems = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", tool_input.get("command", "").lower())}
             lines += [serve.line_for(r)[:240] for r in ledger.records(project)

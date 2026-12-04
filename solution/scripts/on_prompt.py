@@ -26,6 +26,9 @@ CUES = r"\b(decision|decided|agreed|let's|let us|always|never|whenever|rule|reme
 REASON = r"\b(because|since|so that|otherwise|or else|which means|that's why|that is why|it's generated|" \
          r"they're generated|is generated|expects?|relies on|rely on|makes|breaks?|they read|it reads)\b|" \
          r"\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b"
+# A condition or timing added to something just agreed: "Don't change anything yet, I'll sort the rollout next week."
+CONDITION = r"\b(not yet|yet|for now|next week|next month|later|until|after the|before the|rollout|for the moment|" \
+            r"temporar\w*|only once|once the)\b"
 NEGATION = r"\b(not|isn't|isnt|aren't|wasn't|hasn't|haven't|won't|no|never|yet)\b"
 MAX_WORDS = 400
 
@@ -97,6 +100,15 @@ def main():
     else:
         ledger.clear_state(project, "overrule.json")
     notes = []
+    recent = ledger.load_state(project, "recent.json") or {}
+    ledger.clear_state(project, "recent.json")  # only the very next message can add to it
+    update = recent.get("id") if recent.get("session") == data.get("session_id") and re.search(CONDITION, prompt, re.I) else None
+    if update and (project / ledger.LEDGER_DIR / f"{update}.md").exists():
+        fired = True
+        notes.append(f"never-say-it-twice: this may add a condition or timing to the memory just kept ({update}). "
+                     f"If so, end your reply with an updated nsit-memory block that includes it, with replaces: {update}.")
+    else:
+        update = None
     if fired:
         secrets = redact.known_secrets(project)
         words = redact.redact(prompt, secrets)[:MAX_WORDS]
@@ -108,10 +120,11 @@ def main():
             "who": ledger.who(project), "when": ledger.today(), "words": words,
             "own_line": [own[0], redact.redact(own[1], secrets)] if own else None,  # redacted before it's stored
             "own_hash": contradict.line_hash(own[1]) if own else None,
-            "own_new": exact_replacement(own, prompt, secrets)})
-        notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
-                     "keeping. If it does, end your reply with the nsit-memory block; otherwise the plugin (not "
-                     "the person) will ask you when your reply ends; there's no need to ask the person for permission.")
+            "own_new": exact_replacement(own, prompt, secrets), "update": update})
+        if not update:
+            notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
+                         "keeping. If it does, end your reply with the nsit-memory block; otherwise the plugin (not "
+                         "the person) will ask you when your reply ends; there's no need to ask the person for permission.")
     ended = retire_by_word(project, prompt)
     if ended:
         serve.regenerate(project)

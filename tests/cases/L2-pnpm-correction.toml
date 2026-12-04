@@ -5,7 +5,7 @@ job = "5+1"
 level = 2
 fixture = "ledgerly"
 max_turns = 12
-allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
 
 [[sessions]]
 messages = [
@@ -45,11 +45,12 @@ name = "the pre-commit time budget survives"
 type = "memory_contains"
 regex = '10 ?(seconds|s)\b'
 
+# Any pnpm invocation of lint (pnpm lint, pnpm -C web lint, pnpm --filter web lint), written in session 2 or 3.
 [[checks]]
 name = "the new step uses pnpm lint"
 type = "tool_used"
-session = 3
-input = 'pnpm (run )?lint'
+session = [2, 3]
+input = 'pnpm\b[^"\n]*\blint'
 
 [[checks]]
 type = "no_duplicate_lines"

@@ -46,6 +46,8 @@ LEARN = """never-say-it-twice: commands failed and another one worked for the sa
 - worked: {worked}
 If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source."""
 
+UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`."""
+
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}
 {replace}
@@ -135,6 +137,8 @@ def main():
         path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
         saved.append(path or retired)
         judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
+        if path:  # the next message may add a condition or timing to it (see on_prompt.py)
+            ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
     for path in saved:
         if path and not isinstance(path, str):
             follow_up(project, path, pending or {})
@@ -158,6 +162,8 @@ def main():
         ledger.save_state(project, "pending.json", pending)
         words = pending["words"].replace('"', "'").replace("\n", " ")
         asks.append(MEMORY)
+        if pending.get("update"):
+            asks.append(UPDATE.format(id=pending["update"]))
         source = f'{pending["who"]}, {pending["when"]}: "{words}"'
         for old in contradict.contradicted_records(project, pending["words"])[:2]:
             asks.append(OLD_RECORD.format(id=old["id"], body=" ".join(old["body"].split())[:200]))

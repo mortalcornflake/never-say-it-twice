@@ -190,11 +190,14 @@ def claude_md_rules(project):
 
 # ---- what a tool call would do -----------------------------------------------------------------
 
-def targets(project, tool, tool_input):
-    """The project-relative files a tool call would write."""
+def targets(project, tool, tool_input, include_new=False):
+    """The project-relative files a tool call would write. A Write that creates a new file isn't an edit
+    ("add a new migration instead"), so it's left out unless include_new (for giving scoped memory)."""
     if tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
-        return [relative(project, path)] if path else []
+        if not path or (tool == "Write" and not include_new and not (Path(project) / relative(project, path)).exists()):
+            return []
+        return [relative(project, path)]
     if tool == "Bash":
         return [relative(project, p) for p in bash_writes(tool_input.get("command", ""), project)]
     return []

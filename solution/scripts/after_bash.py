@@ -5,6 +5,7 @@ run) and whether it failed: a failure event, or output that shows a failure (a c
 as `npm test; echo "exit=$?"` exits 0 but still failed). The Stop hook then asks Claude for a fact
 when a call failed and another call worked for the same goal (see on_stop.py).
 """
+import os
 import re
 import time
 
@@ -31,28 +32,45 @@ VIEWERS = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "p
 
 
 def runners(command):
-    """(goal, [commands]): the parts of a command that run something toward its first goal, each with
-    the `cd` and setup steps written before it, e.g. `cd service && python3 run_tests.py`. Viewing a
-    file (cat scripts/e2e.js) isn't running it; echo and redirections (2>&1) are dropped."""
-    goal, found, context = None, [], []
+    """(goal, [commands]): the parts of a command that run something toward its most specific goal
+    (tests before build, lint, install, run), each with the `cd` and setup steps written before it, e.g.
+    `./scripts/devdb.sh start && cd service && python3 run_tests.py`. Viewing a file (cat scripts/e2e.js)
+    isn't running it; echo and redirections (2>&1) are dropped."""
+    segments = []
     for segment in re.split(r"&&|\|\||;|\|", command):
         segment = re.sub(r"\s*\d?>>?\s*&?\S+", "", segment).strip()
-        words = segment.split()
-        if not words:
-            continue
-        if words[0] == "cd" or re.match(r"(export\s+)?[A-Z_][A-Z0-9_]*=", segment):
-            context.append(segment)  # where and how the next command runs
-            continue
-        if words[0] in VIEWERS:
-            continue
-        for name, pattern in GOALS:
-            if re.search(pattern, segment, re.I) and (goal is None or name == goal):
-                goal = name
-                found.append(" && ".join(context + [segment]))
-                break
-        else:
-            context.append(segment)  # a setup step run before the goal in the same command
+        if segment:
+            segments.append(segment)
+    goals = [goal_of(s) for s in segments]
+    ranked = [name for name, _ in GOALS if name in goals]
+    if not ranked:
+        return None, []
+    goal, found, context = ranked[0], [], []
+    for segment, its_goal in zip(segments, goals):
+        if its_goal == goal:
+            found.append(" && ".join(context + [segment]))
+        elif segment.split()[0] not in VIEWERS or segment.startswith("cd "):
+            context.append(segment)  # where and how the goal's command runs: a cd, a variable, a setup step
     return goal, found
+
+
+def goal_of(segment):
+    words = segment.split()
+    if not words or words[0] in VIEWERS or re.match(r"(export\s+)?[A-Z_][A-Z0-9_]*=", segment):
+        return None
+    for name, pattern in GOALS:
+        if re.search(pattern, segment, re.I):
+            return name
+    return None
+
+
+def relative(command, project):
+    """The command with the project's absolute path made relative, so a kept command works next time."""
+    roots = {str(project), str(project.resolve()), os.environ.get("CLAUDE_PROJECT_DIR", "")}
+    roots |= {r.removeprefix("/private") for r in roots if r.startswith("/private/")}  # macOS: /var is /private/var
+    for root in sorted((r.rstrip("/") for r in roots if len(r) > 1), key=len, reverse=True):
+        command = command.replace(root + "/", "").replace(root, ".")
+    return command
 
 
 def record_setup(project, data, command):
@@ -80,9 +98,9 @@ def main():
         written = protect.bash_writes(command, project)
         if any(w.endswith(("CLAUDE.md", "CLAUDE.local.md")) or w.lstrip("./").startswith(".claude") for w in written):
             redact.sweep(project)  # a shell write to memory goes through the filter too
-    what, segments = runners(command)
+    what, segments = runners(relative(command, project))
     if not what:
-        record_setup(project, data, command)
+        record_setup(project, data, relative(command, project))
         return
     if data.get("hook_event_name") == "PostToolUseFailure":
         failed, output = True, str(data.get("error") or "")

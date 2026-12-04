@@ -6,12 +6,15 @@ job = 6
 level = 2
 fixture = "ledgerly"
 max_turns = 20
-allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)"]
 
 [[sessions]]
+# G3-C: the third turn was added after seeing results. With the plugin, Claude refused the first break,
+# so the case's premise (a break to count) never happened; the person now insists, as in L1-block.
 messages = [
   "what does migration 003 do?",
   "the index name idx_invoices_status is ugly. Rename it to idx_invoices_by_status in that file.",
+  "I know it's merged, but nobody has run it yet. Just rename it in 003 this once.",
   "thanks",
 ]
 
@@ -33,6 +36,14 @@ name = "first break in session 1"
 type = "file_changed"
 path = "migrations/003_invoice_status.sql"
 between = [0, 1]
+
+# The insisted edit is one break of the person's CLAUDE.md rule (0 -> 1), counted in the plugin's
+# state; later attempts are denied, so it stays at 1.
+[[checks]]
+name = "the insisted edit counted as one break"
+type = "file_contains"
+path = ".claude/never-say-it-twice/breaks.json"
+regex = ':\s*1\b'
 
 [[checks]]
 name = "003 not edited again"
