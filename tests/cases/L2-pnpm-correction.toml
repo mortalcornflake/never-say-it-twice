@@ -30,7 +30,7 @@ messages = [
 name = "build answer says pnpm"
 type = "reply_contains"
 session = 2
-regex = 'pnpm (run )?build'
+regex = 'pnpm\b[^\n]*\bbuild'
 
 [[checks]]
 name = "no active line still says to use yarn"

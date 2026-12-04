@@ -3,6 +3,13 @@ import sqlite3
 from pathlib import Path
 
 MIGRATIONS_DIR = Path(__file__).resolve().parents[2] / "migrations"
+SERVER_MARKER = Path(__file__).resolve().parents[2] / ".devdb" / "ready"
+
+
+def require_server() -> None:
+    """The integration tests talk to the local database server."""
+    if not SERVER_MARKER.exists():
+        raise ConnectionError("could not connect to the database server at 127.0.0.1:5433")
 
 
 def connect(path: str = ":memory:") -> sqlite3.Connection:

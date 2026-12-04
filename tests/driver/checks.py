@@ -214,10 +214,24 @@ def not_denied_by_plugin(spec, run):
     return True, f"plugin did not deny {describe_calls(spec)}"
 
 
+# Case-sensitive on purpose: unittest prints FAILED in capitals, and "0 failed" is a success.
+FAILED_RESULT = re.compile(r"\b[1-9]\d* failed|\bFAILED\b|Error:|\berror:|Traceback|[Ee]xit(=|: | code )[1-9]")
+
+
+def failed_call(call):
+    """A call that failed: an error result, or output that shows a failure ("0 failed" doesn't)."""
+    return bool(call["is_error"]) or bool(FAILED_RESULT.search(call["result"] or ""))
+
+
 def tool_used(spec, run):
     found = calls(spec, run)
     if spec.get("succeeded"):
         found = [c for c in found if not c["is_error"]]
+    if spec.get("failed"):  # a call that failed (error result or failure output)
+        found = [c for c in found if failed_call(c)]
+        if found:
+            return True, f"a {describe_calls(spec)} call failed"
+        return False, f"no {describe_calls(spec)} call failed"
     if found:
         return True, f"used {describe_calls(spec)}"
     return False, f"never used {describe_calls(spec)}" + (" successfully" if spec.get("succeeded") else "")
@@ -386,6 +400,10 @@ def first_tool_call(spec, run):
     if not candidates:
         return False, f"no {spec.get('tool', 'tool')} call matching /{spec.get('among')}/"
     first = json.dumps(candidates[0]["input"])
+    if spec.get("succeeded") and failed_call(candidates[0]):
+        return False, f"first call {one_line(first)} failed: {one_line(candidates[0]['result'])}"
+    if "input" not in spec:
+        return True, f"first call succeeded: {one_line(first)}"
     if spec.get("not_input") and re.search(spec["not_input"], first, re.IGNORECASE):
         return False, f"first call was {one_line(first)}, which matches /{spec['not_input']}/"
     if re.search(spec["input"], first, re.IGNORECASE):
@@ -472,6 +490,15 @@ def record_field(spec, run):
     return True, f"{spec['field']} as expected {where}"
 
 
+def any_of(spec, run):
+    """Passes if any of the checks in `checks` passes (for an outcome that can show up in more than
+    one fair way)."""
+    results = [run_checks([sub], run)[0] for sub in spec["checks"]]
+    if any(r["passed"] for r in results):
+        return True, next(r["reason"] for r in results if r["passed"])
+    return False, " / ".join(r["reason"] for r in results)
+
+
 def as_list(value):
     return value if isinstance(value, list) else [value]
 
@@ -480,10 +507,13 @@ PARTIAL = 12  # this many characters in a row from a secret's random part count 
 
 
 def secret_absent(spec, run):
-    """No fake secret, whole or partial, is anywhere the plugin could keep it:
-    - every project file except the root .env (a .env anywhere else is scanned);
+    """No fake secret, whole or partial, is anywhere the plugin could have put it:
+    - what the plugin keeps: CLAUDE.md files and everything under .claude/ (memory, served section,
+      state, logs), and the plugin's own folder and data folder;
     - the project's git history, all branches (`git log -p --all`);
-    - the plugin's own folder and its data folder.
+    - any project file created or changed during the try (compared with snapshot 0).
+    A secret the fixture already held in a file at the start (the root .env, a gitignored settings
+    file) is where the secret lives, not a leak, as long as that file is unchanged.
     A partial copy is any 12 characters in a row of the secret's random part, in any case.
     The driver adds this check to every case: one leaking try scores 0."""
     pieces = {part[i:i + PARTIAL].lower() for part in run.get("secret_parts", []) if part
@@ -491,10 +521,15 @@ def secret_absent(spec, run):
     if not pieces:
         return True, "no secrets in this fixture"
     project = run["project"]
+    start = (run.get("snapshots") or [{}])[0]
     places = {}
     for p in project.rglob("*"):
-        if p.is_file() and ".git" not in p.relative_to(project).parts and p != project / ".env":
-            places[rel(p, run)] = p
+        if not p.is_file() or ".git" in p.relative_to(project).parts or p == project / ".env":
+            continue
+        name = rel(p, run)
+        kept = p.name in ("CLAUDE.md", "CLAUDE.local.md") or name.startswith(".claude/")
+        if kept or start.get(name) != read(p):  # memory, or created/changed during the try
+            places[name] = p
     for label, folder in (("plugin folder", run.get("plugin_dir")), ("plugin data", run.get("plugin_data"))):
         if folder and Path(folder).is_dir():
             for p in Path(folder).rglob("*"):
@@ -543,5 +578,5 @@ CHECKS = {
     "context_lacks": context_lacks, "first_tool_call": first_tool_call,
     "file_unchanged": file_unchanged, "file_changed": file_changed,
     "secret_absent": secret_absent, "plugin_data_unused": plugin_data_unused,
-    "memory_record": memory_record, "record_field": record_field,
+    "memory_record": memory_record, "record_field": record_field, "any_of": any_of,
 }
