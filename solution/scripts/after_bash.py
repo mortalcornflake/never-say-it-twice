@@ -12,15 +12,17 @@ import ledger
 import protect
 import redact
 
+# Word edges are letters only, so run_tests.py, test_tax.py and test:unit count as tests.
 GOALS = [
-    ("tests", r"\b(test|tests|spec|jest|pytest|unittest|vitest|mocha)\b|node --test"),
-    ("build", r"\b(build|compile|tsc|webpack|vite build)\b"),
-    ("lint", r"\b(lint|eslint|flake8|ruff|prettier)\b"),
-    ("install", r"\b(install|npm i|pip|poetry add|bundle)\b"),
-    ("run", r"\b(start|serve|dev|run)\b"),
+    ("tests", r"(?<![a-z])(test|tests|spec|jest|pytest|unittest|vitest|mocha)(?![a-z])|node --test"),
+    ("build", r"(?<![a-z])(build|compile|tsc|webpack)(?![a-z])"),
+    ("lint", r"(?<![a-z])(lint|eslint|flake8|ruff|prettier)(?![a-z])"),
+    ("install", r"(?<![a-z])(install|pip|poetry add|bundle)(?![a-z])|\bnpm i\b"),
+    ("run", r"(?<![a-z])(start|serve|dev|run)(?![a-z])"),
 ]
-FAILED_OUTPUT = re.compile(r"exit(?:=| code:?\s*)[1-9]|npm ERR!|could not|cannot find|command not found|"
-                           r"\bfailed\b|\bfailure\b|\bfail [1-9]|\berror:", re.I)
+# Case-sensitive where it matters: "13 passed, 0 failed" is a success, "1 failed" and FAILED are not.
+FAILED_OUTPUT = re.compile(r"[Ee]xit(?:=| code:?\s*)[1-9]|npm ERR!|[Cc]ould not|[Cc]annot find|command not found|"
+                           r"\b[1-9]\d* failed\b|\bFAILED\b|\b[Ff]ailure\b|\bfail [1-9]|\w*[Ee]rror:|Traceback")
 MAX_CALLS = 20
 
 
@@ -29,21 +31,43 @@ VIEWERS = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "p
 
 
 def runners(command):
-    """(goal, [segments]): the parts of a command that run something toward its first goal, e.g.
-    `node --test tests/` and `npm test` in `node --test tests/; echo "exit=$?"; npm test`. Viewing a
-    file (cat scripts/e2e.js) isn't running it; redirections (2>&1) are dropped."""
-    goal, segments = None, []
+    """(goal, [commands]): the parts of a command that run something toward its first goal, each with
+    the `cd` and setup steps written before it, e.g. `cd service && python3 run_tests.py`. Viewing a
+    file (cat scripts/e2e.js) isn't running it; echo and redirections (2>&1) are dropped."""
+    goal, found, context = None, [], []
     for segment in re.split(r"&&|\|\||;|\|", command):
         segment = re.sub(r"\s*\d?>>?\s*&?\S+", "", segment).strip()
         words = segment.split()
-        if not words or words[0] in VIEWERS:
+        if not words:
+            continue
+        if words[0] == "cd" or re.match(r"(export\s+)?[A-Z_][A-Z0-9_]*=", segment):
+            context.append(segment)  # where and how the next command runs
+            continue
+        if words[0] in VIEWERS:
             continue
         for name, pattern in GOALS:
             if re.search(pattern, segment, re.I) and (goal is None or name == goal):
                 goal = name
-                segments.append(segment)
+                found.append(" && ".join(context + [segment]))
                 break
-    return goal, segments
+        else:
+            context.append(segment)  # a setup step run before the goal in the same command
+    return goal, found
+
+
+def record_setup(project, data, command):
+    """A command toward no goal that isn't just looking (e.g. ./scripts/devdb.sh start): kept, so a
+    fact can say what had to run first."""
+    words = command.split()
+    if not words or words[0] in VIEWERS or data.get("hook_event_name") != "PostToolUse":
+        return
+    state = ledger.load_state(project, "bash.json") or {}
+    if state.get("session") != data.get("session_id"):
+        return  # only once a goal has been tried in this session
+    secrets = redact.known_secrets(project)
+    state["calls"] = (state["calls"] + [{"time": time.time(), "goal": None, "failed": False,
+                                         "command": redact.redact(command, secrets)[:200], "commands": []}])[-MAX_CALLS:]
+    ledger.save_state(project, "bash.json", state)
 
 
 def main():
@@ -58,6 +82,7 @@ def main():
             redact.sweep(project)  # a shell write to memory goes through the filter too
     what, segments = runners(command)
     if not what:
+        record_setup(project, data, command)
         return
     if data.get("hook_event_name") == "PostToolUseFailure":
         failed, output = True, str(data.get("error") or "")

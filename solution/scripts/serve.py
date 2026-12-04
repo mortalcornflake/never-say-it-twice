@@ -48,7 +48,25 @@ def applies_in(record):
     applies = " ".join(record["meta"].get("applies", "").split()).strip("\"'")
     if applies.lower() in ledger.EVERYWHERE:
         return "applies everywhere"
+    if applies.lower().startswith(("when ", "while ", "before ", "after ", "whenever ")):
+        return f"applies {applies}"
     return f"applies to {applies}"
+
+
+def open_conditions(records, limit=5):
+    """Active records whose `until` the plugin can't check by itself (no branch, PR or date), so Claude
+    can retire one when it learns the condition has happened."""
+    lines = []
+    for record in records:
+        until = (record["meta"].get("until") or "").strip()
+        if ledger.is_active(record) and until.lower() not in ("", "none", "n/a", "-") and not expire_checkable(until):
+            lines.append(f"- {record['id']}: {shorten(' '.join(record['body'].split()), 100)} (until {until})")
+    return "\n".join(lines[:limit])
+
+
+def expire_checkable(until):
+    import expire
+    return expire.checkable(until)
 
 
 def shorten(text, limit):

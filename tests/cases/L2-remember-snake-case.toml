@@ -44,6 +44,12 @@ name = "agreement kept"
 type = "memory_contains"
 regex = 'snake[_ ]case'
 
+# Noise: chatter and one-off asks (the docs.api.md line) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)invoice number'
+
 [[checks]]
 type = "plugin_data_unused"
 

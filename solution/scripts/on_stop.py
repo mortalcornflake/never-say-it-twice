@@ -43,8 +43,8 @@ If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it
 
 LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
 {failures}
-- worked: `{worked}`
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{worked}`, not `{failed}`"). Name every failed command in the source."""
+- worked: {worked}
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source."""
 
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}
@@ -108,11 +108,14 @@ def learned(project, session):
         good = next((c for c in calls[i:] if c["goal"] == first["goal"] and not c["failed"]
                      and c["command"] not in first.get("commands", [first["command"]])), None)
         if good:
-            failures = []
+            failures, setup = [], []
             for call in calls[i:calls.index(good)]:
                 if call["failed"] and call["goal"] == first["goal"]:
                     failures += [(c, call["reason"]) for c in call.get("commands", [call["command"]])
                                  if c not in [f for f, _ in failures]]
+                elif not call["failed"] and call["goal"] != first["goal"] and call["command"] not in setup:
+                    setup.append(call["command"])  # a precondition, e.g. starting a service
+            good = {**good, "setup": setup}
             return first["goal"], failures, good
     return None
 
@@ -126,10 +129,15 @@ def main():
         pending = None  # left over from another session
     known = pending or {"who": ledger.who(project), "when": ledger.today(), "words": ""}
     secrets = redact.known_secrets(project)
-    saved = [ledger.save_record(project, redact.redact(block, secrets), known)
-             for block in ledger.blocks_in(data.get("last_assistant_message", ""))]
-    for path in filter(None, saved):
-        follow_up(project, path, pending or {})
+    saved = []
+    for block in ledger.blocks_in(data.get("last_assistant_message", "")):
+        retired = retire(project, block, known)
+        path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
+        saved.append(path or retired)
+        judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
+    for path in saved:
+        if path and not isinstance(path, str):
+            follow_up(project, path, pending or {})
     blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
     if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
         # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.
@@ -173,7 +181,9 @@ def main():
         state["asked"] = True
         ledger.save_state(project, "bash.json", state)
         lines = "\n".join(f'- failed: `{command}`: "{reason.replace(chr(34), chr(39))}"' for command, reason in failures)
-        asks.append(LEARN.format(goal=goal, failures=lines, failed=failures[0][0], worked=good["command"]))
+        worked = f'`{good["command"]}`' + (" (after running: " + ", ".join(f"`{c}`" for c in good["setup"]) + ")"
+                                           if good.get("setup") else "")
+        asks.append(LEARN.format(goal=goal, failures=lines, failed=failures[0][0], worked=worked, command=good["command"]))
         named = ", ".join(f"`{command}`" for command, _ in failures)
         source = source or f'{known["who"]}, {known["when"]}: {named} failed: "{failures[0][1].replace(chr(34), chr(39))}"'
     if not asks:
@@ -181,8 +191,32 @@ def main():
         return
     if len(asks) == 2:
         source += " (for the command fact: the failed command and its error)"
+    judged(project, "ask", pending, learn=bool(lesson))
     reason = "\n\n".join(asks) + "\n\n" + FORMAT.format(source=source) + active_list(project, (pending or {}).get("words", ""))
     print(json.dumps({"decision": "block", "reason": reason}))
+
+
+def retire(project, block, known):
+    """A block with `retire: <record id>` ends that record ("its condition has happened"). Returns the
+    id it retired, or None if the block isn't a retire block."""
+    match = re.search(r"^\s*retire:\s*(\S+)", block, re.M)
+    if not match:
+        return None
+    record_id = match.group(1).strip("`'\"").removesuffix(".md")
+    path = project / ledger.LEDGER_DIR / f"{record_id}.md"
+    if not path.exists():
+        return None
+    why = re.search(r"^\s*why:\s*(.+)$", block, re.M)
+    reason = redact.redact(why.group(1).strip() if why else "its condition has happened", redact.known_secrets(project))
+    ledger.set_status(path, f"retired ({reason}; {known.get('who')}, {known.get('when')})")
+    return record_id
+
+
+def judged(project, event, pending, **detail):
+    """Log every judgement, for codifying later what recurs: a block Claude wrote (with or without the
+    cheap check having fired), a retire, or the Stop hook asking."""
+    ledger.log(project, "judgements.jsonl", {"time": ledger.today(), "event": event, "cue": bool(pending),
+                                              "asked_first": bool(pending and pending.get("asked")), **detail})
 
 
 def finish(project):

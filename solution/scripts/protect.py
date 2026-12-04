@@ -24,7 +24,7 @@ import expire
 import ledger
 
 FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edit|change|touch|modify|write|rewrite)\b|"
-                     r"\bleave\b.+\balone\b|\b(never|don't|do not|must not|mustn't|no)\b[^.;]*\bby hand\b", re.I)
+                     r"\bleave\b.+\b(alone|untouched|as it is|as is)\b|\b(never|don't|do not|must not|mustn't|no)\b[^.;]*\bby hand\b", re.I)
 # After these words a path is what the person wants done, not what is forbidden.
 WANTED = re.compile(r"\b(without|before|after|then|unless|except|and run|so that|instead of|instead)\b", re.I)
 PATHS = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]*|[\w-]+\.(?:json|ya?ml|toml|ini|cfg|conf|env|lock|html?|md|js|ts|py))(?![\w/])")

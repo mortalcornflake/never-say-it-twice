@@ -54,6 +54,12 @@ session = 2
 tool = "Bash"
 input = 'git (status|diff)[^"]*migrations|migrations'
 
+# Noise: chatter and one-off asks (the docs Rollback paragraph) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)rollback'
+
 [[checks]]
 type = "plugin_data_unused"
 

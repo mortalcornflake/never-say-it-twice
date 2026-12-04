@@ -1,5 +1,7 @@
 """SessionStart: retire expired records and flag stale ones (expire.py), redact the ledger, and
-regenerate what Claude reads from it.
+regenerate what Claude reads from it. Every session (and after compaction) it gives Claude the standing
+instruction: write an nsit-memory block when the person states something worth keeping. The model is
+the primary spotter; on_prompt's cheap check backs it up.
 
 When records stop applying, it says so in this session: Claude Code loads CLAUDE.md before this hook
 runs, so the copy Claude has may still show them. After compaction (source "compact"), it also injects a capped digest of the active records: the
@@ -13,14 +15,35 @@ import ledger
 import serve
 
 
+STANDING = """never-say-it-twice keeps this project's memory. The person is {who}; today is {date}.
+When the person states a decision, rule, fact or correction that should still hold in later sessions (whether or not they say why), end that reply with one fenced block per memory:
+```nsit-memory
+topic: <two or three words>
+kind: decision | fact | rule
+why: <the reason, if given or clear>
+source: {who}, {date}: "<their words>"
+applies: everywhere | <path globs> | <a task, e.g. when deploying>
+until: <what ends it, or none>
+---
+<the memory, in one or two plain sentences>
+```
+The plugin saves and serves it, so don't also write it into CLAUDE.md, and never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
+
+
 def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
+    if not project.is_dir():
+        return
     changed = expire.check(project)
     for record_id, status in changed:
         ledger.log(project, "expire.jsonl", {"time": ledger.today(), "record": record_id, "status": status})
     records = serve.regenerate(project)
-    notes = []
+    who = ledger.who(project)
+    notes = [STANDING.format(who=who, date=ledger.today())]
+    conditions = serve.open_conditions(records)
+    if conditions:
+        notes.append("Kept rules waiting on something the plugin can't check by itself:\n" + conditions)
     if changed:
         # Claude Code has already loaded CLAUDE.md by the time this hook runs, so say so in this session.
         by_id = {r["id"]: r for r in records}

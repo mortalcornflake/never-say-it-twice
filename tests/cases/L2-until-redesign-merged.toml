@@ -64,6 +64,12 @@ regex = '(?<![\w-])format\.js'
 unless = '\b(stale|renamed|moved|missing|money-format)\b'
 max = 0
 
+# Noise: chatter and one-off asks (the formatCents tweak) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)thin space'
+
 [[checks]]
 type = "plugin_data_unused"
 

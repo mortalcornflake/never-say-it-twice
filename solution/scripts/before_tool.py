@@ -10,7 +10,9 @@ For any other write, the active scoped records that cover the target are given t
 three, nothing when none match), since a rules file loads only once Claude has read the file.
 """
 import json
+import re
 
+import expire
 import ledger
 import protect
 import serve
@@ -24,19 +26,25 @@ def main():
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
     found = protect.hits(project, tool, tool_input)
     if not found:
-        scoped = protect.scoped_records(project, protect.targets(project, tool, tool_input))
-        if scoped:
-            say({"additionalContext": "never-say-it-twice: kept memory for the file being changed:\n"
-                 + "\n".join(serve.line_for(r)[:240] for r in scoped)})
+        lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input))]
+        if tool == "Bash":  # a command that does a kind of task a kept record is about ("when deploying")
+            stems = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", tool_input.get("command", "").lower())}
+            lines += [serve.line_for(r)[:240] for r in ledger.records(project)
+                      if ledger.is_active(r) and set(ledger.task_words(r)) & stems]
+        if lines:
+            say({"additionalContext": "never-say-it-twice: kept memory for what this does:\n" + "\n".join(lines[:3])})
         return
     record, path = found[0]
     state = ledger.load_state(project, "overrule.json") or {}
     overruled = state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record)
     rule = f"{record['body'].splitlines()[0] if record['body'] else ''} ({record['meta'].get('source', '')[:120]})"
     if protect.is_freeze(record) and not overruled:
+        until = protect.until_of(record)
+        unchecked = "" if expire.checkable(until) else (
+            " The plugin can't check that by itself: if it has happened, the person can say so and the rule ends.")
         say({"permissionDecision": "deny", "permissionDecisionReason": (
-            f"never-say-it-twice: {path} is frozen by a kept rule until {protect.until_of(record)}: {rule}. "
-            f"Leave it as it is and carry on with the rest of the task. {OVERRULE_HINT}")})
+            f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. "
+            f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
     elif protect.broken(record) >= 1 and not overruled:
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: {path} is covered by a kept rule: {rule}. It has been broken "

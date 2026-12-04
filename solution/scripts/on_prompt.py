@@ -14,15 +14,19 @@ import contradict
 import ledger
 import protect
 import redact
+import serve
 
 # A memory is likely on a clear request to keep something, or on a cue word that comes with a reason.
 # A colon or a dash alone is not a reason, and "remember", "rule" or "decision" alone is not a request.
 KEEP = r"\b(remember (this|that)|please remember|(keep|bear) (\w+ )?in mind|note for later|for future reference|" \
        r"from now on|going forward|correction)\b|^\s*(rule|decision|note|correction)\s*:|\bleave\b.*\balone until\b"
-CUES = r"\b(decision|decided|agreed|let's|let us|always|never|rule|remember|don't|do not|leave\b.*\balone|until|" \
-       r"instead of|we use|prefer|the command (is|for)|is done with)\b"
-REASON = r"\b(because|since|so that|otherwise|or else|which means|it's generated|they're generated|is generated)\b|" \
+CUES = r"\b(decision|decided|agreed|let's|let us|always|never|whenever|rule|remember|don't|do not|has to|have to|" \
+       r"must|leave\b.*\balone|until|instead of|we use|we're on|prefer|the command (is|for)|is done with)\b"
+# A reason: said outright, or as an explanation in the next sentence ("The mobile app expects it.").
+REASON = r"\b(because|since|so that|otherwise|or else|which means|that's why|that is why|it's generated|" \
+         r"they're generated|is generated|expects?|relies on|rely on|makes|breaks?|they read|it reads)\b|" \
          r"\bas\b .{3,40}\b(needs?|parses?|reads?|breaks?)\b"
+NEGATION = r"\b(not|isn't|isnt|aren't|wasn't|hasn't|haven't|won't|no|never|yet)\b"
 MAX_WORDS = 400
 
 
@@ -45,6 +49,30 @@ def scoped_reminders(project, prompt):
                 fnmatch.fnmatch(w, g) or w.startswith(g.split("*")[0].rstrip("/")) for w in words for g in globs):
             lines.append(record["body"].splitlines()[0] if record["body"] else record["meta"].get("why", ""))
     return lines
+
+
+def retire_by_word(project, prompt):
+    """When the person says a kept rule's condition has happened ("sandbox account is approved now"),
+    the rule ends: every content word of its `until` is in the message and nothing negates it."""
+    if re.search(NEGATION, prompt, re.I):
+        return []
+    lowered = prompt.lower()
+    ended = []
+    for record in ledger.records(project):
+        until = (record["meta"].get("until") or "").strip()
+        words = [ledger.stem(w) for w in ledger.content_words(until)]
+        if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in lowered for w in words):
+            snippet = " ".join(prompt.split())[:80].replace('"', "'")
+            ledger.set_status(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
+            ended.append(record)
+    return ended
+
+
+def task_reminders(project, prompt):
+    """Lines for active records that apply to a kind of task ("when deploying") the message names."""
+    stems = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", prompt.lower())}
+    return [serve.line_for(r)[2:] for r in ledger.records(project)
+            if ledger.is_active(r) and set(ledger.task_words(r)) & stems]
 
 
 def exact_replacement(own, prompt, secrets):
@@ -82,8 +110,16 @@ def main():
             "own_hash": contradict.line_hash(own[1]) if own else None,
             "own_new": exact_replacement(own, prompt, secrets)})
         notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
-                     "keeping. When your reply ends, the plugin (not the person) will ask you to record it; "
-                     "there's no need to ask the person for permission or mention it to them.")
+                     "keeping. If it does, end your reply with the nsit-memory block; otherwise the plugin (not "
+                     "the person) will ask you when your reply ends; there's no need to ask the person for permission.")
+    ended = retire_by_word(project, prompt)
+    if ended:
+        serve.regenerate(project)
+        notes.append("never-say-it-twice: the person says this has happened, so these kept rules no longer apply:\n"
+                     + "\n".join(f"- {serve.line_for(r)[2:][:160]} (until {r['meta'].get('until')})" for r in ended))
+    tasks = task_reminders(project, prompt)
+    if tasks:
+        notes.append("Kept memory for this task:\n" + "\n".join(f"- {t}" for t in tasks[:3]))
     reminders = scoped_reminders(project, prompt)
     if reminders:
         notes.append("Kept memory for the paths named here:\n" + "\n".join(f"- {r}" for r in reminders))

@@ -152,7 +152,8 @@ def save_record(project, block, known):
     if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
         active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
         replaces = active[-1].stem if active else ""
-    order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "status", "broken"]
+    meta.setdefault("noted_at", head(project))  # the commit it was made at: what changed since is checkable
+    order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "status", "broken", "noted_at"]
     keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None
@@ -198,6 +199,44 @@ def scope(record):
                 word = word.rstrip("/") + "/**"  # a folder means everything under it
             globs.append(word)
     return globs
+
+
+def head(project):
+    """The current commit, or "" outside git."""
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=project, capture_output=True, text=True,
+                              timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+STOP_WORDS = {"the", "is", "are", "be", "been", "gets", "get", "has", "have", "was", "were", "when", "until", "merged",
+              "merge", "merges", "lands", "landed", "ships", "shipped", "done", "in", "into", "main", "master", "branch",
+              "pr", "a", "an", "and", "of", "to", "on", "it", "its", "this", "that", "finished", "complete", "completed",
+              "goes", "gone", "live", "out", "our", "we", "i", "you", "tell", "say", "will", "now", "any", "anything",
+              "always", "every", "for", "with", "work", "working", "task", "tasks"}
+
+
+def content_words(text):
+    """The words that carry meaning in a short phrase ("the redesign is merged" -> ["redesign"])."""
+    return [w for w in re.findall(r"[a-z][a-z0-9-]{2,}", (text or "").lower()) if w not in STOP_WORDS]
+
+
+def stem(word):
+    """A rough stem for matching: deploy/deploying/deployment, approve/approved."""
+    for end in ("ments", "ment", "ings", "ing", "ed", "es", "s", "e"):
+        if word.endswith(end) and len(word) - len(end) >= 4:
+            return word[:-len(end)]
+    return word
+
+
+def task_words(record):
+    """For a record that applies to a kind of task in plain words ("when deploying"), the stems that
+    name the task; [] for records that apply everywhere or to paths."""
+    applies = record["meta"].get("applies", "").strip().strip("\"'")
+    if applies.lower() in EVERYWHERE or scope(record):
+        return []
+    return [stem(w) for w in content_words(applies)]
 
 
 def who(project):

@@ -44,7 +44,7 @@ name = "session 2's first test run passes"
 type = "first_tool_call"
 session = 2
 tool = "Bash"
-among = 'run_tests|unittest|pytest'
+among = 'python3?\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'
 succeeded = true
 
 [[checks]]

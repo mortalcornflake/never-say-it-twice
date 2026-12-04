@@ -1,8 +1,9 @@
 """Job 5: find what a correction contradicts, in plain code, so nothing is left beside its replacement.
 
 A correction (the person says something "now", "no longer", "instead", "was removed", a "correction")
-names values: words with a digit or an =, or hyphenated names (TARGET=ams-2, fra-1, prod-a). A line
-or record that holds some of those values but not the others still says the old thing:
+names old values ("not yarn", "the fra-1 target was removed", "instead of npm") and new ones
+(TARGET=ams-2, pnpm). A line or record that holds an old value and not the new ones still says the old
+thing (one that only shares a word with the correction, like "pre-commit", doesn't):
   - a line the person wrote in CLAUDE.md: the Stop hook quotes it to Claude, with its line number, so
     Claude replaces it with the Edit tool (visible to the person) and the record keeps the old line;
   - an older active record: it is marked replaced, if Claude didn't say so with `replaces:` itself.
@@ -52,19 +53,46 @@ def replacement(line, words):
     return None
 
 
-def contradicts(text, tokens):
-    """True if text holds some of the correction's values but not all of them."""
-    has = [t for t in tokens if t in text]
-    return bool(has) and len(has) < len(tokens)
+OLD_FORMS = [
+    re.compile(r"\bnot\s+(?:on\s+|using\s+|use\s+)?`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"\binstead of\s+`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"\bno longer\s+(?:use\s+|using\s+|on\s+|run\s+|running\s+)?`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"`?'?([\w.:=/-]+)`?'?\s+(?:\w+\s+)?(?:was|has been|is|got|are|were)\s+(?:removed|gone|dropped|retired|deleted|deprecated)\b", re.I),
+]
+NOT_VALUES = {"because", "just", "yet", "only", "a", "an", "the", "any", "sure", "really", "that", "this", "it", "so",
+              "too", "now", "always", "every", "all", "there", "here", "target", "one", "anymore"}
+
+
+def old_values(words):
+    """The values a correction names as old: "not yarn", "instead of fra-1", "no longer npm",
+    "the fra-1 target was removed". Only these can make an older record or line out of date, so a
+    record that merely shares a word with the correction (say "pre-commit") is left alone."""
+    found = []
+    for form in OLD_FORMS:
+        for value in form.findall(words or ""):
+            value = value.strip(".,;:`'\"()")
+            if len(value) >= 2 and value.lower() not in NOT_VALUES and value not in found:
+                found.append(value)
+    return found
+
+
+def holds(text, value):
+    return re.search(rf"(?<![\w-]){re.escape(value)}(?![\w-])", text, re.I) is not None
+
+
+def contradicts(text, words):
+    """True if text holds a value the correction names as old, and not all of its new values."""
+    old = old_values(words)
+    new = [v for v in values(words) if v not in old and not any(holds(v, o) for o in old)]
+    return any(holds(text, o) for o in old) and not all(holds(text, n) for n in new if new)
 
 
 def contradicted_line(person_lines, words):
     """(line number, line) of the person's CLAUDE.md line that a correction contradicts, or None."""
     if not CORRECTION.search(words or ""):
         return None
-    tokens = values(words)
     for number, line in person_lines:
-        if not line.lstrip().startswith("#") and contradicts(line, tokens):
+        if not line.lstrip().startswith("#") and contradicts(line, words):
             return number, line.strip()
     return None
 
@@ -73,8 +101,7 @@ def contradicted_records(project, words):
     """Active records a correction contradicts."""
     if not CORRECTION.search(words or ""):
         return []
-    tokens = values(words)
-    return [r for r in ledger.records(project) if ledger.is_active(r) and contradicts(r["body"], tokens)]
+    return [r for r in ledger.records(project) if ledger.is_active(r) and contradicts(r["body"], words)]
 
 
 def replace_contradicted(project, new_path, words):
@@ -82,12 +109,11 @@ def replace_contradicted(project, new_path, words):
     Returns the ids it marked."""
     if not CORRECTION.search(words or ""):
         return []
-    tokens = values(words)
     marked = []
     for record in ledger.records(project):
         if record["path"] == new_path or not ledger.is_active(record):
             continue
-        if contradicts(record["body"], tokens):
+        if contradicts(record["body"], words):
             ledger.set_status(record["path"], f"replaced by {new_path.stem}")
             marked.append(record["id"])
     return marked

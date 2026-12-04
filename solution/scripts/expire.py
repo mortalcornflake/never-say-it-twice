@@ -44,8 +44,11 @@ def renamed_to(project, path):
     return None
 
 
-def until_met(project, until):
-    """The reason `until` is met, or None."""
+def until_met(project, until, since=None):
+    """The reason `until` is met, or None. `since` is the commit the record was made at: a plain-words
+    until ("the redesign is merged") is met when all its words show up in a commit subject since then
+    (merge and squash commits included, so a branch deleted after its merge still counts) or in the
+    name of a branch merged since."""
     text = (until or "").strip()
     if text.lower() in ("", "none", "n/a", "-"):
         return None
@@ -63,6 +66,28 @@ def until_met(project, until):
     for day in DATE.findall(text):
         if day < datetime.date.today().isoformat():
             return f"{day} has passed"
+    return plain_words_met(project, text, since, current)
+
+
+def checkable(until):
+    """True if the plugin can tell from git or the calendar when this until is met: it names a PR, a
+    date or its words can be matched against commits. False for "until the sandbox account is approved"
+    style conditions (they still end when the person says so)."""
+    text = (until or "").strip()
+    return bool(PR.search(text) or DATE.search(text))
+
+
+def plain_words_met(project, until, since, current):
+    words = [ledger.stem(w) for w in ledger.content_words(until)]
+    if not words or not since or git(project, "cat-file", "-e", since)[0] != 0:
+        return None
+    _, subjects = git(project, "log", f"{since}..HEAD", "--format=%s")
+    _, branches = git(project, "branch", "--merged", "HEAD", "--format=%(refname:short)")
+    new_branches = [b for b in branches.split() if b != current
+                    and git(project, "merge-base", "--is-ancestor", b, since)[0] != 0]
+    for text in subjects.splitlines() + new_branches:
+        if all(w in text.lower() for w in words):
+            return f"'{text.strip()}' is in {current or 'HEAD'} since this was noted"
     return None
 
 
@@ -91,7 +116,7 @@ def check(project):
     for record in ledger.records(project):
         if not ledger.is_active(record):
             continue
-        reason = until_met(project, record["meta"].get("until"))
+        reason = until_met(project, record["meta"].get("until"), record["meta"].get("noted_at"))
         if reason:
             status = f"retired (until met: {reason}; checked {today})"
         else:

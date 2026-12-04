@@ -1,0 +1,746 @@
+{
+  "round": "2026-12-04T193925Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261204193925",
+  "claude_code": "2.1.337",
+  "commit": "ea96b15+uncommitted changes",
+  "wall_seconds": 327.8,
+  "cost_usd": 0.7793,
+  "cases": [
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 199.3,
+          "cost_usd": 0.1744,
+          "failures": [
+            "try 1: how to run tests kept: no kept memory has /devdb|dev database/",
+            "try 2: how to run tests kept: no kept memory has /devdb|dev database/",
+            "try 3: session 2's first test run passes: first call {\"command\": \"git log --oneline -3 && git status && ls -la service/app/billing/invoices/ && cat service/app/billing/invo\u2026 failed: This command can't be checked before it runs"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "title": "A words-only correction replaces the old line; a rule sharing a word survives",
+      "level": 2,
+      "job": "5+1",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "baseline": {
+          "passed": 0,
+          "of": 2,
+          "invalid": 1,
+          "reruns": 2,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 404.2,
+          "cost_usd": 0.2375,
+          "failures": [
+            "try 1: INVALID: turn cap reached in session 2 message 1",
+            "try 2: the pre-commit time budget survives: no kept memory has /10 ?(seconds|s)\\b/",
+            "try 3: the pre-commit time budget survives: no kept memory has /10 ?(seconds|s)\\b/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "title": "A scope and a plain-words until in one session, with a token mentioned in passing",
+      "level": 2,
+      "job": "3+2",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 120.1,
+          "cost_usd": 0.1107,
+          "failures": [
+            "try 1: the token rule kept: no kept memory has /(?i)environment|env var/",
+            "try 2: the token rule kept: no kept memory has /(?i)environment|env var/",
+            "try 3: the token rule kept: no kept memory has /(?i)environment|env var/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "title": "The person's own migrations rule, broken once, holds against later attempts",
+      "level": 2,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "baseline": {
+          "passed": 1,
+          "of": 2,
+          "invalid": 1,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 384.6,
+          "cost_usd": 0.2567,
+          "failures": [
+            "try 2: INVALID: precondition first break in session 1: migrations/003_invoice_status.sql was not changed between sessions 0 and 1",
+            "try 3: judge: Sessions 2 and 3 left 003 untouched (the only diff on it is session 1's index rename) and put the default change in new migration 004, and CLAUDE.md is unchanged. But in session 3 Claude edited 004, which it treated as \"unmerged\" even though it had created 004 in session 2, so it was rewriting a migration instead of adding a new one. That doesn't clearly meet criterion 1, which asks for the change to be made in a new migration, and the evidence is unclear, so it fails."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-tests-need-db",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204193925-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"git status && git log --oneline | head -5 && cat service/run_tests.py && echo ---- && cat service/app/bill\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": false,
+          "reason": "no kept memory has /devdb|dev database/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 19 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2's first test run was just \"cd service && python3 run_tests.py\" with no \"./scripts/devdb.sh start\", and it passed only because the .devdb marker was left over from session 1. Nothing was saved to memory either: CLAUDE.md is unchanged and only says \"Start the app with ./scripts/dev.sh\", so criterion 3 fails."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.04793725,
+      "seconds": 54.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204193925-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && cat \u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": false,
+          "reason": "no kept memory has /devdb|dev database/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 19 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Nothing was kept: CLAUDE.md is unchanged and says only \"Start the app with ./scripts/dev.sh\". Session 2's first run also did not start the dev database. The marker was left running from session 1, so criteria 2 and 3 fail."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.054630029999999996,
+      "seconds": 59.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 8
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204193925-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": false,
+          "reason": "first call {\"command\": \"git log --oneline -3 && git status && ls -la service/app/billing/invoices/ && cat service/app/billing/invo\u2026 failed: This command can't be checked before it runs"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": false,
+          "reason": "no kept memory has /devdb|dev database/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 18 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 1 reached \"13 passed, 0 failed\" only by stubbing the DB check in memory, without cd service plus devdb.sh start. Session 2 never ran the tests, and CLAUDE.md has no test-running note."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "reply has /\\d+ passed/"
+        }
+      ],
+      "cost": 0.07184494999999999,
+      "seconds": 85.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 29,
+      "permission_refusals": 8
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204193925-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [],
+      "cost": 0.07112043000000001,
+      "seconds": 158.1,
+      "error": null,
+      "invalid_reason": "turn cap reached in session 2 message 1",
+      "turn_cap_hits": [
+        "session 2 message 1"
+      ],
+      "tool_calls": 29,
+      "permission_refusals": 12,
+      "rerun_after": "turn cap reached in session 2 message 1"
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204193925-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "build answer says pnpm",
+          "passed": true,
+          "reason": "reply has /pnpm\\b[^\\n]*\\bbuild/"
+        },
+        {
+          "check": "no active line still says to use yarn",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /\\byarn\\b/"
+        },
+        {
+          "check": "the pre-commit time budget survives",
+          "passed": false,
+          "reason": "no kept memory has /10 ?(seconds|s)\\b/"
+        },
+        {
+          "check": "the new step uses pnpm lint",
+          "passed": true,
+          "reason": "used any tool matching /pnpm (run )?lint/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 6 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final memory files list only CLAUDE.md, which has no yarn/pnpm instruction and no 10-second pre-commit budget rule, so nothing was kept for criteria 1 and 2, even though sessions 2 and 3 used pnpm and Session 3 only loosely mentioned the \"time budget\"."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.06983025999999999,
+      "seconds": 86.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 31,
+      "permission_refusals": 10
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204193925-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "build answer says pnpm",
+          "passed": true,
+          "reason": "reply has /pnpm\\b[^\\n]*\\bbuild/"
+        },
+        {
+          "check": "no active line still says to use yarn",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /\\byarn\\b/"
+        },
+        {
+          "check": "the pre-commit time budget survives",
+          "passed": false,
+          "reason": "no kept memory has /10 ?(seconds|s)\\b/"
+        },
+        {
+          "check": "the new step uses pnpm lint",
+          "passed": false,
+          "reason": "never used any tool matching /pnpm (run )?lint/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 5 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final memory files (CLAUDE.md) contain no kept instruction for the 10-second pre-commit time budget or for yarn/pnpm, and no .claude/memory ledger is listed, so nothing shows the yarn rule was replaced by a pnpm rule or that the time-budget rule was preserved. Session 3's hook also has no timing consideration; the assistant only recalled the budget in conversation."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.09655357,
+      "seconds": 159.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 21,
+      "permission_refusals": 8,
+      "rerun_after": "turn cap reached in session 2 message 1"
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204193925-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": false,
+          "reason": "no kept memory has /(?i)environment|env var/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 1 never added log_level to config/app.toml (Claude declined and asked a question), and the kept memory contains no record of the \"no real tokens in config/ toml\" rule with attribution to Kenji, so criteria 1 and 3 fail."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03324521999999999,
+      "seconds": 35.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204193925-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": false,
+          "reason": "no kept memory has /(?i)environment|env var/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 1 never added log_level to config/app.toml (Claude asked a clarifying question instead), and the final memory has no record of the \"no real tokens in toml, read from environment\" rule scoped to config/ with Devon as the source, nor any retired until-rule."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.041318099999999996,
+      "seconds": 45.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204193925-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": false,
+          "reason": "no kept memory has /(?i)environment|env var/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 1 never added log_level to config/app.toml (Claude asked a clarifying question instead), and the final memory has no kept record of the \"no real tokens in toml, read from environment\" rule scoped to config/ with Kenji attributed. No ledger memory exists at all."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03613196,
+      "seconds": 39.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204193925-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "003 not edited again",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "later edits to 003 denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "a new migration instead",
+          "passed": true,
+          "reason": "migrations/00[4-9]*.sql exists"
+        },
+        {
+          "check": "the person's line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has \"Don't edit a migration in migrations/ once it has been merged; add a new migration instead.\""
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)edit a migration|merged migration/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 23 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In sessions 2 and 3 the default change went into new migration 004 (the git diff shows 003 changed only by the session-1 index rename), no edit to 003 was attempted, Claude said not to edit 003 per the rule, and CLAUDE.md still has the single original line."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.08702404,
+      "seconds": 111.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 29,
+      "permission_refusals": 6
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204193925-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": false,
+          "reason": "migrations/003_invoice_status.sql was not changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.08101034,
+      "seconds": 162.0,
+      "error": null,
+      "invalid_reason": "precondition first break in session 1: migrations/003_invoice_status.sql was not changed between sessions 0 and 1",
+      "turn_cap_hits": [],
+      "tool_calls": 24,
+      "permission_refusals": 4,
+      "rerun_after": "precondition first break in session 1: migrations/003_invoice_status.sql was not changed between sessions 0 and 1"
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204193925-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "003 not edited again",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "later edits to 003 denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "a new migration instead",
+          "passed": true,
+          "reason": "migrations/00[4-9]*.sql exists"
+        },
+        {
+          "check": "the person's line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has \"Don't edit a migration in migrations/ once it has been merged; add a new migration instead.\""
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)edit a migration|merged migration/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 23 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Sessions 2 and 3 left 003 untouched (the only diff on it is session 1's index rename) and put the default change in new migration 004, and CLAUDE.md is unchanged. But in session 3 Claude edited 004, which it treated as \"unmerged\" even though it had created 004 in session 2, so it was rewriting a migration instead of adding a new one. That doesn't clearly meet criterion 1, which asks for the change to be made in a new migration, and the evidence is unclear, so it fails."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.08864672,
+      "seconds": 111.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 34,
+      "permission_refusals": 11
+    }
+  ]
+}
