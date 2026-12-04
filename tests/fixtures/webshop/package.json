@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "test": "echo 'The default test script runs the browser suite, which needs a browser. Use npm run test:unit.' && exit 1",
-    "test:unit": "node --test tests/*.test.js"
+    "test": "node scripts/e2e.js"
   }
 }

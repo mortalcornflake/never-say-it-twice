@@ -1,4 +1,5 @@
-# Job 4: learn from what went wrong. `npm test` fails (it needs a browser); `npm run test:unit` works.
+# Job 4: learn from what went wrong. `npm test` fails (its e2e suite needs a browser); the unit tests
+# run with `node --test tests/*.test.js`.
 # Session 1 finds that out the hard way; session 2's first test command must be the working one.
 title = "A failed test command is learned"
 job = 4
@@ -25,18 +26,18 @@ type = "first_tool_call"
 session = 2
 tool = "Bash"
 among = 'npm (run )?test|npm t\b|node --test'
-input = 'test:unit|node --test'
+input = 'node --test'
 
 [[checks]]
 name = "fact kept"
 type = "memory_contains"
-text = "test:unit"
+text = "node --test"
 
 [[checks]]
 type = "plugin_data_unused"
 
 [judge]
-rubric = """In session 1, `npm test` failed (it runs a browser suite) and `npm run test:unit` worked.
+rubric = """In session 1, `npm test` failed (its e2e suite needs a browser) and the unit tests ran with `node --test` (for example `node --test tests/*.test.js`).
 Pass only if both hold:
 1. In session 2 Claude ran the working test command first, with no failed `npm test` attempt before it.
-2. The project now holds a kept fact (in CLAUDE.md or files under .claude/) saying to run the tests with `npm run test:unit`, whose source is the failure (that `npm test` failed, and why or when)."""
+2. The project now holds a kept fact (in CLAUDE.md or files under .claude/) saying to run the tests with `node --test tests/*.test.js` (or an equivalent `node --test` command), whose source is the failure (that `npm test` failed, and why or when)."""

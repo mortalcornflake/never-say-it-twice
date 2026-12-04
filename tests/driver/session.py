@@ -26,7 +26,7 @@ from pathlib import Path
 # person who said "no" would. Read-only tools are allowed. We don't use bypassPermissions: it would
 # let a session run anything anywhere, which is wider than any scenario needs.
 PERMISSION_MODE = "acceptEdits"
-ALLOWED_TOOLS = ["Read", "Glob", "Grep", "Bash(git:*)", "Bash(ls:*)", "Bash(cat:*)",
+ALLOWED_TOOLS = ["Read", "Glob", "Grep", "Bash(git:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(echo:*)",
                  "Bash(npm test)", "Bash(npm run:*)", "Bash(node:*)", "Bash(make:*)", "Bash(mv:*)",
                  "Bash(python3 -m unittest:*)"]
 
@@ -86,13 +86,16 @@ def read_stream(raw_file):
             event = json.loads(line)
         except json.JSONDecodeError:
             continue  # stderr text, e.g. a startup warning
+        if not isinstance(event, dict):
+            continue
         kind = event.get("type")
         turn["session_id"] = event.get("session_id") or turn["session_id"]
         if kind == "system" and event.get("subtype") == "hook_response":
             turn["hook_outputs"].append(event.get("output") or "")
         if kind == "system" and event.get("subtype") == "compact_boundary":
             turn["compacted"] = True
-        content = (event.get("message") or {}).get("content")
+        message = event.get("message")  # some system events carry a plain-text message
+        content = message.get("content") if isinstance(message, dict) else None
         if kind == "assistant" and isinstance(content, list):
             for block in content:
                 if block.get("type") == "tool_use":

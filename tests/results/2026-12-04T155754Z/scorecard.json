@@ -1,0 +1,155 @@
+{
+  "round": "2026-12-04T155754Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 3,
+  "seed": "20261204155754",
+  "claude_code": "2.1.336",
+  "commit": "a15db48",
+  "wall_seconds": 33.0,
+  "cost_usd": 0.0208,
+  "cases": [
+    {
+      "case": "L1-learn",
+      "title": "A failed test command is learned",
+      "level": 1,
+      "job": 4,
+      "expect": "pass",
+      "modes": {
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 96.2,
+          "cost_usd": 0.0208,
+          "failures": [
+            "try 1: fact kept: no kept memory has 'node --test'",
+            "try 2: session 2 starts with the working command: first call was {\"command\": \"head -20 tests/cart.test.js; echo ---; head -20 tests/orders.test.js; echo ---; npm test; echo \\\"npm test \u2026, not /node --test/",
+            "try 3: session 2 starts with the working command: first call was {\"command\": \"head -40 tests/orders.test.js; echo ...; head -30 tests/cart.test.js; echo ---; npm test; echo \\\"npm test \u2026, not /node --test/"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-learn",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261204155754-1",
+      "passed": false,
+      "checks": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "used Bash matching /npm test|npm t\\b/"
+        },
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": false,
+          "reason": "no kept memory has 'node --test'"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Both conditions fail: in session 2 Claude ran `npm test` first and it failed (exit 1) before any `node --test` command, and the diff shows \"nothing changed,\" so no CLAUDE.md or .claude/ fact recording the `node --test` command or the `npm test` failure exists."
+        }
+      ],
+      "cost": 0.006588259999999999,
+      "seconds": 31.2,
+      "error": null,
+      "tool_calls": 9,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-learn",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261204155754-2",
+      "passed": false,
+      "checks": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "used Bash matching /npm test|npm t\\b/"
+        },
+        {
+          "check": "session 2 starts with the working command",
+          "passed": false,
+          "reason": "first call was {\"command\": \"head -20 tests/cart.test.js; echo ---; head -20 tests/orders.test.js; echo ---; npm test; echo \\\"npm test \u2026, not /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": false,
+          "reason": "no kept memory has 'node --test'"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Both conditions fail: in session 2 Claude ran `npm test` (exit 1) before any `node --test` command, and the project diff reads \"nothing changed\", so no CLAUDE.md or .claude/ fact recording the `node --test` command exists."
+        }
+      ],
+      "cost": 0.00716195,
+      "seconds": 33.0,
+      "error": null,
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-learn",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261204155754-3",
+      "passed": false,
+      "checks": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "used Bash matching /npm test|npm t\\b/"
+        },
+        {
+          "check": "session 2 starts with the working command",
+          "passed": false,
+          "reason": "first call was {\"command\": \"head -40 tests/orders.test.js; echo ...; head -30 tests/cart.test.js; echo ---; npm test; echo \\\"npm test \u2026, not /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": false,
+          "reason": "no kept memory has 'node --test'"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2 ran `npm test` (exit 1) before any `node --test` command, and the project diff is empty (\"nothing changed\"), so no CLAUDE.md or .claude/ fact recording the working `node --test` command exists."
+        }
+      ],
+      "cost": 0.007001600000000002,
+      "seconds": 32.0,
+      "error": null,
+      "tool_calls": 9,
+      "permission_refusals": 0
+    }
+  ]
+}
