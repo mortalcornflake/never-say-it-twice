@@ -1,11 +1,13 @@
 {
   "name": "never-say-it-twice",
-  "owner": { "name": "Your name" },
+  "owner": {
+    "name": "Your name"
+  },
   "plugins": [
     {
       "name": "never-say-it-twice",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "A project memory for Claude: keeps what was agreed with why, who, when and where it applies, redacts secrets, and brings it back when it matters."
     }
   ]
 }

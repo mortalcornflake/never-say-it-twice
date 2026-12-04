@@ -1,0 +1,178 @@
+"""The ledger: one small Markdown file per memory in the project's .claude/memory/, with front matter.
+
+    ---
+    kind: decision | fact | rule
+    why: <the reason, in a sentence>
+    source: <who>, <when>: "<the words>"
+    applies: everywhere | <globs, e.g. src/api/**>
+    until: <what ends it, or none>
+    status: active | retired (<reason>) | replaced by <id>
+    broken: 0
+    ---
+    <the memory, in one or two plain sentences>
+
+The ledger is plain text in the project, committed with it, so git is its history. The plugin's own
+working state (a pending note between a message and the end of the reply, and the spotting log)
+sits next to it in .claude/never-say-it-twice/, which ignores itself in git.
+"""
+import datetime
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+LEDGER_DIR = Path(".claude") / "memory"
+STATE_DIR = Path(".claude") / "never-say-it-twice"
+EVERYWHERE = {"", "everywhere", "all", "project", "the project", "whole project", "global"}
+
+
+def read_input():
+    """The hook's JSON input from stdin, or {} if there is none."""
+    try:
+        return json.load(sys.stdin)
+    except (json.JSONDecodeError, ValueError):
+        return {}
+
+
+def project_dir(data):
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ".").resolve()
+
+
+def parse(text):
+    """(front matter as a dict, body) for a record; ({}, text) if it has no front matter."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}, text
+    meta = {}
+    for index, line in enumerate(lines[1:], start=1):
+        if line.strip() == "---":
+            return meta, "\n".join(lines[index + 1:]).strip()
+        key, sep, value = line.partition(":")
+        if sep and key.strip() and not key.startswith(" "):
+            meta[key.strip().lower()] = value.strip()
+    return {}, text
+
+
+def records(project):
+    """Every record in the ledger, oldest first: [{"id", "path", "meta", "body"}]."""
+    folder = project / LEDGER_DIR
+    found = []
+    for path in sorted(folder.glob("*.md")) if folder.is_dir() else []:
+        meta, body = parse(path.read_text(errors="replace"))
+        if meta:
+            found.append({"id": path.stem, "path": path, "meta": meta, "body": body})
+    return found
+
+
+FENCE = re.compile(r"```nsit-memory[ \t]*\n(.*?)```", re.S)
+SLUG = re.compile(r"[^a-z0-9]+")
+
+
+def blocks_in(text):
+    """The records Claude put in its reply, as ```nsit-memory fenced blocks."""
+    return [block.strip() for block in FENCE.findall(text or "")]
+
+
+def save_record(project, block, known):
+    """Write one record from a reply block into the ledger. Hook code writes it, so no tool permission
+    is needed (Claude Code asks before Claude edits anything under .claude/, even in acceptEdits).
+
+    `known` holds what the hooks know for sure: who, when and the person's words. The source must
+    name who and when; if Claude left them out, the known source is used instead. Missing fields get
+    their defaults. A `replaces:` field marks that older record replaced by this one."""
+    meta, body = parse(block if block.startswith("---") else "---\n" + block)
+    if not meta or not body:
+        return None
+    source = meta.get("source", "")
+    if known.get("who", "") not in source or known.get("when", "") not in source:
+        meta["source"] = f'{known.get("who")}, {known.get("when")}: "{known.get("words", "")}"'
+    for key, default in (("kind", "decision"), ("why", ""), ("applies", "everywhere"), ("until", "none"),
+                         ("status", "active"), ("broken", "0")):
+        meta.setdefault(key, default)
+    topic = SLUG.sub("-", (meta.pop("topic", "") or body[:40]).lower()).strip("-")[:40] or "memory"
+    folder = project / LEDGER_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    path, n = folder / f"{topic}.md", 2
+    while path.exists():
+        path, n = folder / f"{topic}-{n}.md", n + 1
+    replaces = meta.pop("replaces", "").strip().removesuffix(".md")
+    order = ["kind", "why", "source", "applies", "until", "status", "broken"]
+    keys = order + [k for k in meta if k not in order]
+    path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
+    old = folder / f"{Path(replaces).name}.md" if replaces else None
+    if old and old.exists() and old != path:
+        old_meta, old_body = parse(old.read_text())
+        old_meta["status"] = f"replaced by {path.stem}"
+        old.write_text("---\n" + "".join(f"{k}: {v}\n" for k, v in old_meta.items()) + "---\n" + old_body + "\n")
+    return path
+
+
+def is_active(record):
+    return record["meta"].get("status", "active").lower().startswith("active")
+
+
+def scope(record):
+    """The path globs a record is limited to, or [] if it applies everywhere.
+
+    `applies` may be plain words ("receipts", "deploys"): those apply everywhere. Only words that
+    look like paths (with a / or a *) make a record scoped."""
+    applies = record["meta"].get("applies", "").strip().strip("\"'")
+    if applies.lower() in EVERYWHERE:
+        return []
+    globs = []
+    for word in applies.replace(",", " ").split():
+        word = word.strip("`\"'()[];")
+        if "/" in word or "*" in word:
+            if "*" not in word and "." not in Path(word).name:
+                word = word.rstrip("/") + "/**"  # a folder means everything under it
+            globs.append(word)
+    return globs
+
+
+def who(project):
+    """The person, as git knows them in this project."""
+    try:
+        name = subprocess.run(["git", "config", "user.name"], cwd=project, capture_output=True,
+                              text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        name = ""
+    return name or "the user"
+
+
+def today():
+    return datetime.date.today().isoformat()
+
+
+def state_dir(project):
+    """The plugin's working state in the project; it keeps itself out of git."""
+    folder = project / STATE_DIR
+    folder.mkdir(parents=True, exist_ok=True)
+    ignore = folder / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("# never-say-it-twice's working state: not memory, so not committed.\n*\n")
+    return folder
+
+
+def load_state(project, name, default=None):
+    path = project / STATE_DIR / name
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return default
+
+
+def save_state(project, name, value):
+    (state_dir(project) / name).write_text(json.dumps(value, indent=1))
+
+
+def clear_state(project, name):
+    path = project / STATE_DIR / name
+    if path.exists():
+        path.unlink()
+
+
+def log(project, name, entry):
+    with open(state_dir(project) / name, "a") as out:
+        out.write(json.dumps(entry) + "\n")
