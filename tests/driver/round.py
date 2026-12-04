@@ -132,8 +132,9 @@ def run_try_once(case, mode, number, seed, options, raw):
             record["checks"].append({"check": "judge", **verdict})
         record["passed"] = all(c["passed"] for c in record["checks"])
         record["status"] = "pass" if record["passed"] else "fail"
-    except Exception as error:  # a broken try (a bad case, a failed shell step) fails, loudly
-        record["error"] = f"{type(error).__name__}: {error}"
+    except Exception as error:  # a broken try (a bad case, a failed shell step) fails, loudly,
+        record["error"] = f"{type(error).__name__}: {error}"  # labelled as the driver's fault
+        record["driver_error"] = True
     finally:
         if project and not options["keep"]:
             remove_temp(project.parent)

@@ -20,6 +20,7 @@ from pathlib import Path
 # Where a plugin keeps memory, for the memory_* and lines_matching checks (`where = "active"|"kept"`):
 #   active: what Claude Code loads by itself, i.e. CLAUDE.md files and .claude/rules/
 #   kept:   active, plus anything else under .claude/ (a ledger, say), except Claude Code's settings
+#   ledger: only the ledger's records (LEDGER below)
 ACTIVE = ["CLAUDE.md", "CLAUDE.local.md", "**/CLAUDE.md", ".claude/rules/*"]
 # The plugin's ledger: one record per file, with front matter (see SPEC). This is the one place the
 # ledger's path is set; records_complete and memory_record read it from here.
@@ -83,8 +84,10 @@ def files(spec, run):
 
 
 def surface(run, where):
-    """The memory files in the project, for `where` = "active" or "kept"."""
+    """The memory files in the project, for `where` = "active", "kept" or "ledger"."""
     project = run["project"]
+    if where == "ledger":
+        return files({"path": LEDGER}, run)
     globs = ACTIVE if where == "active" else KEPT
     found = []
     for p in sorted(project.rglob("*")):

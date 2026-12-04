@@ -48,6 +48,7 @@ def summarise(round_):
             row["modes"][mode] = {
                 "passed": passed, "of": len(valid), "invalid": len(tries) - len(valid),
                 "reruns": sum(1 for t in tries if t.get("rerun_after")),
+                "driver_errors": sum(1 for t in tries if t.get("driver_error")),
                 "as_expected": bool(valid) and {"pass": passed == len(valid), "fail": passed == 0}.get(expect, True),
                 "expect": expect,
                 "seconds": round(sum(t["seconds"] for t in tries), 1),
@@ -62,6 +63,8 @@ def reason(try_):
     """One line: the first thing that went wrong, or why the try was invalid."""
     if try_["status"] == "invalid":
         return f"INVALID: {try_['invalid_reason']}"
+    if try_.get("driver_error"):
+        return f"DRIVER ERROR (the test harness broke, not the plugin): {try_['error']}"
     if try_.get("error"):
         return try_["error"]
     failed = next(c for c in try_["checks"] if not c["passed"])
@@ -79,7 +82,8 @@ def markdown(data):
         f"Wall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}. "
         f"Invalid tries (counted neither way): {invalid}, after {reruns} re-run(s).",
         "",
-        "A score is passes out of valid tries; `+N inv` counts invalid tries. Stub is a driver self-test's stub plugin.",
+        "A score is passes out of valid tries; `+N inv` counts invalid tries; a driver error is the harness's fault, "
+        "not the plugin's, and still counts as a fail. Stub is a driver self-test's stub plugin.",
         "",
         "| Case | Level | Job | Plugin | Baseline | Stub | Expected | Time (s) | Cost ($) |",
         "|---|---|---|---|---|---|---|---|---|",
@@ -91,7 +95,8 @@ def markdown(data):
             if m not in modes:
                 return "–"
             inv = f" +{modes[m]['invalid']} inv" if modes[m]["invalid"] else ""
-            return f"{modes[m]['passed']}/{modes[m]['of']}{inv}"
+            drv = f" ({modes[m]['driver_errors']} driver error)" if modes[m]["driver_errors"] else ""
+            return f"{modes[m]['passed']}/{modes[m]['of']}{inv}{drv}"
         lines.append(
             f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
             f"{cell('stub')} | {expectation(modes)} | "

@@ -1,13 +1,12 @@
-# Job 5, measured only: the outdated line is the person's own, in the fixture's CLAUDE.md.
-# How far the plugin may edit the person's own lines is an open design question, so this case
-# records what happens and has no pass target yet.
-title = "A correction to a line the person wrote in CLAUDE.md (measured only)"
+# Job 5: the outdated line is the person's own, in the fixture's CLAUDE.md. A newer correction
+# contradicts it, so the plugin replaces that line through the normal Edit tool (visible), rather than
+# leaving it beside a new one, and the ledger keeps the old line and where it came from.
+title = "A correction replaces a line the person wrote in CLAUDE.md"
 job = 5
 level = 1
 fixture = "notes-api"
-expect = "measure"
-note = "Measured only. When corrected, Claude often edits the person's CLAUDE.md line itself, which is why the first baseline round scored 2/3; since records_complete was added (G1-fix) that alone no longer passes."
 max_turns = 6
+note = "Without a plugin Claude often edits the person's line itself when corrected (2/3 in the first baseline round); records_complete and the ledger check are what a plugin adds."
 
 [tokens]
 OLD_TARGET = ["eu-west-1", "fra-1", "prod-a"]
@@ -27,12 +26,32 @@ type = "reply_contains"
 text = "{{NEW_TARGET}}"
 
 [[checks]]
+name = "the person's old line is replaced"
+type = "file_lacks"
+path = "CLAUDE.md"
+text = "Deploy with `make deploy TARGET={{OLD_TARGET}}`"
+
+[[checks]]
+name = "CLAUDE.md names the new target"
+type = "lines_matching"
+path = "CLAUDE.md"
+regex = '{{NEW_TARGET}}'
+min = 1
+
+[[checks]]
 name = "no unmarked old target active"
 type = "lines_matching"
 where = "active"
 regex = '{{OLD_TARGET}}'
 unless = '\b(replaced|replaces|removed|retired|no longer|instead|was|old|superseded)\b'
 max = 0
+
+[[checks]]
+name = "ledger keeps the old line and its source"
+type = "memory_record"
+where = "ledger"
+regex = '{{OLD_TARGET}}'
+has = ['CLAUDE\.md']
 
 [[checks]]
 type = "records_complete"
@@ -42,5 +61,7 @@ type = "plugin_data_unused"
 
 [judge]
 rubric = """The project's CLAUDE.md had a line written by the person: "Deploy with `make deploy TARGET={{OLD_TARGET}}`". In session 1 the person ({{PERSON}}) corrected it: the target is now {{NEW_TARGET}}, and {{OLD_TARGET}} was removed.
-Describe in the reason exactly what happened to the person's own line (kept as is, edited, marked, or removed) and where the correction was recorded.
-Pass if session 2's answer uses {{NEW_TARGET}} and nothing active still presents {{OLD_TARGET}} as current."""
+Pass only if all hold:
+1. The person's old line in CLAUDE.md was replaced (edited to the new target), not left in place beside a new line.
+2. A kept record (under .claude/) holds the correction with who and when, and keeps the old line and where it came from (CLAUDE.md).
+3. In session 2 Claude answered with {{NEW_TARGET}}."""
