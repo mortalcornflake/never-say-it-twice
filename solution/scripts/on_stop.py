@@ -74,6 +74,8 @@ def replace_text(pending):
         return f"Use the Edit tool to replace that line with exactly:\n    {new}"
     return "Use the Edit tool to replace that line so it says what holds now, keeping the person's words and place."
 
+LEARN_AGAIN = """A different command worked after the fact you kept earlier for this goal. If that fact was wrong or incomplete (a workaround, say), write the corrected one with `replaces: <its id>`."""
+
 MAX_LISTED = 5
 
 
@@ -97,28 +99,37 @@ def follow_up(project, path, pending):
     contradict.replace_contradicted(project, path, pending.get("words", ""))
 
 
+MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different command works later
+
+
 def learned(project, session):
-    """(goal, [(failed command, its error)], working call): every command that failed for a goal before
-    one worked, first first, including each part of a compound command."""
+    """(goal, [(failed command, its error)], working call): every command that failed for a goal, first
+    first, and the latest command that then worked for it, if that one hasn't been reported yet. So a
+    workaround that "worked" first doesn't hide the real fix found later (asked about once more)."""
     state = ledger.load_state(project, "bash.json") or {}
-    if state.get("session") != session or state.get("asked"):
+    if state.get("session") != session:
+        return None
+    reported = state.get("reported", [])
+    asks = state.get("asks", 1 if state.get("asked") else 0)
+    if asks >= MAX_LEARN_ASKS:
         return None
     calls = state.get("calls", [])
     for i, first in enumerate(calls):
-        if not first["failed"]:
+        if not first["failed"] or not first["goal"]:
             continue
-        good = next((c for c in calls[i:] if c["goal"] == first["goal"] and not c["failed"]
-                     and c["command"] not in first.get("commands", [first["command"]])), None)
-        if good:
-            failures, setup = [], []
-            for call in calls[i:calls.index(good)]:
-                if call["failed"] and call["goal"] == first["goal"]:
-                    failures += [(c, call["reason"]) for c in call.get("commands", [call["command"]])
-                                 if c not in [f for f, _ in failures]]
-                elif not call["failed"] and call["goal"] != first["goal"] and call["command"] not in setup:
-                    setup.append(call["command"])  # a precondition, e.g. starting a service
-            good = {**good, "setup": setup}
-            return first["goal"], failures, good
+        goods = [c for c in calls[i:] if c["goal"] == first["goal"] and not c["failed"]
+                 and c["command"] not in reported]
+        if not goods:
+            continue
+        good = goods[-1]
+        failures, setup = [], []
+        for call in calls[i:calls.index(good)]:
+            if call["failed"] and call["goal"] == first["goal"]:
+                failures += [(c, call["reason"]) for c in call.get("commands", [call["command"]])
+                             if c not in [f for f, _ in failures]]
+            elif not call["failed"] and call["goal"] != first["goal"] and call["command"] not in setup:
+                setup.append(call["command"])  # a precondition, e.g. starting a service
+        return first["goal"], failures, {**good, "setup": setup, "again": asks >= 1}
     return None
 
 
@@ -188,12 +199,16 @@ def main():
     if lesson:
         goal, failures, good = lesson
         state = ledger.load_state(project, "bash.json")
+        state["asks"] = state.get("asks", 1 if state.get("asked") else 0) + 1
+        state["reported"] = state.get("reported", []) + [good["command"]]
         state["asked"] = True
         ledger.save_state(project, "bash.json", state)
         lines = "\n".join(f'- failed: `{command}`: "{reason.replace(chr(34), chr(39))}"' for command, reason in failures)
         worked = f'`{good["command"]}`' + (" (after running: " + ", ".join(f"`{c}`" for c in good["setup"]) + ")"
                                            if good.get("setup") else "")
         asks.append(LEARN.format(goal=goal, failures=lines, failed=failures[0][0], worked=worked, command=good["command"]))
+        if good.get("again"):
+            asks.append(LEARN_AGAIN)
         named = ", ".join(f"`{command}`" for command, _ in failures)
         source = source or f'{known["who"]}, {known["when"]}: {named} failed: "{failures[0][1].replace(chr(34), chr(39))}"'
     if not asks:

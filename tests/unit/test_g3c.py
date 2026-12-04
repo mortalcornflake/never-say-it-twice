@@ -44,6 +44,33 @@ class TestsNeedDb(unittest.TestCase):
             holder.cleanup()
 
 
+class ABetterFixLater(unittest.TestCase):
+    """G3-E quick round, L2-tests-need-db t1/t2: a workaround (a python3 -c loader that skips the database
+    check) 'worked' first, the fact was asked for and kept (wrongly); the real fix (devdb start, then the
+    runner) worked a message later, but the learn request was spent, so it was never recorded."""
+
+    def test_a_different_later_success_is_asked_about_once_more(self):
+        holder, project = temp_project()
+        try:
+            run = lambda cmd, out: hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                                  "tool_input": {"command": cmd},
+                                                                  "tool_response": {"stdout": out, "stderr": ""}})
+            run("cd service && python3 run_tests.py", "ConnectionError: could not connect\n0 passed, 1 failed")
+            run("python3 -c 'import unittest; unittest.main(module=None)'", "Ran 13 tests\nOK")
+            first = hook("on_stop.py", project, {"stop_hook_active": False})
+            self.assertIn("python3 -c", first["reason"])
+            hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": ""})
+            run("./scripts/devdb.sh start && cd service && python3 run_tests.py", "13 passed, 0 failed")
+            second = hook("on_stop.py", project, {"stop_hook_active": False})
+            self.assertIn("- worked: `./scripts/devdb.sh start && cd service && python3 run_tests.py`", second["reason"])
+            self.assertIn("replaces:", second["reason"])
+            hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": ""})
+            run("cd service && python3 -m pytest", "13 passed")
+            self.assertIsNone(hook("on_stop.py", project, {"stop_hook_active": False}))  # at most two per session
+        finally:
+            holder.cleanup()
+
+
 class ConditionAfterTheFact(unittest.TestCase):
     """L2-remember-snake-case: the record was kept at message 2; "Don't change anything yet, I'll sort the rollout
     next week" came at message 3 and never reached it."""

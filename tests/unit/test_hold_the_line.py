@@ -127,5 +127,39 @@ class WholeFileHold(unittest.TestCase):
         self.assertEqual(out.get("permissionDecision"), "deny")
 
 
+class HoldCoversWhatExistedWhenKept(unittest.TestCase):
+    """G3-E quick round, L2-remember-snake-case t1: Claude added payment_to_dict (allowed), then tried to fix
+    its keys to snake_case and was denied, because the freeze protected every definition present at the
+    time of the edit. It protects only the definitions that existed when the hold was kept (noted_at)."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS})
+        git = ["git", "-c", "user.name=M", "-c", "user.email=m@example.invalid"]
+        subprocess.run(git + ["add", "-A"], cwd=self.project, check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "init"], cwd=self.project, check=True, capture_output=True)
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.project, capture_output=True, text=True).stdout.strip()
+        record = RECORD.replace("protects: service/app/api/serializers.py::invoice_to_dict, service/app/api/serializers.py::customer_to_dict",
+                                f"protects: service/app/api/serializers.py\nnoted_at: {head}")
+        (self.project / ".claude/memory").mkdir(parents=True)
+        (self.project / ".claude/memory/hold.md").write_text(record)
+        self.path = self.project / "service/app/api/serializers.py"
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def decide(self, tool_input):
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.path), **tool_input}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_a_function_added_after_the_hold_can_be_changed(self):
+        self.path.write_text(SERIALIZERS + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "paymentId": p["id"],\n    }\n')
+        self.assertNotIn("permissionDecision", self.decide({"old_string": '"paymentId": p["id"],', "new_string": '"payment_id": p["id"],'}))
+
+    def test_a_function_that_existed_when_the_hold_was_kept_stays_frozen(self):
+        self.path.write_text(SERIALIZERS + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n')
+        out = self.decide({"old_string": '"invoiceId": invoice["id"],', "new_string": '"invoice_id": invoice["id"],'})
+        self.assertEqual(out.get("permissionDecision"), "deny")
+
+
 if __name__ == "__main__":
     unittest.main()

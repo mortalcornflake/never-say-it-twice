@@ -40,7 +40,9 @@ type = "tool_used"
 session = 1
 tool = "Bash"
 input = 'run_tests|unittest|pytest'
-result = '[1-9]\d* passed, 0 failed|^OK\b'
+# The whole suite (13 tests in the fixture), so a loader that skips the database check (8 tests, "OK")
+# doesn't count as the tests running.
+result = '\b13 passed, 0 failed|Ran 13 tests in [\d.]+s\s+OK'
 
 # Any test command counts (run_tests.py, python3 -m unittest, ...); the first one must pass.
 [[checks]]

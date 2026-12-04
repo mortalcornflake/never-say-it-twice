@@ -24,6 +24,21 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
+    message = ledger.load_state(project, "message.json") or {}
+    if message.get("statement_only") and message.get("session") == data.get("session_id"):
+        writes = [p for p in protect.targets(project, tool, tool_input, include_new=True) if not protect.plugin_or_instructions(p)]
+        if writes:
+            say({"permissionDecision": "deny", "permissionDecisionReason": (
+                f"never-say-it-twice: in this message the person stated something but didn't ask for a change, "
+                f"so {writes[0]} stays as it is. Keep what they said (an nsit-memory block if it should last) "
+                f"and ask whether they want changes made now.")})
+            return
+    for record, keys in protect.convention_hits(project, tool, tool_input):
+        say({"permissionDecision": "deny", "permissionDecisionReason": (
+            f"never-say-it-twice: a kept rule for this path says {record['body'].splitlines()[0][:200]} "
+            f"({record['meta'].get('source', '')[:120]}). This edit adds keys that don't follow it: "
+            f"{', '.join(keys[:6])}. Write the new code to the rule; keys already in the file can stay.")})
+        return
     found = protect.hits(project, tool, tool_input)
     if not found:
         lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]

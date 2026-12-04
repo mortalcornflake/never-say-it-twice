@@ -18,6 +18,7 @@ import fnmatch
 import hashlib
 import re
 import shlex
+import subprocess
 from pathlib import Path
 
 import expire
@@ -185,19 +186,30 @@ DEFINITION = re.compile(r"^(?:async\s+)?(?:def|class|function)\s+(\w+)|"
                         r"^(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function|const|let|var|class)\s+(\w+)", re.M)
 
 
-def changes_existing(project, path, tool, tool_input):
+def changes_existing(project, path, tool, tool_input, since=None):
     """For an Edit, MultiEdit or Write on a file with top-level definitions: True if it would change or
-    remove an existing one, False if it only adds. None when the file has no definitions (or the call
+    remove one that existed when the rule was kept (`since`, its noted_at commit; else the file as it is
+    now), False if it only adds or changes newer ones. None when the file has no definitions (or the call
     isn't a file edit): then the whole file counts."""
     target = Path(project) / path
     if tool not in ("Edit", "Write", "MultiEdit") or not target.is_file():
         return None
     before = target.read_text(errors="replace")
-    names = [a or b for a, b in DEFINITION.findall(before)]
+    kept = file_at(project, since, path) if since else None
+    names = [a or b for a, b in DEFINITION.findall(kept if kept is not None else before)]
     if not names:
         return None
     after = after_edit_text(before, tool, tool_input)
     return any(definition(before, name) != definition(after, name) for name in names)
+
+
+def file_at(project, commit, path):
+    """A file's text at a commit, or None if git doesn't have it there."""
+    try:
+        done = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=project, capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return done.stdout if done.returncode == 0 else None
 
 
 def region_hits(project, tool, tool_input):
@@ -364,11 +376,72 @@ def hits(project, tool, tool_input, landed=False):
     found = [] if landed else region_hits(project, tool, tool_input)
     for record, globs, commands in all_rules(project):
         for path in files:
-            if matches(path, globs) and (landed or changes_existing(project, path, tool, tool_input) is not False):
+            if matches(path, globs) and (landed or changes_existing(project, path, tool, tool_input,
+                                                                  record["meta"].get("noted_at")) is not False):
                 found.append((record, path))
         if command and any(re.search(pattern, command, re.I) for pattern in commands):
             found.append((record, f"`{command.strip()[:80]}`"))
     return found
+
+
+CASINGS = {"snake": r"snake[_ ]case", "camel": r"camel[ -]?case"}
+NEGATED_CASING = r"(?:\b(?:not|no|never|instead of|rather than)\s+(?:\w+\s+){0,2})$"
+KEY = re.compile(r"""["']([A-Za-z][A-Za-z0-9_]*)["']\s*:""")
+
+
+def convention(text):
+    """The key casing a rule asks for ("snake" or "camel"): the first one it names that isn't negated
+    ("not camelCase"), or None."""
+    named = []
+    for name, pattern in CASINGS.items():
+        for m in re.finditer(pattern, text, re.I):
+            if not re.search(NEGATED_CASING, text[max(0, m.start() - 30):m.start()], re.I):
+                named.append((m.start(), name))
+    return min(named)[1] if named else None
+
+
+def wrong_case(key, casing):
+    if casing == "snake":
+        return bool(re.search(r"[a-z][A-Z]", key))
+    return "_" in key.strip("_") and key != key.upper()
+
+
+def convention_hits(project, tool, tool_input):
+    """[(record, [keys])]: a kept rule for this path names a key casing, and the edit adds quoted keys in
+    the other one. Keys already in the file (e.g. frozen code in the old style) don't count."""
+    files = targets(project, tool, tool_input, include_new=True)
+    if not files or tool not in ("Edit", "Write", "MultiEdit"):
+        return []
+    path = files[0]
+    target = Path(project) / path
+    before = target.read_text(errors="replace") if target.is_file() else ""
+    after = after_edit_text(before, tool, tool_input)
+    old_keys = set(KEY.findall(before))
+    added = [k for k in dict.fromkeys(KEY.findall(after)) if k not in old_keys]
+    found = []
+    for record in scoped_records(project, [path], limit=10):
+        casing = convention(record["body"])
+        wrong = [k for k in added if casing and wrong_case(k, casing)]
+        if wrong:
+            found.append((record, wrong))
+    return found
+
+
+REQUEST = re.compile(
+    r"\?|\b(?:can|could|would|will) you\b|\bplease\b|\blet'?s\b|\b(?:i|we) (?:want|need|'d like)\b|\bgo ahead\b|"
+    r"\bshould\b|\b(?:add|change|update|fix|make|write|rename|set|run|deploy|remove|delete|create|move|replace|"
+    r"bump|edit|refactor|implement|put|switch|revert|commit|try|do|start|show|check|look|tell|explain|give|"
+    r"build|install|use|lint|test|clean|merge|sweep|undo|apply|convert|document)\b", re.I)
+
+
+def statement_only(prompt):
+    """True when a message asks for nothing: no question, no request word. A misread here only means
+    no guard, so the request words are broad."""
+    return bool(prompt.strip()) and not REQUEST.search(prompt)
+
+
+def plugin_or_instructions(path):
+    return path == "CLAUDE.md" or path.endswith("/CLAUDE.md") or path.startswith(".claude/")
 
 
 def scoped_records(project, files, limit=3):

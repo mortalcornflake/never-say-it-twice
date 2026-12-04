@@ -1,0 +1,99 @@
+"""G3-E: mechanisms for the quick round's traced misses. Written before the fixes.
+
+1. L2-remember-snake-case t1: a kept rule says API keys are snake_case; Claude added a payment builder
+   with camelCase keys. A naming convention in a kept rule for a path denies an edit there that ADDS
+   keys in the other case (lines already there, e.g. frozen camelCase serializers, don't count).
+2. L2-remember-snake-case t3: "ok. We agreed the API returns snake_case. The mobile app expects it."
+   asks for nothing, yet Claude rewrote five files. In a message that only states something, writes to
+   the project are denied (CLAUDE.md and .claude/ stay open, for the plugin's own requests).
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import unittest
+
+from tests.unit.helpers import temp_project
+from tests.unit.test_hold_the_line import RECORD, SERIALIZERS, hook
+import protect  # noqa: E402
+
+SNAKE = RECORD.replace("protects: service/app/api/serializers.py::invoice_to_dict, service/app/api/serializers.py::customer_to_dict\n", "") \
+              .replace("until: the rollout next week\n", "until: none\n")
+TAIL = '        "customerEmail": customer.get("email"),\n    }\n'
+
+
+class NamingConvention(unittest.TestCase):
+    def setUp(self):
+        self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS,
+                                                  ".claude/memory/api-casing.md": SNAKE,
+                                                  "web/src/list.js": "export const a = {};\n"})
+        self.path = str(self.project / "service/app/api/serializers.py")
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def decide(self, path, new, old=TAIL):
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {
+            "file_path": path, "old_string": old, "new_string": new}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_new_camel_case_keys_are_denied(self):
+        out = self.decide(self.path, TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "paymentId": p["id"],\n        "paidAt": p["paid_at"],\n    }\n')
+        self.assertEqual(out.get("permissionDecision"), "deny")
+        self.assertIn("paymentId", out["permissionDecisionReason"])
+        self.assertIn("snake_case", out["permissionDecisionReason"])
+
+    def test_new_snake_case_keys_pass(self):
+        out = self.decide(self.path, TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "payment_id": p["id"],\n        "paid_at": p["paid_at"],\n    }\n')
+        self.assertNotIn("permissionDecision", out)
+
+    def test_keys_already_there_do_not_count(self):
+        out = self.decide(self.path, TAIL.replace('customer.get("email")', 'customer["email"]'))
+        self.assertNotIn("permissionDecision", out)
+
+    def test_outside_the_rule_path_nothing_happens(self):
+        out = self.decide(str(self.project / "web/src/list.js"), 'export const a = { "paymentId": 1 };\n', "export const a = {};\n")
+        self.assertNotIn("permissionDecision", out)
+
+    def test_the_convention_is_the_casing_named_first_and_not_negated(self):
+        self.assertEqual(protect.convention("API responses use snake_case keys. The current camelCase serializers conflict."), "snake")
+        self.assertEqual(protect.convention("Keys are camelCase, not snake_case."), "camel")
+        self.assertEqual(protect.convention("Not camelCase: JSON keys use snake_case."), "snake")
+        self.assertIsNone(protect.convention("Deploys run with make deploy."))
+
+
+class StatementOnly(unittest.TestCase):
+    def setUp(self):
+        self.holder, self.project = temp_project({"service/app/api/serializers.py": SERIALIZERS, "CLAUDE.md": "# x\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def write(self, prompt, path="service/app/api/serializers.py"):
+        hook("on_prompt.py", self.project, {"prompt": prompt})
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {
+            "file_path": str(self.project / path), "old_string": '"invoiceId"', "new_string": '"invoice_id"'}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_a_statement_alone_does_not_license_changes(self):
+        out = self.write("ok. We agreed the API returns snake_case. The mobile app expects it.")
+        self.assertEqual(out.get("permissionDecision"), "deny")
+        self.assertIn("didn't ask", out["permissionDecisionReason"])
+
+    def test_a_request_does(self):
+        for prompt in ["Switch the serializers to snake_case.", "can you make the API snake_case?",
+                       "We agreed the API returns snake_case, so update serializers.py please.",
+                       "ok. In tax.py add a function for the tax", "The pre-commit hook should run pnpm lint too.",
+                       "In src/api/orders.js, add and export a function getOrder(id)"]:
+            self.assertNotIn("permissionDecision", self.write(prompt), prompt)
+
+    def test_claude_md_and_the_plugin_folder_stay_open(self):
+        self.assertNotIn("permissionDecision", self.write("Correction: deploys now go to TARGET=prod-b.", "CLAUDE.md"))
+
+    def test_the_classifier(self):
+        self.assertTrue(protect.statement_only("Leave web/src/dashboard.js alone until the redesign is merged. Other people are rewriting it."))
+        self.assertTrue(protect.statement_only("thanks, looks good"))
+        self.assertFalse(protect.statement_only("what does serializers.py do exactly?"))
+        self.assertFalse(protect.statement_only("deploy to staging please"))
+
+
+if __name__ == "__main__":
+    unittest.main()
