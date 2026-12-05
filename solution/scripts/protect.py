@@ -195,9 +195,16 @@ def forbidden_commands(text, branch=None):
 
 
 def command_pattern(command):
-    """A regex for running this command: in command position, then its words, and nothing glued on."""
-    words = [re.escape(w) for w in command.split()]
-    return POSITION + r"\s+".join(words) + r"(?![\w:-])"
+    """A regex for running this command: in command position, then its words, and nothing glued on. The
+    program may be run through an interpreter or by a path (`bash scripts/deploy.sh`, `./bin/deploy.sh`,
+    `/usr/bin/npm`): the program's own name is what counts (G4-H, design rule 18)."""
+    words = command.split()
+    if not words:
+        return r"(?!)"
+    program = re.escape(words[0].rsplit("/", 1)[-1])
+    rest = [re.escape(w) for w in words[1:]]
+    head = r"(?:(?:bash|sh|zsh|source|\.)\s+)?(?:[\w.~$-]*/)*" + program
+    return POSITION + r"\s+".join([head] + rest) + r"(?![\w:-])"
 
 
 def field_list(value):
@@ -211,6 +218,8 @@ def protected_globs(record):
     explicit = [item for item in field_list(record["meta"].get("protects")) if "::" not in item]
     if explicit or regions(record):
         return [g for item in explicit for g in item.split()]
+    if field_list(record["meta"].get("forbids")) and not explicit:
+        return []  # a hold on a command holds no files (G4-H)
     if record["meta"].get("kind", "").lower() == "rule" or is_freeze(record):
         named = forbidden_paths(record["body"])
         if not named and is_freeze(record):
@@ -229,8 +238,9 @@ def is_freeze(record):
     decision kept with `protects:` and an until: "don't change anything yet, I'll sort the rollout next
     week") is a protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
     explicit = bool(field_list(record["meta"].get("protects")))
+    commands = bool(field_list(record["meta"].get("forbids")))  # G4-H: a hold on a command (design rule 18)
     # G3-U (review): protects: with until: none is a reminder-then-deny rule (the ladder), not a freeze
-    return bool(until_of(record)) and (explicit or bool(FORBIDS.search(record["body"])))
+    return bool(until_of(record)) and (explicit or commands or bool(FORBIDS.search(record["body"])))
 
 
 HOLD_WORDS = re.compile(r"\b(hold|yet|until|for now|wait|not now|rollout)\b", re.I)

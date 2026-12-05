@@ -188,7 +188,7 @@ class Standing(unittest.TestCase):
                 self.assertIn("Maria", text)
                 self.assertIn("small talk", text)
                 self.assertIn("not yet", text)  # the person's conditions and timing are kept with the memory
-                self.assertLess(len(text), 1500)
+                self.assertLess(len(text), 1750)  # G4-H: + forbids: and narrows: (was 1500)
         finally:
             holder.cleanup()
 

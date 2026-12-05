@@ -45,7 +45,13 @@ If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it
 LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
 {failures}
 - worked: {worked}
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: one short sentence on why, and the fact itself as a plain how-to in one or two positive sentences, naming anything that has to run first (e.g. "Run the {goal} with `{command}`"). Name each failed command and its error in the source, not in the fact. This isn't something the person said: it was learned in their session from the commands above, so keeping it is expected, and its source says so ("learned in <name>'s session, <date>: ...")."""
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: one short sentence on why, and the fact itself as a plain how-to in one or two positive sentences, naming anything that has to run first (e.g. "Run the {goal} with `{command}`"). Name each failed command and its error in the source, not in the fact. This isn't something the person said: it was learned in their session from the commands above, so keeping it is expected, and its source says so ("learned in <name>'s session, <date>: ..."). Set `applies:` to the task or paths it belongs to (e.g. "when running the {goal}", or the folder it's run in), not everywhere unless it truly is; and make `why:` name the cause, what was missing, not only the error."""
+
+NARROWS = """never-say-it-twice: the record you kept ({id}) narrows this line the person wrote in CLAUDE.md (line {number}):
+    {line}
+Use the Edit tool to reword that line so it carries the exception or the narrower rule, keeping the person's words and place (e.g. "..., except in <where>: <what holds there>"). The person's own statement is the go-ahead, so don't ask them first. It is shown to them as a normal edit. Then end your turn with no further text."""
+
+SCOPE = """never-say-it-twice: the fact you kept ({id}) says `applies: everywhere`. A learned how-to belongs to its task: if it's for the {goal}, write it again with `applies:` set to that task or its paths (e.g. "when running the {goal}") and `replaces: {id}`, and a `why:` that names what was missing. If it truly applies everywhere, leave it as it is."""
 
 UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
@@ -112,6 +118,52 @@ The person's hold covers these files, and these changes weren't asked for: rever
 
 NAME_FILES = """never-say-it-twice: the hold you just kept ({id}) names no files, so it holds nothing: nothing stops a change, and nothing gets reverted. If it covers files, end your reply with an updated nsit-memory block with replaces: {id} and protects: <those files> (file::function for single functions). Files changed this session:
 {files}"""
+
+
+def same_line(a, b):
+    """The same line, written by the person or quoted by Claude: bullet, case, spaces and end stop aside."""
+    def norm(text):
+        return " ".join(re.sub(r"^\s*(?:[-*+]|\d+[.)])\s+", "", text).strip().rstrip(".").lower().split())
+    return bool(norm(a)) and norm(a) == norm(b)
+
+
+def narrows_ask(project, session, paths):
+    """A record Claude kept names (`narrows:`) a line the person wrote in CLAUDE.md that it narrows or makes
+    an exception to (design rule 16: Claude judges the conflict). If that line is still there, keep it in
+    the record's source and ask for the visible Edit, once per record."""
+    asked = ledger.load_state(project, "narrows_asked.json") or {}
+    for path in paths:
+        meta, _ = ledger.parse(path.read_text())
+        quoted = meta.get("narrows", "").strip().strip("`'\" ")
+        if not quoted or quoted.lower() in ("none", "-") or path.stem in asked.get("ids", []):
+            continue
+        found = next(((n, t) for n, t in protect.person_lines(project) if same_line(t, quoted)), None)
+        if not found:
+            continue  # not one of the person's lines (or already reworded)
+        number, line = found
+        line = redact.redact(line, redact.known_secrets(project))
+        if "CLAUDE.md" not in meta.get("source", ""):
+            ledger.set_field(path, "source", f'{meta.get("source", "")} (narrows CLAUDE.md, line {number}: "{line}")')
+        ledger.save_state(project, "narrows_asked.json", {"ids": asked.get("ids", []) + [path.stem]})
+        return NARROWS.format(id=path.stem, number=number, line=line)
+    return None
+
+
+def scope_ask(project, paths):
+    """A learned fact kept with `applies: everywhere` (or none) is asked about once (design rule 17); the
+    second answer is accepted as Claude's judgement."""
+    state = ledger.load_state(project, "bash.json") or {}
+    lesson = state.get("lesson")
+    if not lesson or state.get("scope_asked"):
+        return None
+    for path in paths:
+        meta, _ = ledger.parse(path.read_text())
+        if meta.get("source", "").lower().startswith("learned in") and \
+                meta.get("applies", "").strip().lower() in ("", "everywhere", "all", "*", "**"):
+            state["scope_asked"] = True
+            ledger.save_state(project, "bash.json", state)
+            return SCOPE.format(id=path.stem, goal=lesson.get("goal", "task"))
+    return None
 
 
 def name_files_ask(project, session, paths):
@@ -348,6 +400,15 @@ def main():
     if ask:
         finish(project)
         print(json.dumps({"decision": "block", "reason": ask}))
+        return
+    narrow = narrows_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
+    if narrow:
+        finish(project)
+        print(json.dumps({"decision": "block", "reason": narrow}))
+        return
+    scope = scope_ask(project, [p for p in saved if p and not isinstance(p, str)])
+    if scope:
+        print(json.dumps({"decision": "block", "reason": scope}))
         return
     blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
     if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):

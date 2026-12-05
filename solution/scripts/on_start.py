@@ -28,7 +28,7 @@ until: <what ends it, or none>
 ---
 <the memory, in one or two plain sentences>
 ```
-Keep their conditions and timing ("not yet", "from next week"). Keeping a memory is not a request to act on it: don't change code for it unless asked. If they say to leave code alone for now, add `protects:` with those files (or `file::function`) and `until:` when that ends; the plugin then holds them. """ + ledger.ONE_PER_BLOCK + """ """ + ledger.NO_CLAUDE_MD + """ Never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
+Keep their conditions and timing ("not yet", "from next week"). Keeping a memory is not a request to act on it: don't change code for it unless asked. If they say to leave code alone for now, add `protects:` with those files (or `file::function`) and `until:` when that ends; the plugin then holds them. If it forbids running a command, add `forbids: <the command as written>`. If it narrows or makes an exception to a line the person wrote in CLAUDE.md, add `narrows: <that line, exactly>`. """ + ledger.ONE_PER_BLOCK + """ """ + ledger.NO_CLAUDE_MD + """ Never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
 
 
 def main():
