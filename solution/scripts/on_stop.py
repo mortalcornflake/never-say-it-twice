@@ -312,7 +312,8 @@ def main():
     secrets = redact.known_secrets(project)
     saved = []
     last = ledger.blocks_in(data.get("last_assistant_message", ""))
-    earlier = [b for b in turn.retire_blocks(data) if b not in last]  # a retire written mid-turn counts too
+    last += [b for b in turn.retires_in(data.get("last_assistant_message", ""), project) if b not in last]
+    earlier = [b for b in turn.retire_blocks(data, project) if b not in last]  # a retire written mid-turn counts too
     for block in earlier + last:
         retired = retire(project, block, known)
         if not retired and pending and pending.get("update"):

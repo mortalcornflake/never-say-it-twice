@@ -42,7 +42,23 @@ def is_prompt(entry):
         and not any(isinstance(b, dict) and b.get("type") == "tool_result" for b in content)
 
 
-def retire_blocks(data):
-    """The retire blocks Claude wrote in this turn."""
-    return [block for text in texts(data) for block in ledger.blocks_in(text)
-            if re.search(r"^\s*retire:\s*\S+", block, re.M)]
+def retire_blocks(data, project=None):
+    """The retire blocks Claude wrote in this turn; with the project, also a bare "retire: <id>" line
+    outside a block when <id> names a kept record (063656Z: Claude wrote the line without the fence)."""
+    found = []
+    for text in texts(data):
+        found += retires_in(text, project)
+    return found
+
+
+def retires_in(text, project=None):
+    """Retire blocks in one text: fenced ones, and bare lines naming a kept record."""
+    found = [block for block in ledger.blocks_in(text) if re.search(r"^\s*retire:\s*\S+", block, re.M)]
+    if project is None:
+        return found
+    outside = ledger.FENCE.sub("", text)
+    for match in re.finditer(r"\bretire:\s*`?([\w.-]+?)`?(?:\.md)?(?=[\s,;]|$)(?:\s+why:\s*([^\n]+))?", outside):
+        record_id = match.group(1)
+        if (Path(project) / ledger.LEDGER_DIR / f"{record_id}.md").exists():
+            found.append(f"retire: {record_id}\nwhy: {(match.group(2) or 'its condition has happened').strip()}")
+    return found

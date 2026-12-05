@@ -8,6 +8,7 @@ names, since a rules file loads only once Claude reads or edits a matching file.
 import fnmatch
 import json
 import re
+from pathlib import Path
 import time
 
 import contradict
@@ -43,14 +44,22 @@ def spot(prompt):
 
 
 def scoped_reminders(project, prompt):
-    """Lines for active scoped records whose globs match a path named in the message."""
-    words = [w.strip("`'\".,;:()") for w in prompt.split() if "/" in w]
+    """Served lines for active records the message touches: a path named in it matching their scope, or a
+    file named by itself ("serializers.py") that they scope or hold. The served line carries what goes with
+    a hold, e.g. "(adding new code beside the existing code is fine)", so Claude knows before it decides."""
+    tokens = [w.strip("`'\".,;:()?!") for w in prompt.split()]
+    paths = [w for w in tokens if "/" in w]
+    names = {w for w in tokens if re.fullmatch(r"[\w.-]+\.\w{1,6}", w)}
     lines = []
     for record in ledger.records(project):
+        if not ledger.is_active(record):
+            continue
         globs = ledger.scope(record)
-        if ledger.is_active(record) and globs and any(
-                fnmatch.fnmatch(w, g) or w.startswith(g.split("*")[0].rstrip("/")) for w in words for g in globs):
-            lines.append(record["body"].splitlines()[0] if record["body"] else record["meta"].get("why", ""))
+        files = [g for g in globs + protect.held_files(record) if "*" not in g]
+        named = any(fnmatch.fnmatch(w, g) or w.startswith(g.split("*")[0].rstrip("/")) for w in paths for g in globs) \
+            or any(Path(f).name in names for f in files)
+        if named:
+            lines.append(serve.line_for(record)[2:])
     return lines
 
 
@@ -95,7 +104,8 @@ def hold_notes(project, prompt):
         words = condition_words(project, record, until)
         if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
             notes.append(f"This may end the hold {record['id']} (until {until}). If the person says it has happened, "
-                         f"end it with a retire block (it takes effect at once, for the rest of this turn); if not, leave it.")
+                         f"end it with a retire block (it takes effect at once, for the rest of this turn): "
+                         f"```nsit-memory\nretire: {record['id']}\nwhy: <what happened>\n```. If not, leave it.")
     return notes
 
 

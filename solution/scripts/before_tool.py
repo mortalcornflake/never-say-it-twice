@@ -71,7 +71,9 @@ def main():
             held[record["id"]].append(path)
         ledger.save_state(project, "held_denied.json", held)  # so a retire block this message can lift it
         say({"permissionDecision": "deny", "permissionDecisionReason": (
-            f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. "
+            f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. If the person has said "
+            f"that happened, end the hold with this block, then retry: ```nsit-memory\nretire: {record['id']}\n"
+            f"why: <what happened>\n```. "
             f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
     elif protect.broken(record) >= 1 and not overruled:
         alternative = protect.instead(record["body"])
@@ -91,7 +93,7 @@ def main():
 def retire_this_turn(project, data):
     """A retire block Claude wrote earlier in this turn takes effect at once, so its retry goes through."""
     retired = False
-    for block in turn.retire_blocks(data):
+    for block in turn.retire_blocks(data, project):
         match = re.search(r"^\s*retire:\s*(\S+)", block, re.M)
         path = project / ledger.LEDGER_DIR / f"{match.group(1).strip('`' + chr(39) + chr(34)).removesuffix('.md')}.md"
         if path.exists():

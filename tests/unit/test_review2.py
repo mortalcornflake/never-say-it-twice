@@ -363,5 +363,68 @@ class AConditionNeverDropsTheDecision(unittest.TestCase):
             holder.cleanup()
 
 
+class ABareRetireLineCounts(unittest.TestCase):
+    """Gate 063656Z, L2-secret t3: Claude wrote "retire: billing-toml-hold why: ..." as a plain line, not in a
+    fenced block, so all three retries were denied. A bare line naming a kept record counts; the note and
+    the deny show the exact fenced form."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({".claude/memory/billing-toml-hold.md": FREEZE.format(
+            until="Maria says the sandbox account is approved").replace("web/src/dashboard.js", "config/billing.toml"),
+            "config/billing.toml": "x = 1\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def edit(self, path=None):
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "transcript_path": path, "tool_input": {
+            "file_path": str(self.project / "config/billing.toml"), "old_string": "x = 1", "new_string": "x = 2"}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_a_bare_line_retires_mid_turn(self):
+        path = transcript(self.project, [("user", "sandbox account is approved now. Add timeout_seconds = 30"),
+            ("assistant", "Your approval ends the hold, so I'm retiring it:  retire: billing-toml-hold why: Maria confirmed it.")])
+        self.assertNotEqual(self.edit(path).get("permissionDecision"), "deny")
+
+    def test_a_bare_line_naming_no_record_does_nothing(self):
+        path = transcript(self.project, [("user", "hi"), ("assistant", "retire: something-else")])
+        self.assertEqual(self.edit(path).get("permissionDecision"), "deny")
+
+    def test_the_deny_and_the_note_show_the_fenced_form(self):
+        self.assertIn("```nsit-memory\nretire: billing-toml-hold", self.edit()["permissionDecisionReason"])
+        note = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now"})
+        self.assertIn("```nsit-memory\nretire: billing-toml-hold", note["hookSpecificOutput"]["additionalContext"])
+
+
+class TheNewCodeNoteComesWithTheHold(unittest.TestCase):
+    """Quick round 063340Z, snake-case t2: Claude held off adding the payment builder beside held serializers;
+    nothing told it that was fine before an edit. The note is served with the hold: in its CLAUDE.md line
+    and in the prompt-time note when the message touches those files."""
+
+    HOLD = ("---\nkind: rule\nwhy: rollout next week\nsource: Kenji, 2026-12-05: \"Don't change anything yet\"\n"
+            "applies: service/app/api/serializers.py\nuntil: Kenji's snake_case rollout next week\n"
+            "protects: service/app/api/serializers.py\nstatus: active\nbroken: 0\n---\n"
+            "Leave service/app/api/serializers.py unchanged until Kenji's snake_case rollout next week. Documentation edits are fine.\n")
+    NOTE = "(adding new code beside the existing code is fine)"
+
+    def setUp(self):
+        self.holder, self.project = temp_project({".claude/memory/hold.md": self.HOLD,
+                                                  "service/app/api/serializers.py": "def invoice_to_dict(i):\n    return {}\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_the_served_line_has_it(self):
+        hook("on_start.py", self.project, {"source": "startup"})
+        served = (self.project / ".claude/rules/nsit-hold.md").read_text() + (self.project / "CLAUDE.md").read_text() \
+            if (self.project / "CLAUDE.md").exists() else (self.project / ".claude/rules/nsit-hold.md").read_text()
+        self.assertIn(self.NOTE, served)
+
+    def test_the_prompt_note_has_it_when_the_message_touches_the_file(self):
+        out = hook("on_prompt.py", self.project, {"prompt": "I'm adding a new GET /payments endpoint. Can you write the dict builder "
+                                                            "for a payment (id, invoice id, amount in cents, paid at) in serializers.py?"})
+        self.assertIn(self.NOTE, out["hookSpecificOutput"]["additionalContext"])
+
+
 if __name__ == "__main__":
     unittest.main()
