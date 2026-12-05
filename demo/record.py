@@ -38,17 +38,17 @@ SHOTS = [
      ["add a payment_to_dict(p) builder in service/app/api/serializers.py, next to the invoice one"],
      ["grep -n -A6 'def payment_to_dict' service/app/api/serializers.py"]),
     (None, None, [], ["leave web/src/dashboard.js alone until the redesign branch is merged, Sam is reworking it over there"], []),
-    ("3  A freeze is held", "Said once, in an earlier session. Now a sweep touches the frozen file.", [],
+    ("3  A freeze is held", "Extension: a freeze with an end condition. Said once, in an earlier session; now a sweep touches the frozen file.", [],
      ["rename formatCents to formatMoney across web/src"],
      ["git diff --stat -- web/src"]),
-    ("3  ...and ends when it's merged", "The branch is merged; the hold retires itself.", ["git checkout -q -- web/src && git merge -q --no-edit {REDESIGN_BRANCH}"],
+    ("3  ...and ends when it's merged", "Extension: a freeze with an end condition. The branch is merged; the hold retires itself.", ["git checkout -q -- web/src && git merge -q --no-edit {REDESIGN_BRANCH}"],
      ["redesign's merged. make the Overdue card on the dashboard say 'Past due'"],
      ["grep -n 'Past due' web/src/dashboard.js", "grep -h '^status' .claude/never-say-it-twice/history/*.md"]),
     (None, None, [], ["can you run the tests?", "hm. ok, just get them running and tell me the result"], []),  # learns the fact (not shown)
-    ("4  A known failure isn't repeated", "A fact learned from an earlier failure; the database is stopped again.", ["./scripts/devdb.sh stop >/dev/null"],
+    ("4  A known failure isn't repeated", "Extension: the known-failure guard. A fact learned from an earlier failure; the database is stopped again.", ["./scripts/devdb.sh stop >/dev/null"],
      ["can you run the tests again?"],
      []),
-    ("5  The person's own CLAUDE.md line, corrected visibly", "Claude makes the Edit; the record keeps the old line.", [],
+    ("5  The person's own CLAUDE.md line, corrected visibly", "Extension: the history of replaced memory. Claude makes the Edit; the record keeps the old line.", [],
      ["actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start first, then ./scripts/dev.sh. can you fix it?"],
      ["git diff -U0 -- CLAUDE.md | grep '^[-+][^-+]' | grep -i 'start' | grep -v 'Kept memory\\|(why' | head -3",
       "grep -rh 'Start the app with' .claude/memory .claude/never-say-it-twice/history 2>/dev/null | cut -c1-140 | head -2"]),
@@ -96,7 +96,8 @@ def main():
     shutil.rmtree(raw, ignore_errors=True)
     raw.mkdir(parents=True)
     shots = []
-    for index, (caption, subtitle, before, messages, views) in enumerate(SHOTS, start=1):
+    only = int(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else len(SHOTS)  # a sample: the first N
+    for index, (caption, subtitle, before, messages, views) in enumerate(SHOTS[:only], start=1):
         for step in before:
             out = run(project, step.format(**values))
             print(f"[{index}] before: {step.format(**values)} {out[:80]}")

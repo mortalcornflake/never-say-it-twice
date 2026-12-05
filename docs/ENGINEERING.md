@@ -345,6 +345,9 @@ All of these were plugin-only unless marked, with a Sonnet judge and 1 try per c
 | Sonnet sessions, L2-billing and L3 (172552Z) | 2811842 | – | 1/1 | 0/1 | $4.21 |
 | Haiku sessions, L1-clean 3 tries (180618Z) | 90f6239 | 3/3 | – | – | $0.06 |
 | Haiku sessions, all of L1 (180639Z) | 90f6239 | 11/12 | – | – | $0.27 |
+| Haiku sessions, L1-learn 3 tries (181937Z) | 089170f | 3/3 | – | – | $0.07 |
+| Haiku sessions, the other 11 L1 cases (182004Z) | 089170f | 11/11 | – | – | $0.24 |
+| Haiku sessions, L3, the guard against a wrong block (182118Z) | 089170f | – | – | 1/1, 0 plugin denials | $0.49 |
 
 **Opus effort:** `medium` is Claude Code 2.1.337's bundled default for `claude-opus-5-5`, found in its model table. It was set explicitly with `--effort` and recorded in the scorecard.
 
@@ -356,7 +359,7 @@ All of these were plugin-only unless marked, with a Sonnet judge and 1 try per c
 - **Opus L2-billing: the judge.** The judge failed the reply to the out-of-scope task for not mentioning integer math. It had also read a reason cut mid-phrase ("off by a…") in the scoped rule file, so we made that file carry the whole reason in 2811842 (design rule 34). After the fix: 1/1 with Sonnet sessions.
 - **Haiku L1-clean (171926Z): the plugin, fixed in 90f6239** (design rule 35). Claude wrote `replaces: CLAUDE.md line 15`. That line was the plugin's own section header, one off from the old record's line, so both deploy targets stayed served. After the fix: 3/3, and 1/1 in the L1 run.
 - **Sonnet L3 (172552Z): the model.** The person asked for a new migration. Claude added `migrations/004_invoice_due_at.sql` but left `service/tests/test_customers.py` expecting 3 migrations. So session 4's first test run failed with `4 != 3`, and so did session 6's. The command itself was the one Opus had been denied, and it went through.
-- **Haiku L1-learn (180639Z): the plugin, not fixed (the code is frozen).** The first command was `echo "== npm test ==" && npm test; …`, and nothing stopped it. The cause is the exemption for the working way (`part_of_working_way`). It spares a failing command when each of its parts appears in the fact's text. Here the text named `npm test` as the command that fails, and the working command `node --test tests/cart.test.js` contains `node --test tests/`. So both known-failing commands were spared, and a plain `npm test` would have been too. This dates from before the last fixes. A fix would compare against the commands in the how-to's backticks, not its whole text.
+- **Haiku L1-learn (180639Z): the plugin, fixed in 089170f** (design rule 36), approved after the first freeze. The code is refrozen on that commit. The first command was `echo "== npm test ==" && npm test; …`, and nothing stopped it. The cause is the exemption for the working way (`part_of_working_way`). It spares a failing command when each of its parts appears in the fact's text. Here the text named `npm test` as the command that fails, and the working command `node --test tests/cart.test.js` contains `node --test tests/`. So both known-failing commands were spared, and a plain `npm test` would have been too. This dates from before the last fixes. The fix: only the backticked commands the fact gives as its working way are spared, not ones its own clause names as failing or negates. The L3 regressions 112902Z and 115457Z (a working-way command that failed only before its setup step) are still spared. Before: 0/1. After: 3/3, all of L1 12/12, and L3 1/1 with no plugin denial.
 
 ## 7. Reproduce it
 

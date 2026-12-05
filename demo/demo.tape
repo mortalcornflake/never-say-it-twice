@@ -3,10 +3,10 @@
 Output demo/out/demo.mp4
 
 Set Shell "bash"
-Set FontSize 17
-Set Width 1280
-Set Height 760
-Set Padding 24
+Set FontSize 25
+Set Width 1920
+Set Height 1080
+Set Padding 36
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 0ms
 Set WaitTimeout 90s

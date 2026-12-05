@@ -8,11 +8,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 name="${1:?usage: demo/make.sh <name> [--no-record]}"
 if [ "${2:-}" != "--no-record" ]; then
-  python3 demo/record.py
+  python3 demo/record.py ${SHOTS:+--shots "$SHOTS"}
 fi
 mkdir -p demo/out
 # the recording shell keeps this PATH (inherited), with no login profile to reset it (typed while hidden)
-sed -e "s#^Output .*#Output demo/out/${name}.mp4#" -e "s#__PATH__#${PATH}#" demo/demo.tape > demo/out/build.tape
+sed -e "s#^Output .*#Output demo/out/${name}.mp4#" -e "s#__PATH__#${PATH}#" "${TAPE:-demo/demo.tape}" > demo/out/build.tape
 vhs demo/out/build.tape
 rm -f demo/out/build.tape
 if [ -n "${DEMO_COPY_TO:-}" ]; then
