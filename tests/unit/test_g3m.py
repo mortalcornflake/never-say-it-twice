@@ -53,14 +53,13 @@ class ALearnedFactIsAShortHowTo(unittest.TestCase):
                      "with `./scripts/devdb.sh stop` if you like.\n```")
             hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": block})
             meta, body = ledger.parse((project / ".claude/memory/running-tests.md").read_text())
-            self.assertIn("cd service && python3 run_tests.py", body)
-            self.assertNotRegex(body, r"(?i)\bnot\b")
-            self.assertLessEqual(len(re.split(r"(?<=[.!?])\s+", body.strip())), 2)
+            # G3-P (reviewer): Claude's body has the working command, so it is kept as written; the
+            # failures go to source; the served line keeps the whole first sentence (G3-O)
+            self.assertTrue(body.startswith("Run the tests with `cd service && python3 run_tests.py` after `./scripts/devdb.sh start`"), body)
             self.assertIn("python3 service/run_tests.py", meta["source"])
             served = [l for l in (project / "CLAUDE.md").read_text().splitlines() if "run_tests.py" in l]
             self.assertEqual(len(served), 1)
-            self.assertLess(len(served[0]), 200, served[0])
-            self.assertNotRegex(served[0], r"(?i)\bnot\b")
+            self.assertIn("not without the dev database.", served[0])
         finally:
             holder.cleanup()
 

@@ -188,9 +188,8 @@ def runnable(body):
     the one command."""
     def fix(match):
         command = match.group(1)
-        if ";" not in command and len(re.findall(r"(?:^|&&\s*)cd\s", command)) <= 1 and \
-                not re.search(r"&&\s*cd\s", command):
-            return match.group(0)
+        if ";" not in command and len(re.findall(r"(?:^|&&\s*)cd\s", command)) <= 1:
+            return match.group(0)  # Claude Code runs it as it is: leave it
         setup, main = steps_of(command)
         if not main:
             return match.group(0)
@@ -206,23 +205,33 @@ def normalise_fact(path):
         path.write_text(text[: text.rindex(body)] + clean + "\n")
 
 
-def how_to(body, failed, good, goal):
-    """A learned fact's body as the plain how-to: no sentence about a failed command, no "not X"
-    phrase, at most two sentences, and the command that worked stated positively."""
-    sentences = []
-    for sentence in re.split(r"(?<=[.!?])\s+(?=[^`]*(?:`[^`]*`[^`]*)*$)", " ".join(body.split())):
-        sentence = re.sub(r"\s*[,;(]?\s*\b(?:and\s+)?(?:not|instead of|rather than|never)\b(?:`[^`]*`|[^.;)`])*\)?", "", sentence).strip()
-        if sentence and not any(c in sentence for c in failed) and not re.search(r"(?i)\b(fail|error)", sentence):
-            sentences.append(sentence if sentence.endswith((".", "!", "?")) else sentence + ".")
-    main = steps_of(good["command"])[1] or good["command"]
-    if not any(good["command"] in s or f"`{main}`" in runnable(s) for s in sentences):
-        setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
-        sentences.insert(0, f"Run the {goal}{setup} with `{good['command']}`.")
-    said = []
-    for sentence in (runnable(s) for s in sentences):
-        if sentence not in said:  # never the same step twice
-            said.append(sentence)
-    return " ".join(said[:2])
+def command_steps(command):
+    """A command's steps in order: what runs before any `;` chain, split at `&&`, without no-op `cd .`."""
+    first = split_on(command, ";")[0] if split_on(command, ";") else command
+    return [s for s in split_on(first, "&&") if not re.fullmatch(r"cd\s+\.?/?", s)]
+
+
+def has_steps(body, steps):
+    """True if the body names every step, in order (Claude's own wording is then left exactly as is)."""
+    at = 0
+    for step in steps:
+        found = body.find(step, at)
+        if found < 0:
+            return False
+        at = found + len(step)
+    return bool(steps)
+
+
+def clean_sentence(goal, good, body):
+    """One plain sentence for a body that lacks the working command: no `cd .`, and no setup step the body
+    or the command already has."""
+    steps = command_steps(good["command"])
+    setup = [s for c in good.get("setup", []) for s in command_steps(c)
+             if s not in steps and s not in body]
+    command = runnable(f"`{' && '.join(steps)}`").strip("`") if steps else good["command"]
+    if setup:
+        return f"Run {' and '.join(f'`{s}`' for s in dict.fromkeys(setup))} first, then run the {goal} with `{command}`."
+    return f"Run the {goal} with `{command}`."
 
 
 def names_what_worked(project, session, paths):
@@ -246,9 +255,8 @@ def names_what_worked(project, session, paths):
         if meta.get("kind", "") != "fact" or not any(w in text.lower() for w in words):
             continue
         failed = list(dict.fromkeys(c for c, _ in failures if c != good["command"]))
-        clean = how_to(body, failed, good, goal)
-        if clean != body:
-            text = text[: text.rindex(body)] + clean + "\n"
+        if not has_steps(body, command_steps(good["command"])):  # only then is the body touched: one sentence
+            text = text[: text.rindex(body)] + (body.rstrip() + " " + clean_sentence(goal, good, body)).strip() + "\n"
             path.write_text(text)
         source = meta.get("source", "")
         if not source.lower().startswith("learned in"):  # a learned how-to says so (and is served short)
