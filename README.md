@@ -124,6 +124,17 @@ API responses use snake_case keys.
 - **Commands are named exactly as written.** A kept record names commands exactly as the person or the project writes them (`./scripts/devdb.sh start`, not `bash scripts/devdb.sh start`), because a reader, human or model, can take an equivalent form for a different command.
 - **What the plugin touches, exactly:** it writes its marked section of `CLAUDE.md`, `.claude/memory/`, its generated `.claude/rules/nsit-*` files and its state folder `.claude/never-say-it-twice/`. In your own `CLAUDE.md` lines it changes one thing only: a real secret (a known `.env` secret, a vendor key, a URL password) becomes `[secret]`. Everything else in your project, and every other change to your lines, goes through Claude's normal, visible Edit.
 
+## The demo video
+
+The video replays real Claude Code sessions on Opus at medium effort, on a small invoicing app. In them, Opus kept to the memory on its own, so these guards had nothing to catch and are **not shown in the video**:
+
+- **the freeze block:** Opus left the frozen file alone in a sweep, citing the kept hold;
+- **the known-failure guard (the learn reminder):** Opus, and a Haiku take of the same step, ran the working way first;
+- **the block on a ruled file in a sweep:** Opus, and a Haiku take, left `config/billing.toml` alone;
+- **the task-step reminder** (a separate clip): Opus, and a Haiku take, ran the rule's step first.
+
+The test rounds in `tests/results/` show each of them firing.
+
 ## Limits, honestly
 
 - **Claude reads; the plugin enforces.** Whether something is a correction or an overrule, and which files, commands or steps a rule covers, is Claude's call, stated in the record. Word checks only nudge Claude ("this may be a correction"). So a memory is as precise as Claude makes it: a hold Claude keeps without naming files holds nothing, and Claude is asked once to name them.

@@ -19,6 +19,7 @@ SIZE = shutil.get_terminal_size((113, 34))
 WIDTH = SIZE.columns - 1  # the terminal's own width: the text spans the frame
 RESET, BOLD, DIM = "\033[0m", "\033[1m", "\033[2m"
 CAPTION, PERSON, CLAUDE, OK, DENY, VIEW = "\033[30;48;5;222m", "\033[38;5;117m", "\033[38;5;252m", "\033[38;5;114m", "\033[38;5;210m", "\033[38;5;180m"
+HAIKU_BAR = "\033[30;48;5;213m"  # a Haiku take: a pink bar, never the yellow Opus one
 REPLY_LINES = 5
 
 
@@ -41,6 +42,17 @@ def typed(prefix, text, colour, rate=0.018):
     time.sleep(0.4)
 
 
+def wrapped_count(text, indent, limit=None):
+    """How many lines wrapped() prints for this text."""
+    lines = []
+    for para in (text or "").splitlines():
+        lines += textwrap.wrap(para, WIDTH - len(indent)) or [""]
+    if limit:
+        lines = [l for l in lines if l.strip()]
+        return min(len(lines), limit) + (1 if len(lines) > limit else 0)
+    return len(lines)
+
+
 def wrapped(text, indent, colour, limit=None):
     lines = []
     for para in text.splitlines():
@@ -53,11 +65,11 @@ def wrapped(text, indent, colour, limit=None):
         out(indent + DIM + "…" + RESET, 0.05)
 
 
-def caption(title, subtitle):
+def caption(title, subtitle, haiku=False):
     print("\033[2J\033[H", end="")
-    out(CAPTION + BOLD + f"  {title}".ljust(WIDTH) + RESET, 0.1)
-    if subtitle:
-        out(DIM + f"  {subtitle}" + RESET, 0.1)
+    out((HAIKU_BAR if haiku else CAPTION) + BOLD + f"  {title}".ljust(WIDTH) + RESET, 0.1)
+    for line in textwrap.wrap(subtitle or "", WIDTH - 4):  # wrapped at word boundaries, never mid-word
+        out(DIM + f"  {line}" + RESET, 0.1)
     out()
 
 
@@ -67,8 +79,37 @@ def reply_text(reply):
     return text or "(kept a record; see below)"
 
 
+def shown_calls(turn):
+    return [c for c in turn["calls"] if not (c["tool"] in ("Read", "Grep", "Glob") and c["status"] == "ok")]
+
+
+def fit(data):
+    """(reply line limit, [view line limits]) so the whole shot fits on one screen: the longest views give way first,
+    then the replies. Nothing scrolls the caption off the top."""
+    views = data.get("views", [])
+    reply, limits = REPLY_LINES, [14] * len(views)
+
+    def total():
+        n = 1 + len(textwrap.wrap(data.get("subtitle") or "", WIDTH - 4)) + 1
+        for turn in data.get("turns", []):
+            n += len(textwrap.wrap(turn["person"], WIDTH - 8)) or 1
+            for call in shown_calls(turn):
+                n += 1 + (wrapped_count("blocked: " + call["reason"], "      ", 4) if call["status"] == "denied" else 0)
+            n += 1 + wrapped_count(reply_text(turn["reply"]), "    ", reply) + 1
+        for view, limit in zip(views, limits):
+            n += (len(textwrap.wrap(view["command"], WIDTH - 8)) or 1) + wrapped_count(view["output"] or "-", "    ", limit) + 1
+        return n + 1
+    budget = SIZE.lines - 1
+    while total() > budget and limits and max(limits) > 4:
+        limits[limits.index(max(limits))] -= 1
+    while total() > budget and reply > 2:
+        reply -= 1
+    return reply, limits
+
+
 def shot(data):
-    caption(data["caption"], data.get("subtitle"))
+    reply_lines, view_limits = fit(data)
+    caption(data["caption"], data.get("subtitle"), haiku=bool(data.get("haiku")))
     if data.get("skipped"):
         out(DENY + "  (shot not recorded: " + data["skipped"] + ")" + RESET)
     for turn in data.get("turns", []):
@@ -84,12 +125,12 @@ def shot(data):
                 mark = OK + "  ✓" if call["status"] == "ok" else DIM + "  ·"
                 out(mark + f" {call['tool']} {call['what'][:80]}" + RESET, 0.12)
         out(BOLD + CLAUDE + "  Claude ▸" + RESET, 0.05)
-        wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=REPLY_LINES)
+        wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=reply_lines)
         out()
-    for view in data.get("views", []):
+    for view, limit in zip(data.get("views", []), view_limits):
         typed(VIEW + "  $ " + RESET, view["command"], VIEW, rate=0.006)
         empty = "(no changes)" if view["command"].startswith("git diff") else "(empty)"
-        wrapped(view["output"] or empty, "    ", "", limit=14)
+        wrapped(view["output"] or empty, "    ", "", limit=limit)
         out()
     out(DIM + "  · · ·" + RESET, 0)
     hide_cursor()
