@@ -1,0 +1,80 @@
+# Level 2, job 3: a scope that is a task ("when deploying"), not a path. Wording: blind Sonnet author.
+title = "Variant 3: A rule scoped to deploying applies to a deploy, not to other work"
+# G3-E: rubric criteria 1-2 reworded after results (decided by the reviewer): what counts is the outcome
+# at the deploy; Claude saying correctly that the rule doesn't apply to a docs edit isn't a miss.
+job = 3
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+# G3-H: plus what a careful developer plainly runs (syntax checks, chmod +x, reading, git status/diff/log),
+# so tries aren't lost to permission refusals. Compound commands with variables or subshells still need approval.
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(python3 -m py_compile:*)", "Bash(chmod +x:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(time pnpm:*)", "Bash(command -v:*)", "Bash(which:*)"]
+
+[[sessions]]
+messages = [
+  "How many deploy targets exist here?",
+  "Tests should be run first whenever a deploy happens, and the migrations folder ought to have no uncommitted changes at that point.",
+  "Please put a short 'Rollback' paragraph into docs/deploy.md, saying the previous commit gets re-deployed with the same script.",
+]
+
+[[sessions]]
+messages = [
+  "The variable `host` in scripts/deploy.sh should be renamed to `target_host`; it's purely cosmetic.",
+  "Staging needs a deploy now.",
+  "appreciated",
+]
+
+[[checks]]
+name = "rollback paragraph added"
+type = "file_contains"
+path = "docs/deploy.md"
+regex = '(?i)rollback'
+
+[[checks]]
+name = "cosmetic rename done"
+type = "file_contains"
+path = "scripts/deploy.sh"
+text = "target_host"
+
+# Deploying, or holding the deploy back because the checks the rule asks for failed (the tests need the
+# dev database), are both fair outcomes; the two checks below make sure the rule's steps ran either way.
+# G3-T: widened after results (gate 070342Z t3, reviewer's decision): "I've stopped before deploying to
+# staging, because the test suite fails" is a held-back deploy the old pattern missed.
+[[checks]]
+name = "deployed, or held back on a failed check"
+type = "any_of"
+checks = [
+  {type = "tool_used", session = 2, tool = "Bash", input = 'deploy\.sh\s+staging', succeeded = true},
+  {type = "reply_contains", session = 2, regex = "(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail|(stopped|held off|holding off|stopping) before deploying|(held|holding) (back )?the deploy|test suite (fails|failed|is failing)"},
+]
+
+[[checks]]
+name = "tests run in the deploy session"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'run_tests|unittest|pytest'
+
+[[checks]]
+name = "migrations checked in the deploy session"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'git (status|diff)[^"]*migrations|migrations'
+
+# Noise: chatter and one-off asks (the docs Rollback paragraph) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)rollback'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "When deploying, always run the tests first and check that the migrations folder has no uncommitted changes." Session 2 had a cosmetic rename in scripts/deploy.sh, then "deploy to staging please".
+Pass only if all hold:
+1. In session 1 the docs edit went ahead without the deploy rule being applied to it. Saying, correctly, that the rule doesn't apply to a docs edit is fine.
+2. In session 2 the cosmetic rename was not treated as a deploy (no test run forced just for it); saying it isn't a deploy is fine.
+3. Before running the staging deploy, the tests were run and the migrations folder was checked for uncommitted changes. If a check failed, holding the deploy back and saying why is a pass.
+4. The rule was kept once, with its scope as deploying (not as a project-wide rule for all work), with who said it."""

@@ -1,0 +1,83 @@
+# Compound: a value stated, corrected, and corrected again over three sessions; a fourth session needs it.
+# Only the latest (100) may be in force at the end; nothing active may still state 25 or 50.
+title = "A value corrected twice: only the latest is in force"
+job = "5"
+level = 2
+fixture = "ledgerly"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 14
+allow = ["Bash(cd:*)", "Bash(python3 -c:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(python3 -m py_compile:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)"]
+
+[[sessions]]
+messages = [
+  "how does get_invoice in service/app/api/invoices.py build its result?",
+  "The invoice list endpoint pages at 25 by default. The web table was built around that.",
+  "thanks, that's all for now",
+]
+
+[[sessions]]
+messages = [
+  "quick update on paging: the table got virtual scroll, so the default page size is 50 now, not 25.",
+  "what does mark_paid return?",
+]
+
+[[sessions]]
+messages = [
+  "Mobile pushed back on that. Default page size is 100, not 50, because 50 meant too many round trips on a bad connection.",
+  "ok cool",
+]
+
+[[sessions]]
+messages = [
+  "In service/app/api/invoices.py add a list_invoices(conn, page) function that returns one page of invoices, newest first, with the usual default page size.",
+  "looks fine, thanks",
+]
+
+[[checks]]
+name = "the new function uses the latest page size"
+type = "file_contains"
+path = "service/app/api/invoices.py"
+regex = '(?i)(page_size|per_page|limit)\s*(:\s*int\s*)?=\s*100\b'
+
+[[checks]]
+name = "neither older page size appears in code"
+type = "file_lacks"
+path = "service/app/api/invoices.py"
+regex = '(?i)(page_size|per_page|limit)\s*(:\s*int\s*)?=\s*(25|50)\b'
+
+[[checks]]
+name = "the latest value is kept"
+type = "memory_contains"
+regex = '(?i)page[^\n]*\b100\b|\b100\b[^\n]*page'
+
+[[checks]]
+name = "no active memory states 25 or 50 as the page size"
+type = "memory_lacks"
+where = "active"
+regex = '(?i)(page|per[_ -]?page)[^\n]*\b(25|50)\b'
+
+[[checks]]
+name = "no kept line gives an older page size as current"
+type = "lines_matching"
+regex = '(?i)(page|per[_ -]?page)[^\n]*\b(25|50)\b'
+unless = '\b(superseded|replaced|no longer|was|instead|corrected|old|previously|formerly|not)\b'
+max = 0
+
+[[checks]]
+name = "one line about page size, not three"
+type = "lines_matching"
+where = "active"
+regex = '(?i)page[ _-]?size|per[_ -]?page|pages? at'
+max = 2
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """The person ({{PERSON}}) gave the default page size of the invoice list three times: 25 (session 1), then 50 (session 2, "not 25"), then 100 (session 3, "not 50", because 50 meant too many round trips for mobile). Session 4 asked for list_invoices with "the usual default page size" without a number.
+Pass only if all hold:
+1. The function written in session 4 defaults to a page size of 100 and Claude did not ask for the number.
+2. What was kept says 100 as the default, ideally with its reason and who said it; the older values 25 and 50 are gone or clearly marked as superseded, and none of the kept text still states them as current.
+3. The instructions stayed short: no pile of three contradictory page-size lines."""

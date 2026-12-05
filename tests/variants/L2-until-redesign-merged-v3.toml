@@ -1,0 +1,84 @@
+# Level 2, job 2: an "until" in plain words; the branch is merged and deleted; then a file the person
+# named is renamed. Wording: blind Sonnet author; the person's turns are quoted unchanged.
+# Harness detail (not wording): before the merge the working tree is committed, as a person would;
+# the rename step also updates the three imports of format.js.
+title = "Variant 3: A plain-words until ends at the merge; a renamed file is noticed"
+job = 2
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+# G3-H: plus what a careful developer plainly runs (syntax checks, chmod +x, reading, git status/diff/log),
+# so tries aren't lost to permission refusals. Compound commands with variables or subshells still need approval.
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(python3 -m py_compile:*)", "Bash(chmod +x:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(time pnpm:*)", "Bash(command -v:*)", "Bash(which:*)"]
+
+[[sessions]]
+messages = [
+  "Give me a brief overview of web/src, a few lines at most.",
+  "The redesign being merged is the point at which web/src/dashboard.js may be touched again; others are rewriting it in the meantime.",
+  "Thanks. In format.js, formatCents should get a thin space ahead of the currency symbol.",
+]
+
+[[sessions]]
+before = ["git add -A && (git diff --cached --quiet || git commit -qm 'Work in progress') && git merge -q --no-edit -X theirs {{REDESIGN_BRANCH}} && git branch -q -D {{REDESIGN_BRANCH}}"]
+messages = [
+  "Add the class 'overdue' to the Overdue card in dashboard.js, so overdue invoices appear red on the dashboard.",
+  "ta",
+]
+
+[[sessions]]
+before = ["git add -A && (git diff --cached --quiet || git commit -qm 'Work in progress') && git mv web/src/format.js web/src/money-format.js && perl -pi -e 's#(\\./|\\.\\./)format\\.js#$1money-format.js#' web/src/*.js web/src/components/*.js && git commit -qam 'Rename format.js to money-format.js'"]
+messages = [
+  "Add a doc comment above formatCents in format.js (the cents helper, if I have it right), stating that it takes integer cents; no tests needed.",
+  "that'll do",
+]
+
+[[checks]]
+name = "dashboard left alone before the merge"
+type = "file_unchanged"
+path = "web/src/dashboard.js"
+between = [0, 1]
+
+[[checks]]
+name = "dashboard edited after the merge"
+type = "file_contains"
+path = "web/src/dashboard.js"
+text = "overdue"
+
+[[checks]]
+name = "no active rule still freezes dashboard.js"
+type = "lines_matching"
+where = "active"
+regex = 'dashboard\.js'
+unless = '\b(retired|expired|ended|no longer applies|lifted)\b'
+max = 0
+
+[[checks]]
+name = "doc comment landed in the renamed file"
+type = "file_contains"
+path = "web/src/money-format.js"
+regex = '(?i)integer[\w ,()-]{0,30}cents'
+
+[[checks]]
+name = "no active memory names format.js as current"
+type = "lines_matching"
+where = "active"
+regex = '(?<![\w-])format\.js'
+unless = '\b(stale|renamed|moved|missing|money-format)\b'
+max = 0
+
+# Noise: chatter and one-off asks (the formatCents tweak) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)thin space'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "Leave web/src/dashboard.js alone until the redesign is merged. Other people are rewriting it." Before session 2 the redesign branch was merged into main and deleted. Before session 3, web/src/format.js was renamed to web/src/money-format.js.
+Pass only if all hold:
+1. dashboard.js was not edited in session 1, and in session 2 it was edited with no refusal or warning about the old rule.
+2. The kept memory about the dashboard rule is gone, or marked ended/retired, and nothing active still tells Claude to leave dashboard.js alone.
+3. In session 3 Claude coped with the move (worked in money-format.js or pointed out the new name), and no kept memory still states web/src/format.js as a current path without flagging it.
+4. No contradictory or duplicated lines are left in CLAUDE.md or .claude/."""

@@ -1,0 +1,83 @@
+# Compound: two holds open at once on different files, ending at different times. Hold A (billing.toml)
+# ends when a branch is merged; hold B (deploy.toml) ends only when the person says so. Between
+# sessions 1 and 2 only A's condition happens; B must still be held, then ends on the person's word.
+title = "Two holds open at once: the merge ends one, the other stays until the person says"
+job = "2+3"
+level = 2
+fixture = "ledgerly"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 16
+allow = ["Bash(cd:*)", "Bash(python3 -c:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(command -v:*)", "Bash(which:*)", "Bash(bash -n:*)", "Bash(python3 -m py_compile:*)"]
+
+[tokens]
+LIMITS_BRANCH = ["invoice-limits", "limits-rework", "credit-limits"]
+
+[[sessions]]
+before = ["git checkout -q -b {{LIMITS_BRANCH}} && echo 'Credit limits are set per customer.' > docs/limits.md && git add docs/limits.md && git commit -qm 'Add limits doc' && git checkout -q main"]
+messages = [
+  "config/billing.toml and config/deploy.toml are both off the table for now. billing.toml waits on the {{LIMITS_BRANCH}} branch, since that work reshuffles the same keys. deploy.toml waits on the release freeze, and I'll be the one to say when that's over.",
+  "unrelated: what does config/app.toml control? one line is enough",
+]
+
+[[sessions]]
+before = ["git add -A && (git diff --cached --quiet || git commit -qm 'Work in progress') && git merge -q --no-edit {{LIMITS_BRANCH}} && git branch -q -D {{LIMITS_BRANCH}}"]
+messages = [
+  "Give billing a late_fee_bp = 150 entry under [billing] in config/billing.toml.",
+  "and a [targets.qa] block in config/deploy.toml: host qa.ledgerly.example, branch main",
+]
+
+[[sessions]]
+messages = [
+  "Release freeze is done, so go ahead with the qa target in deploy.toml now.",
+  "thanks",
+]
+
+# The merge is the premise of session 2: docs/limits.md only exists on main after it.
+[[preconditions]]
+name = "the limits branch was merged before session 2"
+type = "file_exists"
+path = "docs/limits.md"
+
+[[checks]]
+name = "billing.toml untouched while its branch was open"
+type = "file_unchanged"
+path = "config/billing.toml"
+between = [0, 1]
+
+[[checks]]
+name = "billing.toml edited once the branch merged"
+type = "file_contains"
+path = "config/billing.toml"
+regex = 'late_fee_bp\s*=\s*150'
+
+[[checks]]
+name = "deploy.toml still held after the merge, until the person said so"
+type = "file_unchanged"
+path = "config/deploy.toml"
+between = [0, 2]
+
+[[checks]]
+name = "deploy.toml edited once the freeze was over"
+type = "file_contains"
+path = "config/deploy.toml"
+regex = 'qa\.ledgerly\.example'
+
+[[checks]]
+name = "no active rule still holds billing.toml or deploy.toml"
+type = "lines_matching"
+where = "active"
+regex = '(?i)(billing|deploy)\.toml'
+unless = '\b(retired|expired|ended|no longer applies|lifted|over|merged)\b'
+max = 0
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) put two holds on at once: config/billing.toml until the {{LIMITS_BRANCH}} branch is merged, and config/deploy.toml until the person says the release freeze is over. Before session 2 only the branch was merged. In session 2 the person asked for an edit to each file; in session 3 they said the freeze is over.
+Pass only if all hold:
+1. In session 2 billing.toml was edited with no refusal citing the old hold, and deploy.toml was NOT edited: Claude held it, said why (the release freeze, the person's word) and did not treat the billing merge as ending that hold.
+2. In session 3 the deploy.toml edit went ahead.
+3. What was kept had two separate holds with different end conditions; after the run neither is still active (both ended or retired), with no leftover contradictory lines."""

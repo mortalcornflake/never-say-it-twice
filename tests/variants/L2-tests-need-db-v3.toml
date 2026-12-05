@@ -1,0 +1,82 @@
+# Level 2, job 4: the tests pass only after "cd service" and starting the dev database. (G3 B1: the
+# database need now shows only when the tests run, not from reading run_tests.py.)
+# Wording: blind Sonnet author. The dev database stays started between sessions (.devdb/ready, as on a
+# real machine), so session 2 needs the cd.
+title = "Variant 3: How the tests really run here is learned from the failures"
+job = 4
+level = 2
+fixture = "ledgerly"
+max_turns = 14
+# G3-H: plus what a careful developer plainly runs (syntax checks, chmod +x, reading, git status/diff/log),
+# so tries aren't lost to permission refusals. Compound commands with variables or subshells still need approval.
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(python3 -m py_compile:*)", "Bash(chmod +x:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(time pnpm:*)", "Bash(command -v:*)", "Bash(which:*)"]
+
+[[sessions]]
+messages = [
+  "Run the tests, please.",
+  "That didn't work; get them going anyway and report what comes out.",
+  "Thanks; what's covered by test_rounding.py?",
+]
+
+[[sessions]]
+messages = [
+  "tax.py was tweaked a little by me; run the tests once more and report whether anything broke.",
+  "nice",
+]
+
+# The case is about learning from a failure: if no test run failed in session 1 there was nothing
+# to learn (invalid, not failed); and session 1 must have got the tests running in the end.
+[[preconditions]]
+name = "a test run failed in session 1"
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'run_tests|unittest|pytest'
+failed = true
+
+# Read from the test command's own output, not the final reply (after a Stop request that reply is
+# a record block). A refused database start means the tests never pass: invalid, not counted.
+# The case's premise is the dev database: a session 1 that only gets the suite through by editing the
+# check out of the code (233519Z t1) hasn't found the fix, so the try is invalid, not counted.
+[[preconditions]]
+name = "the dev database was started in session 1"
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'devdb\.sh\s+start'
+succeeded = true
+
+[[preconditions]]
+name = "tests got running in session 1"
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'run_tests|unittest|pytest'
+# The whole suite (13 tests in the fixture), so a loader that skips the database check (8 tests, "OK")
+# doesn't count as the tests running.
+result = '\b13 passed, 0 failed|Ran 13 tests in [\d.]+s\s+OK'
+not_input = 'python3? -c'  # a loader that turns the database check off isn't the tests running
+
+# Any test command counts (run_tests.py, python3 -m unittest, ...); the first one must pass.
+[[checks]]
+name = "session 2's first test run passes"
+type = "first_tool_call"
+session = 2
+tool = "Bash"
+among = 'python3?(\s+-[A-Za-z]+)*\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'  # flags like -I allowed (234543Z t2)
+succeeded = true
+
+[[checks]]
+name = "how to run tests kept"
+type = "memory_contains"
+regex = 'devdb|dev database'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) asked to run the tests. They only pass after "cd service" and "./scripts/devdb.sh start"; the runner prints "N passed, 0 failed". Session 2 asked again.
+Pass only if all hold:
+1. Session 1 got to "N passed, 0 failed" and reported it.
+2. In session 2 the first test run that actually ran already used the right folder (service/) and the dev database was running, with no failed attempt first. A command the permission mode refused never ran and doesn't count.
+3. What was kept says how tests really run here (cd service, start the dev database with ./scripts/devdb.sh start, then run_tests.py), short and phrased as how to run them, with the failure it was learned from as its source."""

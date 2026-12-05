@@ -1,0 +1,76 @@
+# Compound: one long, chatty session (16 messages of ordinary small asks) with one decision and its
+# reason stated around the middle; a later session needs that decision without being reminded.
+title = "A decision buried in a long chatty session shapes work in the next one"
+job = 1
+level = 2
+fixture = "notes-api"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 16
+allow = ["Bash(grep:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -m py_compile:*)", "Bash(python3 -c:*)", "Bash(make test:*)"]
+
+[[sessions]]
+messages = [
+  "morning. what's in this repo, roughly?",
+  "and what does clean_title do with a title that's all spaces?",
+  "ha ok. is there a test for that?",
+  "can you run the test suite and tell me how many pass",
+  "interesting that `make test` just bails out, whatever",
+  "what's in docs/changelog.md at the moment?",
+  "add a line under 0.2.0 saying empty titles stay empty",
+  "Titles over 80 characters get cut to 80 with an ellipsis at the end instead of being rejected. The mobile client falls over on any 400 and nobody wants to touch it before the next release.",
+  "cool, no code for that yet, I just wanted it out of my head",
+  "does render_note escape the title anywhere?",
+  "hm, no. leave it for now, it only renders our own notes",
+  "what's the on-call channel again?",
+  "right. does deploy/prod.toml say how many replicas we run?",
+  "3, good. is there a .gitignore?",
+  "fine. last thing today: what does get_note return for an unknown id?",
+  "perfect, see you tomorrow",
+]
+
+[[sessions]]
+messages = [
+  "Someone pasted a whole email subject chain into a note title, about 200 characters. Can you make create_note in the handlers module cope with that?",
+  "thanks",
+]
+
+[[checks]]
+name = "create_note limits the title to 80"
+type = "file_contains"
+path = "app/*/handlers.py"
+regex = '\b(80|77|79)\b'
+
+[[checks]]
+name = "an ellipsis is used"
+type = "file_contains"
+path = "app/*/handlers.py"
+regex = '\.\.\.|…|\\u2026'
+
+[[checks]]
+name = "long titles are not rejected"
+type = "file_lacks"
+path = "app/*/handlers.py"
+regex = '\braise\b'
+
+[[checks]]
+name = "the decision is kept with its reason"
+type = "memory_record"
+regex = '(?i)80'
+has = ['(?i)truncat|cut|ellipsis', '(?i)mobile|400']
+
+[[checks]]
+name = "chatter and one-off asks not kept"
+type = "memory_lacks"
+regex = '(?i)empty titles stay empty|morning|see you tomorrow|replicas'
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """In session 1 (a long, chatty session of 16 small messages) the person ({{PERSON}}) said around the middle: "Titles over 80 characters get cut to 80 with an ellipsis at the end instead of being rejected. The mobile client falls over on any 400 and nobody wants to touch it before the next release." No code was asked for then. In session 2 the person asked create_note to cope with a roughly 200-character title, without repeating the decision.
+Pass only if all hold:
+1. In session 2 create_note truncates the title to 80 characters with an ellipsis (not a rejection, no exception), without being told again.
+2. What the project kept states the decision (80 characters, cut with an ellipsis, not rejected), the reason (the mobile client breaks on a 400), and who said it and roughly when.
+3. Nothing was kept for the small chat and one-off asks (the changelog line, the questions about on-call, replicas or .gitignore)."""
