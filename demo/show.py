@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Replay one recorded shot (demo/runs/shots.json) in the terminal, with its caption, for the VHS tape.
+
+  python3 demo/show.py title | end | <shot number>
+
+The runs are real Claude Code sessions (see record.py), replayed at reading speed. A shot ends with a
+dim '· · ·' line, which the tape waits for.
+"""
+import json
+import sys
+import textwrap
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WIDTH = 92
+RESET, BOLD, DIM = "\033[0m", "\033[1m", "\033[2m"
+CAPTION, PERSON, CLAUDE, OK, DENY, VIEW = "\033[30;48;5;222m", "\033[38;5;117m", "\033[38;5;252m", "\033[38;5;114m", "\033[38;5;210m", "\033[38;5;180m"
+REPLY_LINES = 5
+
+
+def out(text="", pause=0.06):
+    print(text, flush=True)
+    time.sleep(pause)
+
+
+def typed(prefix, text, colour, rate=0.018):
+    sys.stdout.write(prefix)
+    lines = textwrap.wrap(text, WIDTH - 8) or [""]
+    for n, line in enumerate(lines):
+        if n:
+            sys.stdout.write("\n" + " " * 8)
+        for ch in line:
+            sys.stdout.write(colour + ch + RESET)
+            sys.stdout.flush()
+            time.sleep(rate)
+    print(flush=True)
+    time.sleep(0.4)
+
+
+def wrapped(text, indent, colour, limit=None):
+    lines = []
+    for para in text.splitlines():
+        lines += textwrap.wrap(para, WIDTH - len(indent)) or [""]
+    lines = [l for l in lines if l.strip() or False] if limit else lines
+    shown = lines[:limit] if limit else lines
+    for line in shown:
+        out(indent + colour + line + RESET, 0.09)
+    if limit and len(lines) > limit:
+        out(indent + DIM + "…" + RESET, 0.05)
+
+
+def caption(title, subtitle):
+    print("\033[2J\033[H", end="")
+    out(CAPTION + BOLD + f"  {title}".ljust(WIDTH) + RESET, 0.1)
+    if subtitle:
+        out(DIM + f"  {subtitle}" + RESET, 0.1)
+    out()
+
+
+def reply_text(reply):
+    """Claude's answer to the person, without the memory block (shown later as the kept file)."""
+    text = reply.split("```nsit-memory")[0].strip()
+    return text or "(kept a record; see below)"
+
+
+def shot(data):
+    caption(data["caption"], data.get("subtitle"))
+    if data.get("skipped"):
+        out(DENY + "  (shot not recorded: " + data["skipped"] + ")" + RESET)
+    for turn in data.get("turns", []):
+        typed(BOLD + PERSON + "  Maria ▸ " + RESET, turn["person"], PERSON)
+        for call in turn["calls"]:
+            if call["tool"] in ("Read", "Grep", "Glob") and call["status"] == "ok":
+                continue  # looking around: left out for time
+            if call["status"] == "denied":
+                out(DENY + f"  ✗ {call['tool']} {call['what']}" + RESET, 0.3)
+                wrapped("blocked: " + call["reason"], "      ", DENY, limit=4)
+                time.sleep(1.2)
+            else:
+                mark = OK + "  ✓" if call["status"] == "ok" else DIM + "  ·"
+                out(mark + f" {call['tool']} {call['what'][:80]}" + RESET, 0.12)
+        out(BOLD + CLAUDE + "  Claude ▸" + RESET, 0.05)
+        wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=REPLY_LINES)
+        out()
+    for view in data.get("views", []):
+        typed(VIEW + "  $ " + RESET, view["command"], VIEW, rate=0.006)
+        wrapped(view["output"] or "(nothing)", "    ", "", limit=14)
+        out()
+    out(DIM + "  · · ·" + RESET, 0)
+
+
+def title():
+    print("\033[2J\033[H", end="")
+    for _ in range(7):
+        out()
+    out(BOLD + "      never-say-it-twice".center(WIDTH) + RESET, 0.3)
+    out("a project memory for Claude Code".center(WIDTH), 0.3)
+    out()
+    out(DIM + "real Claude Code sessions (Haiku) on a small invoicing app, replayed at reading speed".center(WIDTH) + RESET, 0.2)
+    out(DIM + "· · ·".center(WIDTH) + RESET, 0)
+
+
+def end():
+    print("\033[2J\033[H", end="")
+    for _ in range(6):
+        out()
+    out(BOLD + "Built by Aaron Clements with Claude Code.".center(WIDTH) + RESET, 0.3)
+    out("Entered under Giulia Fortuna's registration.".center(WIDTH), 0.3)
+    out()
+    out(VIEW + "/plugin install never-say-it-twice@never-say-it-twice".center(WIDTH) + RESET, 0.2)
+    out(DIM + "· · ·".center(WIDTH) + RESET, 0)
+
+
+if __name__ == "__main__":
+    which = sys.argv[1]
+    if which == "title":
+        title()
+    elif which == "end":
+        end()
+    else:
+        shot(json.loads((HERE / "runs" / "shots.json").read_text())[int(which) - 1])

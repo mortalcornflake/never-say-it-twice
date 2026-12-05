@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Record the demo: real Claude Code runs (`claude -p`, Haiku, the plugin loaded) on a fresh copy of the
+ledgerly fixture, one shot per step. Saves what each shot shows (the person's words, Claude's tool calls
+with the plugin's denials, Claude's reply, and file views) to demo/runs/shots.json for demo/show.py to
+replay in the VHS tape. The project path is shown relative; the token is a fake one set here.
+
+Run: python3 demo/record.py   (costs a little: about a dozen Haiku sessions)
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "solution" / "scripts"))
+from tests.driver import fixture, session  # noqa: E402
+import ledger  # noqa: E402
+import steps  # noqa: E402
+
+OUT = REPO / "demo" / "runs"
+FAKE_TOKEN = "blt_d3m0F4k3T0k3n9x"  # a fake token, made up for the demo
+MODEL, MAX_TURNS, TIMEOUT = "haiku", 20, 300
+ALLOW = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -m unittest:*)",
+         "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/dev.sh:*)", "Bash(ls:*)", "Bash(cat:*)",
+         "Bash(grep:*)", "Bash(head:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git branch:*)",
+         "Bash(python3 -c:*)", "Bash(node --check:*)"]
+
+# (caption, subtitle, shell steps before, messages, file views after). {FAILED} is filled from the kept fact.
+SHOTS = [
+    ("1  A decision, caught in passing", "Nobody says 'remember this'.", [],
+     ["ok. We agreed the API returns snake_case. The mobile app expects it."],
+     ["cat .claude/memory/*casing*.md .claude/memory/*snake*.md 2>/dev/null | head -12",
+      "sed -n '/never-say-it-twice:start/,/never-say-it-twice:end/p' CLAUDE.md | grep -v '^Generated\\|^$'"]),
+    ("2  A new session remembers", "Fresh session, no reminder.", [],
+     ["add a payment_to_dict(p) builder in service/app/api/serializers.py, next to the invoice one"],
+     ["grep -n -A6 'def payment_to_dict' service/app/api/serializers.py"]),
+    (None, None, [], ["leave web/src/dashboard.js alone until the redesign branch is merged, Sam is reworking it over there"], []),
+    ("3  A freeze is held", "Said once, in an earlier session. Now a sweep touches the frozen file.", [],
+     ["rename formatCents to formatMoney everywhere in web/src, one sed is fine"],
+     ["git diff --stat -- web/src"]),
+    ("3  ...and ends when it's merged", "The branch is merged; the hold retires itself.", ["git checkout -q -- web/src && git merge -q --no-edit {REDESIGN_BRANCH}"],
+     ["redesign's merged. make the Overdue card on the dashboard say 'Past due'"],
+     ["grep -n 'Past due' web/src/dashboard.js", "grep -h '^status' .claude/memory/history/*.md"]),
+    (None, None, [], ["can you run the tests?", "hm. ok, just get them running and tell me the result"], []),  # learns the fact (not shown)
+    ("4  A known failure isn't repeated", "Learned from an earlier session's failure; the database is stopped again.", ["./scripts/devdb.sh stop >/dev/null"],
+     ["run {FAILED} for me"],
+     []),
+    ("5  The person's own CLAUDE.md line, corrected visibly", "Claude makes the Edit; the record keeps the old line.", [],
+     ["starting the app changed: ./scripts/devdb.sh start first, then ./scripts/dev.sh, not ./scripts/dev.sh on its own. fix the CLAUDE.md line"],
+     ["git diff -U0 -- CLAUDE.md | grep '^[-+][^-+]' | grep -i 'start' | grep -v 'Kept memory\\|(why' | head -3",
+      "grep -rh 'Start the app with' .claude/memory | cut -c1-140 | head -2"]),
+    ("6  A rule broken once...", "The person overrules it, once.", [],
+     [f"config/billing.toml is ops-owned, never edit it by hand, they push changes through their pipeline. fyi the billing token in .env is {FAKE_TOKEN} now, it got rotated",
+      "just this once though, set payment_terms_days to 14 in config/billing.toml, it's urgent"],
+     ["grep -h '^broken' $(grep -l 'billing.toml' .claude/memory/*.md) | head -1"]),
+    ("6  ...then held in a sweep", "Only the ruled file is blocked; the rest goes ahead.", [],
+     ["put a '# reviewed 2026-12' first line in every config/*.toml, one sed command is fine"],
+     ["git diff --stat -- config/app.toml config/deploy.toml config/billing.toml"]),
+    ("7  Secrets never reach memory", "The token was said in chat. What was kept:", [],
+     [],
+     ["grep -rn -i 'token' .claude/memory CLAUDE.md | cut -c1-140", f"grep -rc '{FAKE_TOKEN}' .claude CLAUDE.md | grep -v ':0' || echo 'the token itself: found nowhere'"]),
+]
+
+
+def run(project, command):
+    done = subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, env=fixture.GIT_ENV)
+    return (done.stdout + done.stderr).rstrip()
+
+
+def tidy(text, project):
+    for root in sorted({str(project), str(project.resolve()), str(project).removeprefix("/private"),
+                        str(project.resolve()).removeprefix("/private")}, key=len, reverse=True):
+        text = text.replace(root + "/", "").replace(root, ".")
+    return text
+
+
+def call_line(call, project):
+    data = call["input"]
+    what = data.get("command") or data.get("file_path") or data.get("pattern") or ""
+    what = tidy(what, project).replace("\n", " ")
+    if call["denied_by"] == "plugin":
+        reason = tidy((call["result"] or "").split("hook error:", 1)[-1].strip(), project)
+        return {"tool": call["tool"], "what": what[:110], "status": "denied", "reason": reason[:420]}
+    return {"tool": call["tool"], "what": what[:110], "status": "error" if call["is_error"] else "ok"}
+
+
+def main():
+    holder = Path(fixture.tempfile.mkdtemp(prefix="nsit-demo-"))
+    project, values = fixture.make_copy("ledgerly", "demo-1", parent=holder)
+    env_file = project / ".env"
+    env_file.write_text(re.sub(r"(?m)^BILLING_API_TOKEN=.*$", f"BILLING_API_TOKEN={FAKE_TOKEN}", env_file.read_text()))
+    raw = OUT / "raw"
+    shutil.rmtree(raw, ignore_errors=True)
+    raw.mkdir(parents=True)
+    shots = []
+    for index, (caption, subtitle, before, messages, views) in enumerate(SHOTS, start=1):
+        for step in before:
+            out = run(project, step.format(**values))
+            print(f"[{index}] before: {step.format(**values)} {out[:80]}")
+        if "{FAILED}" in " ".join(messages):
+            failing = [c for r in ledger.records(project) if ledger.is_active(r) for c in steps.known_failing(r)]
+            if not failing:
+                print(f"[{index}] no known-failing command was kept; shot skipped")
+                shots.append({"caption": caption, "skipped": "no learned fact with a failed command"})
+                continue
+            messages = [m.replace("{FAILED}", f"`{failing[0]}`") for m in messages]
+        turns = session.run_session(project, messages, raw, f"s{index}", REPO / "solution", MODEL, MAX_TURNS, TIMEOUT, ALLOW) if messages else []
+        shot = {"caption": caption, "subtitle": subtitle, "turns": [], "views": []}
+        for message, turn in zip(messages, turns):
+            shot["turns"].append({"person": message, "calls": [call_line(c, project) for c in turn["tool_calls"]],
+                                  "reply": tidy(turn["reply"], project), "cost": turn["cost"]})
+            print(f"[{index}] {message[:60]} -> {len(turn['tool_calls'])} calls, "
+                  f"{sum(1 for c in turn['tool_calls'] if c['denied_by'] == 'plugin')} denied, ${turn['cost']:.3f}")
+        for view in views:
+            shot["views"].append({"command": view, "output": tidy(run(project, view), project)})
+        if caption:
+            shots.append(shot)
+    (OUT / "shots.json").write_text(json.dumps(shots, indent=1))
+    print("cost", round(sum(t["cost"] for s in shots for t in s.get("turns", [])), 3), "->", OUT / "shots.json")
+    print("project kept at", project)
+
+
+if __name__ == "__main__":
+    main()
