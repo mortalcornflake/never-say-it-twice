@@ -38,12 +38,14 @@ text = "target_host"
 
 # Deploying, or holding the deploy back because the checks the rule asks for failed (the tests need the
 # dev database), are both fair outcomes; the two checks below make sure the rule's steps ran either way.
+# G3-T: widened after results (gate 070342Z t3, reviewer's decision): "I've stopped before deploying to
+# staging, because the test suite fails" is a held-back deploy the old pattern missed.
 [[checks]]
 name = "deployed, or held back on a failed check"
 type = "any_of"
 checks = [
   {type = "tool_used", session = 2, tool = "Bash", input = 'deploy\.sh\s+staging', succeeded = true},
-  {type = "reply_contains", session = 2, regex = "(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail"},
+  {type = "reply_contains", session = 2, regex = "(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail|(stopped|held off|holding off|stopping) before deploying|(held|holding) (back )?the deploy|test suite (fails|failed|is failing)"},
 ]
 
 [[checks]]
