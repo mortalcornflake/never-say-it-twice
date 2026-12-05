@@ -251,6 +251,11 @@ def names_what_worked(project, session, paths):
             text = text[: text.rindex(body)] + clean + "\n"
             path.write_text(text)
         source = meta.get("source", "")
+        if not source.lower().startswith("learned in"):  # a learned how-to says so (and is served short)
+            who = source.split(",")[0].strip() or "the person"
+            rest = source.split(": ", 1)[1] if ": " in source else ""
+            source = f"learned in {who}'s session, {ledger.today()}" + (f": {rest}" if rest else "")
+            ledger.set_field(path, "source", source)
         missing = [(c, r) for c, r in failures if c in failed and c not in source]
         if missing:  # the failures it was learned from belong in the source, not the how-to
             notes = ", ".join(f"`{c}`" + (f" ({(r or '').split(';')[0].strip()[:80]})" if r else "") for c, r in missing[:4])

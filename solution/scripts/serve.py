@@ -45,13 +45,10 @@ def line_for(record):
         why = ""  # the record says the person gave no reason; the served line just leaves it out
     source = short_source(meta.get("source", ""))
     where = shorten(applies_in(record), 60)
-    limit = MAX_FACT_LINE if meta.get("kind", "").lower() == "fact" else MAX_LINE  # a how-to stays short
-    room = limit - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
-    commands = "`" in text and len(shorten(text, max(60, room * 2 // 3))) < len(text) and \
-        shorten(text, max(60, room * 2 // 3)).count("`") % 2 == 1
-    if held:  # a hold is never cut off
+    room = limit_for(record) - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
+    if held:  # the decision and its hold sentence, both whole
         why = shorten(why, max(30, room - len(text)))
-    elif commands:  # nor is a command: cut at a sentence end (the first is kept whole), the why gives way
+    else:  # never cut inside a sentence: the first is always whole, later ones only while they fit
         sentences = re.split(r"(?<=[.!?])\s+(?=[^`]*(?:`[^`]*`[^`]*)*$)", text)
         kept = sentences[0]
         for sentence in sentences[1:]:
@@ -59,10 +56,7 @@ def line_for(record):
                 break
             kept += " " + sentence
         text = kept
-        why = shorten(why, room - len(text)) if room - len(text) >= 20 else ""
-    else:
-        text = shorten(text, max(60, room * 2 // 3))
-        why = shorten(why, max(30, room - len(text)))
+        why = shorten(why, room - len(text)) if room - len(text) >= 20 else ""  # the reason gives way
     if held:
         text = text.rstrip() + (f" (until {until})" if f"until {until}".lower() not in text.lower() else "")
         if adds_are_fine(record):
@@ -86,6 +80,14 @@ def adds_are_fine(record):
         if target.is_file() and protect.DEFINITION.search(target.read_text(errors="replace")):
             return True
     return False
+
+
+def limit_for(record):
+    """A served line's length budget: short for a learned how-to (a fact learned from commands), the
+    normal one for decisions, rules and other facts. Either way the memory's first sentence is whole."""
+    learned = record["meta"].get("kind", "").lower() == "fact" and \
+        record["meta"].get("source", "").lower().startswith("learned in")
+    return MAX_FACT_LINE if learned else MAX_LINE
 
 
 def applies_in(record):

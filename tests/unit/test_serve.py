@@ -95,8 +95,9 @@ class Section(unittest.TestCase):
         (self.project / path).write_text(text)
         line = next(l for l in self.regenerate().splitlines() if l.startswith("- Receipt dates are always"))
         self.assertTrue(line.endswith("; Priya, 2026-12-04)"), line)
-        self.assertLessEqual(len(line), serve.MAX_LINE)
-        self.assertIn("…", line)
+        # G3-O (reviewer): the memory's first sentence is never cut; the reason gives way instead
+        self.assertIn(("Receipt dates are always ISO 8601 (YYYY-MM-DD), never localized, " * 4).strip(), line)
+        self.assertNotIn("why:", line)
         self.assertNotRegex(line, r"\w…\w")
 
     def test_section_has_a_size_budget(self):
