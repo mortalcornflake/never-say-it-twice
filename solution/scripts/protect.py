@@ -32,8 +32,11 @@ FORBIDS = re.compile(r"\b(never|don't|do not|must not|mustn't)\s+(hand[- ])?(edi
 WANTED = re.compile(r"\b(without|before|after|then|unless|except|and run|so that|instead of|instead)\b", re.I)
 PATHS = re.compile(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]*|[\w-]+\.(?:json|ya?ml|toml|ini|cfg|conf|env|lock|html?|md|js|ts|py))(?![\w/])")
 CLAUSES = re.compile(r"[.;:](?:\s|$)|,\s|\s+but\s+|\s+instead\s+", re.I)
-OVERRULE = re.compile(r"\bjust this once\b|\bi know (about )?(the|this|that) rule\b|"
-                      r"\b(override|overrule|ignore|bypass|break)\s+(the|this|that|our)\s+((?:[\w./-]+\s+){0,3})(rule|protection|lock)\b", re.I)
+OVERRULE = re.compile(r"\bi know (?:about )?(?:the|this|that) rule\b|"
+                      r"\b(?:override|overrule|ignore|bypass)\s+(?:the|this|that|our)\s+((?:[\w./-]+\s+){0,3})(?:rule|protection|freeze|hold)\b", re.I)
+ONCE = re.compile(r"\b(?:just\s+)?this\s+once\b", re.I)
+EDIT_VERB = re.compile(r"\b(edit|change|rename|modify|touch|write|update|set|delete|remove|run|commit|push|deploy|add)\b\s+(.*)", re.I)
+PRONOUNS = {"it", "this", "that", "them", "these", "those", "anyway"}
 NEGATION = re.compile(r"\b(don't|dont|do not|never|no|not|stop|without|won't|shouldn't|mustn't|can't)\b", re.I)
 # The forbidden command is the whole backticked text, or the words up to the clause end; never the
 # command the person recommends ("Use `npm run test:unit`, not `npm test`" forbids `npm test` only).
@@ -70,42 +73,63 @@ def forbidden_paths(text):
             object_ = WANTED.split(clause[verb.start():])[0]
             if not PATHS.search(verb.group(0)) and not about_files(clause[verb.end():]):
                 continue  # "never write real tokens into files under config/": tokens are forbidden, not config/
+            if CONDITIONAL.search(clause[verb.end():]):
+                continue  # "don't change docs/ without updating CHANGELOG.md" is a condition, not a lock
             found += [p.rstrip(".,;:`").rstrip("/") for p in PATHS.findall(object_)]
     return found
 
 
-LOCATION = re.compile(r"\b(into|in|inside|under|within|to|from)\b", re.I)
-FILE_OBJECTS = {"file", "files", "anything", "something", "it", "them", "this", "that", "these", "those", "code",
-                "folder", "folders", "directory", "contents", "content", "the", "a", "an", "any", "of", "by", "hand",
-                "its", "their", "existing", "generated", "config", "configs", "script", "scripts", "migration",
-                "migrations", "serializers", "tests", "test", "page", "pages", "here", "there", "anything,", "all"}
+NOT_FILES = {"database", "databases", "db", "token", "tokens", "key", "keys", "secret", "secrets", "credential",
+             "credentials", "data", "password", "passwords", "values", "value", "rows", "records", "env", "environment"}
+CONDITIONAL = re.compile(r"\b(without|unless|before|except|if)\b", re.I)
 
 
 def about_files(after_verb):
-    """True if what a forbidding verb acts on is files: a path right after it, or a file word ("files",
-    "anything", "it") before any location word. "real tokens into files under config/" is about tokens."""
-    head = LOCATION.split(after_verb, maxsplit=1)[0]
-    if PATHS.search(head):
-        return True
-    words = re.findall(r"[a-z]+", head.lower())
-    return all(w in FILE_OBJECTS for w in words)
+    """True if what a forbidding verb acts on is files: anything but a short list of things that aren't
+    files (the database, tokens, keys, secrets, credentials, data) before the path."""
+    match = PATHS.search(after_verb)
+    head = after_verb[:match.start()] if match else after_verb
+    return not (set(re.findall(r"[a-z]+", head.lower())) & NOT_FILES)
 
 
 def overrule(prompt):
     """None if the message doesn't overrule a rule; otherwise the words naming which rules it overrules
-    ([] for all of them). A negation just before the words doesn't count: "don't override the rule"."""
+    ([] for all of them). It must name a rule or be addressed to one: "override the payments rule", "I know
+    about the rule", or "just this once" together with what to do ("just this once, edit
+    config/payments.json" names that file; "change it, just this once" means the rule in question).
+    "This might break the lock file" or "skip the slow tests just this once" overrule nothing. A negation
+    just before it doesn't count."""
     names, found = [], False
-    for match in OVERRULE.finditer(prompt or ""):
+    prompt = prompt or ""
+    for match in OVERRULE.finditer(prompt):
         before = " ".join(prompt[:match.start()].split()[-4:])
         if NEGATION.search(before) or NEGATION.search(match.group(0)):
             continue
         found = True
-        named = [w.strip(".,").lower() for w in (match.group(5) or "").split()]
+        named = [w.strip(".,").lower() for w in (match.group(1) or "").split()]
         named = [w for w in named if w not in ("the", "this", "that", "our", "a", "an")]
         if not named:
             return []
         names += named
-    return names if found else None
+    for sentence in re.split(r"(?<=[.!?])\s+", prompt):
+        if not ONCE.search(sentence) or NEGATION.search(sentence.split(ONCE.search(sentence).group(0))[0][-30:]):
+            continue
+        verb = EDIT_VERB.search(ONCE.sub("", sentence))
+        if not verb:
+            continue  # "skip the slow tests just this once": nothing a rule protects
+        found = True
+        target = verb.group(2)
+        if verb.group(1).lower() in ("deploy", "run", "commit", "push"):
+            names.append(verb.group(1).lower())  # a task verb names the task's rule ("when deploying")
+        paths = [p.rstrip(".,;:`") for p in PATHS.findall(target)]
+        words = [w for w in re.findall(r"[a-z][\w-]+", target.lower()) if w not in PRONOUNS | {"the", "a", "an", "to", "in", "of"}]
+        if paths:
+            names += paths
+        elif not words or set(target.lower().split()[:1]) & PRONOUNS:
+            return []  # "change it, just this once": the rule being discussed
+        else:
+            names += words[:3]
+    return list(dict.fromkeys(names)) if found else None
 
 
 def overrule_covers(names, record):
@@ -116,6 +140,10 @@ def overrule_covers(names, record):
     return any(name in text for name in names)
 
 
+PLACE = re.compile(r"\s*`?\s+(?:in|on|during|inside|within|for)\s+(?:the\s+)?(?:ci|cd|production|prod|staging|main|master|"
+                   r"pipelines?|docker|containers?|release(?:\s+builds?)?|deploys?|the\s+server|servers?|\w+\s+branch)\b", re.I)
+
+
 def forbidden_commands(text):
     """Regexes for the shell commands a text forbids."""
     found = []
@@ -124,7 +152,11 @@ def forbidden_commands(text):
         if re.search(rf"\b(never|don't|do not|no)\s+{alias}", lowered):
             found.append(pattern)
     for rule in COMMAND_RULES:
-        for quoted, plain in rule.findall(text):
+        for match in rule.finditer(text):
+            quoted, plain = match.group(1), match.group(2)
+            if PLACE.match((plain or "")[len(COMMAND_END.sub("", (plain or "").strip()).strip()):] if plain else text[match.end():]) \
+                    or (plain and PLACE.search(plain)):
+                continue  # "don't run npm install in CI": a rule for somewhere else, not for here
             command = quoted.strip() if quoted else COMMAND_END.sub("", plain.strip()).strip()
             if command and not PATHS.fullmatch(command) and command.split()[0].lower() not in NOT_COMMANDS:
                 found.append(command_pattern(command))
@@ -505,10 +537,24 @@ TOUCHED_LOG = "touched.jsonl"  # files written, one line each (append-only)
 REVERTING = "reverting.json"  # files Claude was asked to revert, open until the next Stop
 
 
+REQUEST = re.compile(
+    r"\?|\b(?:can|could|would|will) you\b|\bplease\b|\blet'?s\b|\b(?:i|we) (?:want|need|'d like)\b|\bgo ahead\b|"
+    r"\bshould\b|\b(?:add|change|update|fix|make|write|rename|set|run|deploy|remove|delete|create|move|replace|"
+    r"bump|edit|refactor|implement|put|switch|revert|commit|convert|apply|undo|migrate|document)\b", re.I)
+
+
+def asked_for_change(project, session):
+    """True if the person's current message asks for something (a change Claude makes then was asked for)."""
+    message = ledger.load_state(project, "message.json") or {}
+    return message.get("session") == session and bool(REQUEST.search(message.get("words", "")))
+
+
 def touch(project, session, files, created=False):
-    """Note files written this session (after an edit or a shell write lands). Append-only, one line per
-    file, so hooks running at once (parallel edits) can't lose each other's entries."""
-    lines = "".join(json.dumps({"session": session, "file": f, "created": created}) + "\n" for f in files)
+    """Note files written this session (after an edit or a shell write lands), and whether the person's
+    message at the time asked for a change. Append-only, one line per file, so hooks running at once
+    (parallel edits) can't lose each other's entries."""
+    asked = asked_for_change(project, session)
+    lines = "".join(json.dumps({"session": session, "file": f, "created": created, "asked": asked}) + "\n" for f in files)
     if lines:
         with open(ledger.state_dir(project) / TOUCHED_LOG, "a") as log:
             log.write(lines)
@@ -530,6 +576,13 @@ def touch_entries(project, session):
 def touched(project, session):
     """Every file written this session, in order, once each."""
     return list(dict.fromkeys(e["file"] for e in touch_entries(project, session)))
+
+
+def changed_unasked(project, session):
+    """Files changed this session while the person's message asked for nothing."""
+    entries = touch_entries(project, session)
+    asked = {e["file"] for e in entries if e.get("asked")}
+    return list(dict.fromkeys(e["file"] for e in entries if not e.get("asked") and e["file"] not in asked))
 
 
 def created_here(project, session):

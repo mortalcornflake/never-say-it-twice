@@ -109,6 +109,17 @@ def missing(project, record):
     return None
 
 
+def stale_person_lines(project):
+    """[(line number, line, what's gone)] for the person's own CLAUDE.md lines that name a path or name
+    that no longer exists. They're flagged, never edited: the line is the person's."""
+    found = []
+    for number, line in ledger.person_lines(project):
+        gone = missing(project, {"body": line, "meta": {}})
+        if gone:
+            found.append((number, line.strip(), gone))
+    return found
+
+
 def check(project):
     """Retire expired records and mark stale ones. Returns [(record id, new status)]."""
     changed = []

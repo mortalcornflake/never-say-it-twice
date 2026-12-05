@@ -37,12 +37,15 @@ All of it is plain command hooks: `solution/hooks/hooks.json`, with scripts in `
 6. **Stop a rule being broken again** (`protect.py`, `before_tool.py`):
    - A rule that forbids editing files, or running a command ("never force-push", "use pnpm, not npm"), gets a reminder while it has never been broken, and a narrow deny once it has. The deny names the rule and its source.
    - Rules you wrote yourself in `CLAUDE.md` count too.
-   - A freeze ("leave X alone until …", "don't change anything yet, I'll sort it next week") is denied from the first attempt, until its condition is met. It covers the files the record names (`protects:`, or the files it applies to), or single definitions (`file::name`), so new code beside held code is still allowed.
-   - A naming convention in a kept rule ("the API returns snake_case") is held for new keys, only within the rule's own paths and the file types there.
-   - You can overrule a rule for one message in plain words ("just this once", "override the payments rule").
+   - A freeze ("leave X alone until …", "don't change anything yet, I'll sort it next week") is denied from the first attempt, until its condition is met. A relative end ("until Friday") is kept as a date. The condition ends when git shows it happened, or when you say plainly that it has ("the redesign is merged"). A question or a mention ("is the redesign merged?") doesn't end it.
+   - A rule limited by its own words ("once it has been merged") doesn't cover a file git doesn't track. A file Claude created this session is never covered. A rule with a condition ("don't change docs/ without updating CHANGELOG.md") is a condition, not a lock. A command rule for somewhere else ("don't run npm install in CI") isn't enforced locally. It covers the files the record names (`protects:`, or the files it applies to), or single definitions (`file::name`), so new code beside held code is still allowed.
+   - A naming convention in a kept rule ("the API returns snake_case") is held for new keys, only within the rule's own paths and the file types there. It's on the same ladder: a reminder first, then a deny, and it can be overruled.
+   - You can overrule a rule for one message by naming it or addressing it: "override the payments rule", "I know about the rule", "just this once, edit config/payments.json". A passing "this might break the lock file" or "skip the slow tests just this once" overrules nothing.
+   - At session start your own CLAUDE.md lines are checked for paths that no longer exist. A stale line is pointed out to Claude, with the new name when git knows it, and never edited.
 
 **Secrets** (`redact.py`): everything the plugin keeps goes through a redaction filter, and a secret becomes `[secret]`. The filter covers:
-- `.env` values with secret-looking names or random-looking values, whole or as any 12-character piece;
+- every value in a `.env` file (not `.env.example`) unless it's plainly not a secret (true/false, numbers, localhost, ports, log levels, environment names, URLs without a password), whole or as any 12-character piece; in other ignored files, values with secret-looking names or random-looking values;
+- "the password is X", "token: X" and the like in prose;
 - vendor key patterns, JWTs, and passwords in URLs;
 - `NAME=value` secrets;
 - any long random token, in the plugin's own text.
@@ -61,7 +64,7 @@ Everything stays inside your project. Nothing goes to Claude Code's plugin data 
 | `.claude/memory/history/<topic>.md` | Records a newer one replaced (marked `replaced by <id>`; the newer record says `replaces: history/<file>`) and records retired when their condition was met (marked `retired (...)`). Served nowhere. | Yes |
 | `CLAUDE.md`, between `<!-- never-say-it-twice:start -->` and `<!-- never-say-it-twice:end -->` | The generated section: active records that apply everywhere or to a task. Your own lines outside the markers are only ever changed by Claude's visible Edit, when you correct them. | Yes |
 | `.claude/rules/nsit-<topic>.md` | Generated rules for path-scoped records. | Yes |
-| `.claude/never-say-it-twice/` | Working state and logs: the pending note for a message, recent commands for learning, break counts for your own CLAUDE.md rules, and logs of spotting and of every judgement. No message text is logged. It has its own `.gitignore`. | No |
+| `.claude/never-say-it-twice/` | Working state and logs. It holds:<br>- your last message, redacted (`message.json`), so a record Claude writes can quote you;<br>- the commands run this session (redacted), for learning and for a task's steps;<br>- the files changed this session, and whether you'd asked for a change then;<br>- break counts for your own CLAUDE.md rules;<br>- logs of spotting and of every judgement.<br>Logs keep no message text. It has its own `.gitignore`. | No |
 
 A record looks like this:
 
@@ -81,7 +84,7 @@ The API returns snake_case keys.
 
 ## Network calls
 
-None. The plugin makes no network calls and uses no API keys and no embeddings. Its hooks are local Python scripts that read and write files in your project and run `git` there (`config user.name`, `ls-files`, `log`, `branch`, `merge-base`, `rev-parse`, `grep`). The only model involved is the Claude you're already talking to.
+None. The plugin makes no network calls and uses no API keys and no embeddings. Its hooks are local Python scripts that read and write files in your project and run `git` there, read-only. The commands are:<br>- `config user.name`<br>- `rev-parse HEAD`<br>- `branch --show-current`, `branch --merged`<br>- `for-each-ref`<br>- `merge-base --is-ancestor`<br>- `log` (subjects, `--all` and `--diff-filter=A` for renames and added files)<br>- `ls-files` (`--others --ignored` to find ignored files; `--error-unmatch` to see whether a file is tracked)<br>- `grep -q`<br>- `cat-file -e`<br>- `show <commit>:<file>` for a file as it was when a hold was kept The only model involved is the Claude you're already talking to.
 
 ## Tests
 

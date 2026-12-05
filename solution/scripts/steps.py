@@ -22,16 +22,34 @@ def segments(command):
     return [s.strip() for s in re.split(r"&&|\|\||;|\|", command) if s.strip()]
 
 
-def does_task(command, stems):
-    """True if the command runs something named for the task: the program, or what it's given to run
-    (`./scripts/deploy.sh`, `make deploy`, `npm run deploy:staging`, `fly deploy`)."""
+NAMED = re.compile(r"`([^`]+)`|(?<![\w/.-])((?:\./)?(?:[\w.-]+/)+[\w.-]+\.(?:sh|py|js|ts|rb|pl|mjs))\b")
+NOT_THE_TASK = {"notes", "note", "log", "logs", "doc", "docs", "test", "tests", "check", "checks", "status", "lint", "dry"}
+
+
+def task_commands(record, stems):
+    """The commands the rule names for doing the task itself (`./scripts/release.sh`, `make deploy`), not
+    the steps it asks for first (`make check`)."""
+    named = [(a or b).strip() for a, b in NAMED.findall(record["body"])]
+    return [c for c in named if any(ledger.stem(p) in stems for p in re.split(r"[-_.:/\s]", c.lower()) if p)]
+
+
+def does_task(command, stems, named=()):
+    """True if the command does the task: one the rule names for it, if it names any; otherwise a script
+    or program named for the task (`./scripts/deploy.sh`, `make deploy`, `fly deploy`), not one that merely
+    mentions it (`python3 tools/release_notes.py`)."""
     for segment in segments(command):
         words = [w for w in segment.split() if not re.match(r"[A-Z_][A-Z0-9_]*=", w)]
         if not words or Path(words[0]).name in NOT_RUNNING or words[0] == "cd":
             continue
-        for word in [words[0]] + [w for w in words[1:4] if not w.startswith("-")]:
-            parts = re.split(r"[-_.:/]", Path(word).name.lower())
-            if any(ledger.stem(p) in stems for p in parts if p):
+        if named:
+            text = " ".join(words)
+            if any(text.startswith(n) or Path(words[0]).name == Path(n).name or
+                   (len(words) > 1 and Path(words[1]).name == Path(n).name) for n in named):
+                return True
+            continue
+        for word in [words[0]] + [w for w in words[1:3] if not w.startswith("-")]:
+            parts = [p for p in re.split(r"[-_.:/]", Path(word).name.lower()) if p]
+            if parts and ledger.stem(parts[0]) in stems and not set(parts[1:]) & NOT_THE_TASK:
                 return True
     return False
 
@@ -84,6 +102,13 @@ def remember(project, session, command):
     ledger.save_state(project, RAN, state)
 
 
+def task_name(record):
+    """The task a rule is about, as a gerund for messages: "when releasing" -> "releasing"."""
+    applies = " ".join(record["meta"].get("applies", "").split())
+    words = re.sub(r"^(when|while|before|after|whenever)\s+", "", applies, flags=re.I)
+    return words or "doing that task"
+
+
 def reminder(project, session, command):
     """(record, [missing steps]) for the first task command in this session that skips a kept task
     rule's steps; None otherwise (or once that rule was reminded about)."""
@@ -91,7 +116,8 @@ def reminder(project, session, command):
     already = done.get("ids", []) if done.get("session") == session else []
     for record in ledger.records(project):
         stems = set(ledger.task_words(record))
-        if not ledger.is_active(record) or not stems or record["id"] in already or not does_task(command, stems):
+        if not ledger.is_active(record) or not stems or record["id"] in already or \
+                not does_task(command, stems, task_commands(record, stems)):
             continue
         gaps = missing(project, session, record)
         if gaps:

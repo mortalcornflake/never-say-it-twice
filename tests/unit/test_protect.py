@@ -131,10 +131,10 @@ class ReviewPoints(unittest.TestCase):
     def test_overrule_needs_clear_words(self):
         import protect
         for sentence in ["Anyway, fix the tests.", "Override the default timeout to 10 seconds.", "Ignore the warnings."]:
-            self.assertIsNone(protect.OVERRULE.search(sentence), sentence)
+            self.assertIsNone(protect.overrule(sentence), sentence)
         for sentence in ["Override the payments rule and set retries to 5.", "I know about the rule, change it.",
                          "Change it, just this once."]:
-            self.assertIsNotNone(protect.OVERRULE.search(sentence), sentence)
+            self.assertIsNotNone(protect.overrule(sentence), sentence)
 
     def test_the_deny_says_how_to_overrule(self):
         out = self.before("Edit", {"file_path": str(self.project / "config/payments.json")})

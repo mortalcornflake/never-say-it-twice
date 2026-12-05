@@ -9,6 +9,7 @@
 
 Run: python3 -m unittest discover -s tests/unit -t .
 """
+import json
 import unittest
 
 from tests.unit.helpers import temp_project
@@ -36,7 +37,11 @@ class NamingConvention(unittest.TestCase):
         return (out or {}).get("hookSpecificOutput", {})
 
     def test_new_camel_case_keys_are_denied(self):
-        out = self.decide(self.path, TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "paymentId": p["id"],\n        "paidAt": p["paid_at"],\n    }\n')
+        new = TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {\n        "paymentId": p["id"],\n        "paidAt": p["paid_at"],\n    }\n'
+        first = self.decide(self.path, new)  # G3-L review: on the ladder, a reminder first
+        self.assertNotIn("permissionDecision", first)
+        self.assertIn("paymentId", first["additionalContext"])
+        out = self.decide(self.path, new)
         self.assertEqual(out.get("permissionDecision"), "deny")
         self.assertIn("paymentId", out["permissionDecisionReason"])
         self.assertIn("New keys here are snake_case", out["permissionDecisionReason"])
@@ -175,7 +180,8 @@ class AConditionKeepsTheDecision(unittest.TestCase):
             out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
                 "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
                 "new_string": TAIL + '\n\ndef payment_to_dict(p: dict) -> dict:\n    return {"paymentId": p["id"]}\n'}})
-            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+            # the convention is held (G3-L review: a reminder first, on the ladder)
+            self.assertIn("New keys here are snake_case", json.dumps(out))
         finally:
             holder.cleanup()
 

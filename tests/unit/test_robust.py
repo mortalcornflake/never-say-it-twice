@@ -63,8 +63,9 @@ class FileRules(unittest.TestCase):
     CASES = {
         "Update docs/CHANGELOG.md by hand before each release.": [],
         "Don't change the API without updating openapi.yaml.": [],
-        "Do not modify src/generated.ts unless you also update schema.graphql.": ["src/generated.ts"],
-        "Never edit src/gen/ before running scripts/gen.sh.": ["src/gen"],
+        # G3-L review: a qualifier (unless, before, without ...) makes a condition, not a lock
+        "Do not modify src/generated.ts unless you also update schema.graphql.": [],
+        "Never edit src/gen/ before running scripts/gen.sh.": [],
         "Don't edit config/app.json and run scripts/sync.sh after.": ["config/app.json"],
         "Never edit config/payments.json by hand; edit config/payments.yaml instead.": ["config/payments.json"],
         "Don't touch migrations/ until PR 12 merges.": ["migrations"],

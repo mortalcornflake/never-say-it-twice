@@ -98,9 +98,27 @@ def known_secrets(project):
             match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*[=:]\s*(.+)$", line)
             if match:
                 value = match.group(2).strip().strip("\"'")
-                if len(value) >= 6 and not value.startswith("#") and is_secret(match.group(1), value):
-                    values.add(value)
+                if value.startswith("#") or len(value) < 4:
+                    continue
+                if (path.name.startswith(".env") and not plainly_not_secret(value)) or \
+                        (len(value) >= 6 and is_secret(match.group(1), value)):
+                    values.add(value)  # a .env value is a secret unless it's plainly not one
     return values
+
+
+PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
+                   r"-?\d+(?:\.\d+)?|localhost|127\.0\.0\.1|0\.0\.0\.0|::1|"
+                   r"debug|info|notice|warn|warning|error|critical|fatal|trace|verbose|silent|"
+                   r"dev|development|prod|production|stage|staging|test|testing|local|ci|qa|preview)", re.I)
+
+
+def plainly_not_secret(value):
+    """True for .env values that plainly aren't secrets: booleans, numbers, localhost, ports, log levels,
+    environment names, and URLs without credentials."""
+    if PLAIN.fullmatch(value) or re.fullmatch(r"(?:localhost|[\d.]+):\d+", value):
+        return True
+    url = re.fullmatch(r"[a-z][a-z0-9+.-]*://([^/\s]*)(/\S*)?", value, re.I)
+    return bool(url and "@" not in url.group(1))
 
 
 def ignored_files(project):
@@ -123,6 +141,20 @@ def ignored_files(project):
     return [p for p in found[:MAX_FILES] if p.is_file() and p.stat().st_size < 65536]
 
 
+PROSE_SECRET = re.compile(r"\b(password|passwd|pwd|passphrase|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key|"
+                          r"client[ _-]?secret)\b(\s+(?:is|was|=)\s+|\s*[:=]\s*)['\"`]?([^\s'\"`,;)]{4,})", re.I)
+PROSE_WORDS = {"stored", "kept", "saved", "set", "required", "missing", "wrong", "empty", "invalid", "expired", "rotated",
+               "changed", "same", "different", "secret", "private", "public", "here", "there", "below", "above", "needed",
+               "read", "loaded", "taken", "passed", "used", "only", "also", "still", "now", "then", "from", "in", "the",
+               "not", "never", "always", "optional", "unset", "none", "null", "correct", "valid", "case", "[secret]"}
+
+
+def prose_word(value):
+    """True if what follows "the password is" is an ordinary word, not the secret itself."""
+    word = value.strip(".!?").lower()
+    return word in PROSE_WORDS or word.startswith(("$", "{", "<", "[", "env", ".env")) or word.endswith((".env",))
+
+
 def redact(text, secrets=(), catch_all=True):
     """Return text with every secret replaced by [secret]. With catch_all=False (the person's own lines)
     only real secrets count: known values, vendor key patterns, URL passwords and NAME=value secrets."""
@@ -132,6 +164,7 @@ def redact(text, secrets=(), catch_all=True):
         text = pattern.sub(MARK, text)
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
     text = NAMED_SECRET.sub(lambda m: m.group(1) + m.group(2) + MARK, text)
+    text = PROSE_SECRET.sub(lambda m: m.group(0) if prose_word(m.group(3)) else m.group(1) + m.group(2) + MARK, text)
     if not catch_all:
         return text
     return RANDOM_TOKEN.sub(lambda m: MARK if looks_random(m.group(0)) and len(m.group(0)) >= 24 else m.group(0), text)

@@ -154,6 +154,7 @@ def save_record(project, block, known):
     if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
         active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
         replaces = active[-1].stem if active else ""
+    meta["until"] = absolute_until(meta.get("until", "none"))  # "until Friday" -> 2026-12-11
     meta.setdefault("noted_at", head(project))  # the commit it was made at: what changed since is checkable
     order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "status", "broken", "noted_at"]
     keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
@@ -165,6 +166,38 @@ def save_record(project, block, known):
 
 
 HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
+
+
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+TIMING = re.compile(r"^(?:until\s+)?(?:the\s+)?(?:end\s+of\s+)?(?P<when>tomorrow|next\s+week|next\s+month|this\s+week|"
+                    r"(?:next\s+|this\s+)?(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)|"
+                    r"in\s+(?P<n>\d+)\s+(?P<unit>days?|weeks?))\s*$", re.I)
+
+
+def absolute_until(until, today=None):
+    """A purely relative until ("Friday", "next week", "tomorrow", "in 2 weeks") as an ISO date, so it
+    can be checked on any later day; anything else as it is."""
+    today = today or datetime.date.today()
+    text = " ".join((until or "").split())
+    match = TIMING.match(text)
+    if not match:
+        return until
+    when = match.group("when").lower()
+    if match.group("n"):
+        days = int(match.group("n")) * (7 if match.group("unit").lower().startswith("week") else 1)
+        return (today + datetime.timedelta(days=days)).isoformat()
+    if when == "tomorrow":
+        return (today + datetime.timedelta(days=1)).isoformat()
+    if when in ("next week",):
+        return (today + datetime.timedelta(days=7 - today.weekday())).isoformat()  # next Monday
+    if when == "this week" or text.lower().startswith(("end of", "the end of")) and "week" in when:
+        return (today + datetime.timedelta(days=(4 - today.weekday()) % 7)).isoformat()
+    if when == "next month":
+        first = (today.replace(day=1) + datetime.timedelta(days=32)).replace(day=1)
+        return first.isoformat()
+    day = WEEKDAYS.index(when.split()[-1])
+    ahead = (day - today.weekday()) % 7 or 7  # "Friday" said on a Friday means next Friday
+    return (today + datetime.timedelta(days=ahead)).isoformat()
 
 
 def to_history(path):

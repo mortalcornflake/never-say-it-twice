@@ -114,12 +114,13 @@ class ReviewPoints(unittest.TestCase):
 
     def test_ordinary_env_values_are_not_secrets(self):
         secrets = redact.known_secrets(self.project)
-        for word in ("development", "localhost", "postgres", "info"):
+        for word in ("development", "localhost", "info"):
             self.assertNotIn(word, secrets)
+        self.assertIn("postgres", secrets)  # G3-L review: every .env value unless plainly not a secret
         self.assertIn(KEY, secrets)                    # named KEY
         self.assertIn("abc123", secrets)               # named PASSWORD
         self.assertIn("Zq8Lm2Xv9Rt4Pb7Nc1", secrets)   # random-looking, whatever its name
-        text = "Run in development against localhost with the postgres user."
+        text = "Run in development against localhost with the database user."
         self.assertEqual(redact.redact(text, secrets), text)
 
     def test_a_known_secret_is_matched_as_a_whole_token_only(self):

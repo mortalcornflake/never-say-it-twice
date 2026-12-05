@@ -131,7 +131,7 @@ def revert_ask(project, session, paths):
     session) to revert them, listing the files."""
     if (ledger.load_state(project, "revert_session.json") or {}).get("session") == session:
         return None
-    changed = protect.touched(project, session)
+    changed = protect.changed_unasked(project, session)  # never revert what the person asked for
     for path in paths:
         record = next((r for r in ledger.records(project) if r["path"] == path), None)
         if not record or not protect.is_freeze(record):
@@ -213,6 +213,8 @@ def learned(project, session):
                              if c not in [f for f, _ in failures]]
             elif not call["failed"] and call["goal"] != first["goal"] and call["command"] not in setup:
                 setup.append(call["command"])  # a precondition, e.g. starting a service
+        if good["command"] in [f for f, _ in failures] and not setup:
+            continue  # red then green with the same command: the code was fixed, nothing to learn
         return first["goal"], failures, {**good, "setup": setup, "again": asks >= 1}
     return None
 

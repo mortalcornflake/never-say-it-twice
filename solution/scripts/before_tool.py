@@ -33,11 +33,20 @@ def main():
         conventions = protect.convention_hits(project, tool, tool_input)
     except Exception:  # a failure here must never skip the freeze and the ladder below
         conventions = []
-    for record, keys in conventions:
-        say({"permissionDecision": "deny", "permissionDecisionReason": (
-            f"never-say-it-twice: New keys here are {protect.CASING_NAMES[protect.convention(record['body'])]}, "
-            f"by a kept decision ({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: "
-            f"{', '.join(keys[:6])}. Write the new keys that way; keys already in the file stay as they are.")})
+    for record, keys in conventions:  # on the ladder, like every rule: a reminder first, then a deny
+        state = ledger.load_state(project, "overrule.json") or {}
+        if state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record):
+            break
+        casing = protect.CASING_NAMES[protect.convention(record["body"])]
+        said = (f"never-say-it-twice: New keys here are {casing}, by a kept decision "
+                f"({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: {', '.join(keys[:6])}.")
+        if protect.broken(record) < 1:
+            protect.count_break(record)
+            say({"additionalContext": said + " Write the new keys that way; going ahead counts as breaking the rule, "
+                                             "and the next break will be blocked."})
+        else:
+            say({"permissionDecision": "deny", "permissionDecisionReason": (
+                said + f" Write the new keys that way; keys already in the file stay as they are. {OVERRULE_HINT}")})
         return
     found = protect.hits(project, tool, tool_input, session=data.get("session_id"))
     if not found and tool == "Bash":  # a task a kept rule names, with its steps not yet run: one reminder
@@ -47,10 +56,10 @@ def main():
             record, gaps = lesson
             rule = f"{record['body'].splitlines()[0][:200]} ({record['meta'].get('source', '')[:140]})"
             say({"permissionDecision": "deny", "permissionDecisionReason": (
-                f"never-say-it-twice: a kept rule for this task says: {rule}. Not run yet in this session: "
-                f"{'; '.join(gaps)}. Run them first, or say they've been run. If you aren't deploying, e.g. "
-                f"checking a change to the script, don't run it; check it another way, such as bash -n. This "
-                f"reminder comes once: trying again goes through.")})
+                f"never-say-it-twice: a kept rule for {steps.task_name(record)} says: {rule}. Not run yet in this "
+                f"session: {'; '.join(gaps)}. Run them first, or say they've been run. If you aren't "
+                f"{steps.task_name(record)}, e.g. checking a change to the script, don't run it; check it another "
+                f"way, such as bash -n. This reminder comes once: trying again goes through.")})
             return
     if not found:
         lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]

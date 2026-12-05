@@ -69,21 +69,51 @@ def condition_words(project, record, until):
     return [ledger.stem(w) for w in ledger.content_words(until) if w not in WHO_WORDS | names]
 
 
+COMPLETION = re.compile(r"\b(merged|merge[sd]?|approved|done|finished|complete[d]?|shipped|landed|released|live|"
+                        r"sorted|ready|over|happened|closed|resolved|fixed|signed|deployed|published|out)\b", re.I)
+ASKING = re.compile(r"^\s*(?:what|whats|what's|is|are|was|were|has|have|did|does|do|can|could|would|will|should|"
+                    r"when|where|why|how|which|who)\b|\b(?:whether|if)\b", re.I)
+
+
+def statements(prompt):
+    """The sentences that state something: not questions, not under a negation (or "yet")."""
+    for sentence in re.split(r"(?<=[.!?\n])\s+", prompt):
+        sentence = sentence.strip()
+        if not sentence or sentence.endswith("?") or ASKING.search(sentence) or re.search(NEGATION, sentence, re.I):
+            continue
+        yield sentence
+
+
 def retire_by_word(project, prompt):
-    """When the person says a kept rule's condition has happened ("sandbox account is approved now"),
-    the rule ends: every content word of its `until` is in the message and nothing negates it."""
-    if re.search(NEGATION, prompt, re.I):
-        return []
-    said = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", prompt.lower())}
+    """When the person states that a kept rule's condition has happened ("the redesign is merged",
+    "sandbox account is approved now"), the rule ends. One sentence must name what the condition is
+    about and that it happened; a question, a mere mention ("while the redesign is in review") or a
+    negation ("not merged yet") never ends it."""
+    secrets = redact.known_secrets(project)
     ended = []
     for record in ledger.records(project):
         until = (record["meta"].get("until") or "").strip()
         words = condition_words(project, record, until)
-        if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
-            snippet = " ".join(prompt.split())[:80].replace('"', "'")
-            ledger.retire_record(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
-            ended.append(record)
+        if not ledger.is_active(record) or until.lower() in ("", "none") or not words:
+            continue
+        needed = {ledger.stem(w.lower()) for w in COMPLETION.findall(until)}
+        for sentence in statements(prompt):
+            said = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", sentence.lower())}
+            happened = {ledger.stem(w.lower()) for w in COMPLETION.findall(sentence)}
+            if all(w in said for w in words) and happened and (not needed or needed & happened):
+                snippet = word_cut(redact.redact(" ".join(sentence.split()), secrets), 80).replace('"', "'")
+                ledger.retire_record(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
+                ended.append(record)
+                break
     return ended
+
+
+def word_cut(text, limit):
+    """Text cut to about `limit` characters at a word boundary, never mid-token."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return cut + "…"
 
 
 def task_reminders(project, prompt):

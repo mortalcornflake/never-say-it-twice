@@ -58,6 +58,9 @@ OLD_FORMS = [
     re.compile(r"\binstead of\s+`?'?([\w.:=/-]+)", re.I),
     re.compile(r"\bno longer\s+(?:use\s+|using\s+|on\s+|run\s+|running\s+)?`?'?([\w.:=/-]+)", re.I),
     re.compile(r"`?'?([\w.:=/-]+)`?'?\s+(?:\w+\s+)?(?:was|has been|is|got|are|were)\s+(?:removed|gone|dropped|retired|deleted|deprecated)\b", re.I),
+    re.compile(r"\bswitched\s+(?:over\s+)?from\s+`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"\bmoved\s+(?:off|away\s+from)\s+(?:of\s+)?`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"`?'?([\w.:=/-]+)`?'?\s+(?:was|has been|is|got|were|are)\s+replaced\s+(?:by|with)\b", re.I),
 ]
 NOT_VALUES = {"because", "just", "yet", "only", "a", "an", "the", "any", "sure", "really", "that", "this", "it", "so",
               "too", "now", "always", "every", "all", "there", "here", "target", "one", "anymore"}
