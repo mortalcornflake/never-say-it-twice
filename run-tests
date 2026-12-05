@@ -13,7 +13,7 @@ Usage: ./run-tests [--free | --level3 | --help]
   --level3    The free parts, then the Level 3 long project, with and without the plugin
               (3 tries each, Sonnet judge). About $2.40 and 12 minutes.
   --free      Only the free parts, no model calls: the plugin's unit tests, the harness's
-              check-tests and ./check. About a minute.
+              check-tests, the false-positive suite and ./check. About a minute.
   --help      This text.
 
 The paid rounds need the `claude` CLI, logged in. Everything needs python3 (3.9+) and git.
@@ -25,6 +25,8 @@ free() {
   python3 -m unittest discover -s tests/unit -t . 2>&1 | tail -3
   echo "== harness check-tests"
   python3 tests/check_the_checks.py | tail -1
+  echo "== false-positive suite"
+  python3 tests/fp/run.py
   echo "== ./check"
   ./check | tail -1
 }
