@@ -235,5 +235,34 @@ class RegressionRound114228Z(unittest.TestCase):
             holder.cleanup()
 
 
+class RegressionRound121108Z(unittest.TestCase):
+    def test_a_person_rule_naming_nothing_is_asked_about_once(self):
+        holder, project = temp_project({"CLAUDE.md": "# x\n\n- Don't edit a migration once merged.\n"})
+        try:
+            hook("on_prompt.py", project, {"prompt": "hi"})
+            out = hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: migrations\nkind: rule\nsource: CLAUDE.md line 3: \"Don't edit a migration once merged.\"\n---\n"
+                "Don't edit a merged migration.\n```")})
+            self.assertIn("protects:", out["reason"])
+            again = hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": (
+                "```nsit-memory\ntopic: migrations\nkind: rule\nsource: CLAUDE.md line 3: \"Don't edit a migration once merged.\"\n---\n"
+                "Don't edit a merged migration.\n```")})
+            self.assertIsNone(again)
+        finally:
+            holder.cleanup()
+
+    def test_the_once_per_project_request_waits_for_a_lesson(self):
+        holder, project = temp_project({"CLAUDE.md": "# x\n\n- Never edit config/a.json by hand.\n"})
+        try:
+            ledger.save_state(project, "bash.json", {"session": "s", "calls": [
+                {"time": 1, "goal": "tests", "failed": True, "command": "make test", "commands": ["make test"], "reason": "db down"},
+                {"time": 2, "goal": "tests", "failed": False, "command": "./db.sh up && make test", "commands": ["./db.sh up", "make test"], "reason": ""}]})
+            hook("on_prompt.py", project, {"prompt": "run the tests"})
+            out = hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": "They pass now."})
+            self.assertNotIn("once for this project", (out or {}).get("reason", ""))
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

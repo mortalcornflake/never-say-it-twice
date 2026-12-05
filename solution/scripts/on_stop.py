@@ -211,6 +211,20 @@ def claude_md_rules_ask(project):
             "If none does, end your turn.")
 
 
+def person_rule_ask(project, rules):
+    """A record of the person's CLAUDE.md rule that names no files (`protects:`) and no command (`forbids:`)
+    holds nothing: ask once per rule to name them (from fields, design rule 19)."""
+    state = ledger.load_state(project, "claude_md_rules.json") or {}
+    for rule in rules:
+        if rule["id"] in state.get("named_asked", []):
+            continue
+        ledger.save_state(project, "claude_md_rules.json", {**state, "named_asked": state.get("named_asked", []) + [rule["id"]]})
+        return (f"never-say-it-twice: your record of the person's CLAUDE.md rule ({rule['meta'].get('source', '')[:140]}) names "
+                "no files and no command, so it holds nothing. Write the block again with `protects: <the files or "
+                "folder it forbids editing>` or `forbids: <the command>`, same source.")
+    return None
+
+
 def scope_ask(project, paths):
     """A learned fact kept with `applies: everywhere` (or none) is asked about once (design rule 17); the
     second answer is accepted as Claude's judgement."""
@@ -424,7 +438,7 @@ def main():
     message = message if message.get("session") == session else {}
     known = pending or message or {"who": ledger.who(project), "when": ledger.today(), "words": ""}
     secrets = redact.known_secrets(project)
-    saved = []
+    saved, person_rule_unnamed = [], []
     last = ledger.blocks_in(data.get("last_assistant_message", ""))
     last += [b for b in turn.retires_in(data.get("last_assistant_message", ""), project) if b not in last]
     earlier = [b for b in turn.retire_blocks(data, project) if b not in last]  # a retire written mid-turn counts too
@@ -439,6 +453,8 @@ def main():
                 count_earlier_breaks(project, session, [rule])
                 saved.append(rule["id"])
                 judged(project, "person rule", pending, record=rule["id"])
+                if not (protect.protected_globs(rule) or protect.forbidden(rule)):
+                    person_rule_unnamed.append(rule)
             continue
         retired = retire(project, block, known)
         if not retired and pending and pending.get("update"):
@@ -485,7 +501,12 @@ def main():
     if nudge:
         print(json.dumps({"decision": "block", "reason": nudge}))
         return
-    own_rules = claude_md_rules_ask(project)
+    unnamed = person_rule_ask(project, person_rule_unnamed)
+    if unnamed:
+        print(json.dumps({"decision": "block", "reason": unnamed}))
+        return
+    waiting = (pending and not pending.get("asked")) or learned(project, session)  # those asks come first
+    own_rules = None if waiting else claude_md_rules_ask(project)
     if own_rules:
         print(json.dumps({"decision": "block", "reason": own_rules}))
         return
