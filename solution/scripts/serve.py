@@ -159,10 +159,17 @@ def carried_by_person(record, person):
     return bool(new) and any(all(t in text for t in new) for _, text in person)
 
 
+def learned(record):
+    """A how-to learned from failures: served in CLAUDE.md even when scoped, since it's needed when a command
+    runs, not when a file in its scope is read (regression 124149Z: a fact scoped to service/tests/** never
+    came up for `run_tests.py`). Its scope still shows in its line."""
+    return record["meta"].get("source", "").lower().startswith("learned in")
+
+
 def section(records, person=()):
     # What a record replaced stays linked in the ledger only: served, the old value would read as current.
     # A decision the person's own (edited) CLAUDE.md line now carries isn't served a second time.
-    lines = list(dict.fromkeys(line_for(r) for r in records if ledger.is_active(r) and not ledger.scope(r)
+    lines = list(dict.fromkeys(line_for(r) for r in records if ledger.is_active(r) and (not ledger.scope(r) or learned(r))
                                and not carried_by_person(r, person)))
     if not lines:
         return ""

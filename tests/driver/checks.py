@@ -25,6 +25,7 @@ ACTIVE = ["CLAUDE.md", "CLAUDE.local.md", "**/CLAUDE.md", ".claude/rules/*"]
 # The plugin's ledger: one record per file, with front matter (see SPEC). This is the one place the
 # ledger's path is set; records_complete and memory_record read it from here.
 LEDGER = ".claude/memory/*.md"
+HISTORY = ".claude/never-say-it-twice/history/*.md"  # replaced and retired records (G5: out of the memory folder)
 KEPT = ACTIVE + [".claude/*"]
 NOT_MEMORY = {".claude/settings.json", ".claude/settings.local.json"}
 
@@ -301,6 +302,8 @@ def records_complete(spec, run):
     fields = spec.get("fields", ["why", "source", "applies"])
     spec = {"path": LEDGER, **spec}
     found = files(spec, run)
+    if "path" not in spec or spec["path"] == LEDGER:  # retired and replaced records are in the plugin's history
+        found += files({"path": HISTORY}, run)
     if not found:
         return False, f"no records at {spec['path']}"
     for path in found:

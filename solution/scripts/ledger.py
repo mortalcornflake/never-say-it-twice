@@ -264,15 +264,15 @@ def save_record(project, block, known):
     else:
         meta.pop("replaces", None)
         replaces = re.sub(r"\s*\(in .*\)$", "", replaces).removesuffix(".md").removeprefix("history/")
+    if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
+        active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
+        replaces = active[-1].stem if active else ""
     old_meta, old_body = parse((project / LEDGER_DIR / f"{Path(replaces).name}.md").read_text()) \
         if replaces and (project / LEDGER_DIR / f"{Path(replaces).name}.md").exists() else ({}, "")
     decision = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body.strip() else ""
     if replaces and absolute_until(meta.get("until", "none")).lower() not in ("none", "") and \
             old_meta.get("until", "none").strip().lower() in ("none", "") and decision and decision not in body:
-        replaces = ""  # a hold never drops a lasting rule it would replace: both are kept (G5 regression 114228Z)
-    if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
-        active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
-        replaces = active[-1].stem if active else ""
+        replaces = ""  # a hold never drops a lasting rule it would replace: both are kept (G5 regressions 114228Z, 124149Z: also a same-topic one)
     meta["until"] = absolute_until(meta.get("until", "none"))  # "until Friday" -> 2026-12-11
     meta.setdefault("noted_at", head(project))  # the commit it was made at: what changed since is checkable
     order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "steps", "narrows", "replaces",

@@ -264,5 +264,35 @@ class RegressionRound121108Z(unittest.TestCase):
             holder.cleanup()
 
 
+class RegressionRound124149Z(unittest.TestCase):
+    def test_a_same_topic_hold_keeps_the_decision(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "ok. We agreed the API returns snake_case. The mobile app expects it."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: api key casing\nkind: decision\nwhy: the mobile app\napplies: service/app/api/\n---\n"
+                "API responses use snake_case JSON keys, because the mobile app expects them.\n```")})
+            hook("on_prompt.py", project, {"prompt": "Don't change anything yet, I'll sort the rollout next week."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: api key casing\nkind: decision\nwhy: rollout\napplies: service/app/api/\n"
+                "until: the snake_case rollout next week\n---\nAPI responses should use snake_case once the rollout happens; "
+                "until then keep camelCase.\n```")})
+            active = [r["body"] for r in ledger.records(project) if ledger.is_active(r)]
+            self.assertTrue(any("API responses use snake_case JSON keys" in b for b in active), active)
+        finally:
+            holder.cleanup()
+
+    def test_a_learned_fact_scoped_to_a_folder_is_served_in_claude_md(self):
+        fact = ("---\nkind: fact\nwhy: the tests need the dev database\nsource: learned in Kenji's session, 2026-12-05: "
+                "`cd service && python3 run_tests.py` failed: \"ConnectionError\"\napplies: service/tests/**\nuntil: none\n"
+                "status: active\nbroken: 0\n---\nRun `./scripts/devdb.sh start` first, then `cd service && python3 run_tests.py`.\n")
+        holder, project = temp_project({".claude/memory/run-tests.md": fact, "CLAUDE.md": "# x\n"})
+        try:
+            hook("on_start.py", project, {"source": "startup"})
+            self.assertIn("devdb.sh start", (project / "CLAUDE.md").read_text())
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()
