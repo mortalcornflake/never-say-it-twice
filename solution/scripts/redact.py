@@ -105,19 +105,9 @@ def known_secrets(project, strict=False):
                     continue
                 if len(value) >= 6 and is_secret(match.group(1), value):
                     values.add(value)
-                elif not strict and path.name.startswith(".env") and not plainly_not_secret(value):
+                elif not strict and path.name.startswith(".env") and not plainly_not_secret(match.group(1), value):
                     broad.add(value)  # a .env value is a secret unless it's plainly not one
-    return values | {v for v in broad if not public(project, v)}
-
-
-def public(project, value):
-    """True if the value appears in a file git tracks, other than .env files: then it isn't a secret."""
-    try:
-        done = subprocess.run(["git", "grep", "-q", "-F", "-e", value, "--", ".", ":(exclude).env*", ":(exclude)**/.env*"],
-                              cwd=project, capture_output=True, timeout=10)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return done.returncode == 0
+    return values | broad
 
 
 PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
@@ -126,13 +116,23 @@ PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
                    r"dev|development|prod|production|stage|staging|test|testing|local|ci|qa|preview)", re.I)
 
 
-def plainly_not_secret(value):
-    """True for .env values that plainly aren't secrets: booleans, numbers, localhost, ports, log levels,
-    environment names, and URLs without credentials."""
-    if PLAIN.fullmatch(value) or re.fullmatch(r"(?:localhost|[\d.]+):\d+", value):
+SECRET_LOOKING = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGNING|SEED|SALT", re.I)
+
+
+def plainly_not_secret(name, value):
+    """True only for a .env value whose name isn't secret-looking and whose value is plainly not a
+    secret: a boolean, a number, a port, localhost or a host without credentials, a log level, an
+    environment name, or a short plain word or identifier with no digits (an app name like ledgerly)."""
+    if SECRET_LOOKING.search(name):
+        return False
+    if PLAIN.fullmatch(value) or re.fullmatch(r"(?:localhost|[\w.-]+):\d+", value):
         return True
     url = re.fullmatch(r"[a-z][a-z0-9+.-]*://([^/\s]*)(/\S*)?", value, re.I)
-    return bool(url and "@" not in url.group(1))
+    if url:
+        return "@" not in url.group(1)
+    if re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", value, re.I) and not re.search(r"\d{4,}", value):
+        return True  # a host name
+    return bool(re.fullmatch(r"[A-Za-z][A-Za-z_.-]{0,31}", value))  # a plain word or identifier, no digits
 
 
 def ignored_files(project):

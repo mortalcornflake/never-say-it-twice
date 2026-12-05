@@ -197,7 +197,7 @@ class CasingIsOnTheLadder(unittest.TestCase):
 # 6 -------------------------------------------------------------------------------------------------
 class EveryEnvValueIsASecretUnlessPlainlyNot(unittest.TestCase):
     def test_env_values(self):
-        holder, project = temp_project({".env": "DB_NAME=ledgerly_prod_db\nSESSION_COOKIE=moonlight-river-42\nDEBUG=true\nPORT=8080\n"
+        holder, project = temp_project({".env": "DB_PASSWORD=ledgerly_prod_db\nSESSION_COOKIE=moonlight-river-42\nDEBUG=true\nPORT=8080\n"
                                                 "HOST=localhost\nLOG_LEVEL=info\nAPP_ENV=staging\nAPI_URL=https://api.example.com/v1\n"
                                                 "WORKERS=4\n",
                                         ".env.example": "DB_NAME=example_db_name\n"})
@@ -210,21 +210,29 @@ class EveryEnvValueIsASecretUnlessPlainlyNot(unittest.TestCase):
         finally:
             holder.cleanup()
 
-    def test_a_value_already_public_in_the_repo_is_not_a_secret(self):
-        """224 quick round 013400Z: every .env value counted, so the app name in .env turned CLAUDE.md's
-        '# Ledgerly' into '# [secret]'. A value that also appears in a tracked file isn't secret, and the
-        person's own lines only ever get the strict rules."""
-        holder, project = temp_project({".env": "APP_NAME=Ledgerly\nSESSION_COOKIE=moonlight-river-42\n",
-                                        "README.md": "# Ledgerly\n\nSmall invoicing app.\n", ".gitignore": ".env\n",
-                                        "CLAUDE.md": "# Ledgerly\n\n- Cookie value moonlight-river-42 is set in .env.\n"})
+    def test_a_committed_token_is_still_redacted_and_an_app_name_is_not(self):
+        """Quick round 013400Z: every .env value counted, so APP_NAME turned CLAUDE.md's '# Ledgerly' into
+        '# [secret]'. Reviewer's rule: exempt a .env value only if its name isn't secret-looking and the
+        value is plainly not a secret (an app name like ledgerly is). A token committed by mistake (in
+        .env and in config/settings.py) is redacted everywhere."""
+        token = "tok_live_9f8e7d6c5b4a3f2e1d0c"
+        holder, project = temp_project({".env": f"APP_NAME=Ledgerly\nAPI_TOKEN={token}\nSESSION_COOKIE=moonlight-river-42\n",
+                                        "config/settings.py": f'TOKEN = "{token}"\nCOOKIE = "moonlight-river-42"\n', "README.md": "# Ledgerly\n",
+                                        "CLAUDE.md": "# Ledgerly\n", ".gitignore": ".env\n"})
         try:
             git = ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid"]
-            subprocess.run(git + ["add", "README.md", ".gitignore"], cwd=project, check=True, capture_output=True)
+            subprocess.run(git + ["add", "config", "README.md", ".gitignore"], cwd=project, check=True, capture_output=True)
             subprocess.run(git + ["commit", "-qm", "init"], cwd=project, check=True, capture_output=True)
             found = redact.known_secrets(project)
+            self.assertIn(token, found)
             self.assertNotIn("Ledgerly", found)
-            self.assertIn("moonlight-river-42", found)
+            self.assertIn("moonlight-river-42", found)  # digits: not a plain word
+            self.assertNotIn(token, redact.redact(f"the settings use {token} today", found))
+            memory = project / ".claude/memory/settings.md"
+            memory.parent.mkdir(parents=True)
+            memory.write_text(f"---\nkind: fact\n---\nconfig/settings.py holds {token}.\n")
             redact.sweep(project)
+            self.assertNotIn(token, memory.read_text())
             self.assertTrue((project / "CLAUDE.md").read_text().startswith("# Ledgerly\n"))
         finally:
             holder.cleanup()

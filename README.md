@@ -44,7 +44,7 @@ All of it is plain command hooks: `solution/hooks/hooks.json`, with scripts in `
    - At session start your own CLAUDE.md lines are checked for paths that no longer exist. A stale line is pointed out to Claude, with the new name when git knows it, and never edited.
 
 **Secrets** (`redact.py`): everything the plugin keeps goes through a redaction filter, and a secret becomes `[secret]`. The filter covers:
-- every value in a `.env` file (not `.env.example`) unless it's plainly not a secret (true/false, numbers, localhost, ports, log levels, environment names, URLs without a password), whole or as any 12-character piece; in other ignored files, values with secret-looking names or random-looking values;
+- every value in a `.env` file (not `.env.example`), whole or as any 12-character piece, unless its name isn't secret-looking (no KEY, TOKEN, SECRET, PASS, PWD, AUTH, CREDENTIAL, PRIVATE, DSN, SIGNING, SEED, SALT) and the value is plainly not a secret: true/false, a number, a port, localhost or a host without credentials, a log level, an environment name, or a short plain word with no digits (an app name). A value committed elsewhere by mistake is still a secret. In other ignored files: values with secret-looking names or random-looking values;
 - "the password is X", "token: X" and the like in prose;
 - vendor key patterns, JWTs, and passwords in URLs;
 - `NAME=value` secrets;
