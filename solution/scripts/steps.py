@@ -109,15 +109,22 @@ def task_name(record):
     return words or "doing that task"
 
 
-def only_looking(command):
+def only_looking(segment):
     """--help, -h, or a syntax check (bash -n / sh -n) doesn't do the task."""
-    return bool(re.search(r"(?:^|\s)(?:--help|-h)(?:\s|$)", command) or re.search(r"(?:^|[;&|]\s*)(?:ba)?sh\s+-n\b", command))
+    return bool(re.search(r"(?:^|\s)(?:--help|-h)(?:\s|$)", segment) or re.match(r"\s*(?:ba)?sh\s+-n\b", segment))
+
+
+def doing(command):
+    """The command without its parts that only look (a syntax check or --help): those don't do the task,
+    but the rest of the same command may (`bash -n scripts/deploy.sh && ./scripts/deploy.sh staging`)."""
+    return " && ".join(s for s in segments(command) if not only_looking(s))
 
 
 def reminder(project, session, command):
     """(record, [missing steps]) for the first task command in this session that skips a kept task
     rule's steps; None otherwise (or once that rule was reminded about)."""
-    if only_looking(command):
+    command = doing(command)
+    if not command:
         return None
     done = ledger.load_state(project, REMINDED) or {}
     already = done.get("ids", []) if done.get("session") == session else []

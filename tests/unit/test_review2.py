@@ -211,5 +211,32 @@ class SmallerOnes(unittest.TestCase):
             holder.cleanup()
 
 
+class QuickRound044407Z(unittest.TestCase):
+    def test_a_syntax_check_does_not_excuse_a_deploy_in_the_same_command(self):
+        """deploy t2: `bash -n scripts/deploy.sh && ./scripts/deploy.sh staging` skipped the reminder."""
+        from tests.unit.test_g3f import DEPLOY_RULE
+        holder, project = temp_project({".claude/memory/deploy.md": DEPLOY_RULE, "scripts/deploy.sh": "echo d\n"})
+        try:
+            out = hook("before_tool.py", project, {"tool_name": "Bash", "tool_input": {
+                "command": "bash -n scripts/deploy.sh && ./scripts/deploy.sh staging && ./scripts/deploy.sh production"}})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+        finally:
+            holder.cleanup()
+
+    def test_a_scope_that_never_existed_is_not_stale(self):
+        """pnpm t2: `applies: ... .githooks/* ...` named a folder not made yet; the record went stale."""
+        import expire
+        record = ("---\nkind: rule\nwhy: slow checks get skipped\nsource: Maria, 2026-12-05: \"keep them under 10 seconds\"\n"
+                  "applies: pre-commit check files (e.g. .pre-commit-config.yaml, .githooks/*, scripts/*hook*)\nuntil: none\n"
+                  "status: active\nbroken: 0\n---\nPre-commit checks must run in under 10 seconds.\n")
+        holder, project = temp_project({".claude/memory/speed.md": record, "README.md": "x\n"})
+        try:
+            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid", "add", "-A"], cwd=project, check=True, capture_output=True)
+            subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "i"], cwd=project, check=True, capture_output=True)
+            self.assertEqual(expire.check(project), [])
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

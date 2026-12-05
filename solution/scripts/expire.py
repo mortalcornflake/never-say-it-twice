@@ -104,7 +104,8 @@ def missing(project, record):
             return f"`{name}` is nowhere in the code"
     for glob in ledger.scope(record):
         base = glob.split("*")[0].rstrip("/")
-        if base and not (project / base).exists() and not list(project.glob(base + "*")):
+        if base and not (project / base).exists() and not list(project.glob(base + "*")) \
+                and once_existed(project, "--", base):  # only what once existed can go stale
             return f"{base} is missing"
     return None
 
