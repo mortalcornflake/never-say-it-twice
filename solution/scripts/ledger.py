@@ -239,6 +239,45 @@ def update_person_rule(project, record_id, **fields):
     save_state(project, PERSON_RULES, state)
 
 
+def claude_md_lines(project):
+    try:
+        return (Path(project) / "CLAUDE.md").read_text(errors="replace").splitlines()
+    except OSError:
+        return []
+
+
+def in_own_section(project, number):
+    """True if line `number` of CLAUDE.md is inside the plugin's marked section (markers included)."""
+    inside = False
+    for index, line in enumerate(claude_md_lines(project), start=1):
+        if line.strip() == START:
+            inside = True
+        if index == number:
+            return inside
+        if line.strip() == END:
+            inside = False
+    return False
+
+
+def setting_keys(text):
+    """The commands and KEY= settings a text states, with their values taken off: `make deploy TARGET=`."""
+    return {re.sub(r"=\S+", "=", c) for c in line_commands(text) if "=" in c or len(c) >= 6}
+
+
+def related(record, topic, meta, body):
+    """True if an older record is about what a new one says: the same command or setting (its value may
+    differ), or the same topic words."""
+    if setting_keys(record["body"]) & setting_keys(body):
+        return True
+    return len(topic_words(record["id"], record["meta"]) & topic_words(topic, meta)) >= 2
+
+
+def only_related(project, topic, meta, body):
+    """The id of the one active record related to the new one; "" if none or more than one."""
+    found = [r["id"] for r in records(project) if is_active(r) and related(r, topic, meta, body)]
+    return found[0] if len(found) == 1 else ""
+
+
 def served_record(project, number):
     """The record the plugin serves on line `number` of CLAUDE.md (inside its own section), or None."""
     path = Path(project) / "CLAUDE.md"
@@ -310,10 +349,15 @@ def save_record(project, block, known):
         same_topic += [path] if path.exists() else []
     replaces = meta.get("replaces", "").strip().strip("`'\" ")
     line_ref = re.search(r"CLAUDE\.md,?\s*line\s*(\d+)", replaces, re.I)
-    served = served_record(project, int(line_ref.group(1))) if line_ref else None
-    if served:  # a line of the plugin's own section: the record served there
+    number = int(line_ref.group(1)) if line_ref else 0
+    if line_ref and in_own_section(project, number):  # the plugin's own section, never the person's line
         meta.pop("replaces", None)
-        replaces = served["id"]
+        served = served_record(project, number)
+        served = served if served and related(served, topic, meta, body) else None  # a drifted number: not that one
+        replaces = served["id"] if served else only_related(project, topic, meta, body)
+    elif line_ref and not 0 < number <= len(claude_md_lines(project)):
+        meta.pop("replaces", None)  # no such line: ignored
+        replaces = ""
     elif line_ref or re.search(r"CLAUDE\.md", replaces, re.I):
         replaces = ""  # the person's own line: kept on the record; the Stop hook asks for the Edit
     else:
