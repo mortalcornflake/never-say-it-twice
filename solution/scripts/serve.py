@@ -222,14 +222,15 @@ def regenerate(project):
     for record in ledger.records(project):
         redact.redact_file(record["path"], secrets)
     records = ledger.records(project)
-    update_claude_md(project, records)
-    update_rules(project, records)
+    served = [r for r in records if not ledger.from_person_line(r)]  # the person's own line is already there
+    update_claude_md(project, served)
+    update_rules(project, served)
     return records
 
 
 def compact_digest(records, cap=COMPACT_CAP):
     """The active records, everywhere ones first, as one capped block of text."""
-    active = [r for r in records if ledger.is_active(r)]
+    active = [r for r in records if ledger.is_active(r) and not ledger.from_person_line(r)]
     lines = [line_for(r) for r in active if not ledger.scope(r)]
     lines += [f"{line_for(r)} [applies to {', '.join(ledger.scope(r))}]" for r in active if ledger.scope(r)]
     text, used = [], 0

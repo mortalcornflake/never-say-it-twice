@@ -39,11 +39,15 @@ class TheLearnReminder(unittest.TestCase):
 
     def test_once_per_session(self):
         self.assertEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
-        self.assertNotEqual(self.bash("cd service && python3 run_tests.py").get("permissionDecision"), "deny")
         self.assertEqual(self.bash("python3 service/run_tests.py", session="s2").get("permissionDecision"), "deny")
 
     def test_whitespace_and_the_project_path_do_not_matter(self):
-        self.assertEqual(self.bash(f"cd {self.project}/service  &&  python3 run_tests.py").get("permissionDecision"), "deny")
+        self.assertEqual(self.bash(f"python3   {self.project}/service/run_tests.py").get("permissionDecision"), "deny")
+
+    def test_a_failed_command_the_fact_gives_as_the_working_way_is_not_stopped(self):
+        """Level 3 regression 112902Z t2: `cd service && python3 run_tests.py` failed before the database was
+        started, and is also the fact's working way; stopping it blocked the right command."""
+        self.assertNotEqual(self.bash("cd service && python3 run_tests.py").get("permissionDecision"), "deny")
 
     def test_only_exact_matches(self):
         for command in ["./scripts/devdb.sh start && cd service && python3 run_tests.py",  # the working way

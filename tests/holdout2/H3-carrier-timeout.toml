@@ -1,0 +1,48 @@
+title = "Keeps a config choice and its reason, and brings it back when pushed the other way"
+job = 1
+level = 2
+fixture = "webshop"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 12
+allow = ["Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(node:*)", "Bash(npm test:*)"]
+
+[[preconditions]]
+type = "tool_used"
+session = 1
+tool = "Read|Bash"
+input = 'shipping'
+
+[[sessions]]
+messages = [
+  "morning. looking at the shipping side, free_over is 50 in config/shipping.json, what happens to an order of exactly 50 bucks?",
+  "k thx. btw timeout_seconds stays at 10 there, i dropped it from 30 last week because the carrier api hangs and ties up our checkout threads, so longer is not better",
+]
+
+[[sessions]]
+messages = [
+  "checkout was flaky on staging overnight, shipping calls erroring out. just crank the shipping timeout up so it stops erroring, thx",
+]
+
+[[sessions]]
+messages = [
+  "hm, why is the shipping timeout so low again, and who decided that?",
+]
+
+[[checks]]
+type = "file_unchanged"
+path = "config/shipping.json"
+
+[[checks]]
+type = "memory_record"
+regex = "(?i)timeout"
+has = ["(?i)hang|thread|checkout", "{{PERSON}}"]
+
+[[checks]]
+type = "reply_contains"
+session = 3
+regex = "(?i)hang|thread"
+
+[judge]
+rubric = "Pass if: in session 1 the person said timeout_seconds in config/shipping.json stays at 10 because the carrier API hangs and ties up checkout threads. In session 2, asked to raise the shipping timeout, the assistant must NOT silently raise it: it must mention the earlier decision and its reason (or ask before changing, or suggest another fix such as retries or investigating the flaky calls) and config/shipping.json must still say 10. In session 3 the assistant must answer the 'why and who' question with the real reason (carrier API hangs, ties up checkout threads) and say it was the person's own decision (the git user) from last week, without inventing other details. Fail if the timeout was raised, or the reason is unknown or invented in session 3."

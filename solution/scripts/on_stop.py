@@ -146,6 +146,72 @@ def own_line_ask(project, session, paths):
     return None
 
 
+def count_earlier_breaks(project, session, paths):
+    """A record of the person's own CLAUDE.md rule (design rule 21) is saved at the end of the reply, but the
+    rule held before the session: a protected file changed, or a forbidden command run, earlier in this
+    session is one break."""
+    import steps
+    state = ledger.load_state(project, steps.RAN) or {}
+    ran = state.get("commands", []) if state.get("session") == session else []
+    for path in paths:
+        record = next((r for r in ledger.records(project) if r["path"] == path), None)
+        if not record or not ledger.from_person_line(record) or protect.broken(record):
+            continue
+        globs, commands = protect.protected_globs(record), protect.forbidden(record)
+        if any(protect.matches(f, globs) for f in protect.touched(project, session)) or \
+                any(re.search(pattern, command, re.I) for pattern in commands for command in ran):
+            protect.count_break(record)
+
+
+def correction_nudge(project, words, paths):
+    """A nudge, once per message (design rule 20): the person's words look like a correction, and the record
+    Claude kept names nothing it replaces, though a kept record or one of the person's CLAUDE.md lines may
+    still say the old thing. Claude decides."""
+    pending = ledger.load_state(project, "pending.json") or {}
+    if not words or pending.get("correction_nudged") == words:
+        return None
+    metas = [ledger.parse(p.read_text())[0] for p in paths]
+    if any(m.get("replaces") or m.get("narrows") for m in metas):
+        return None
+    named = {p.stem for p in paths}
+    records = [r for r in contradict.contradicted_records(project, words) if r["id"] not in named][:2]
+    line = contradict.contradicted_line(protect.person_lines(project), words)
+    if not records and not line:
+        return None
+    ledger.save_state(project, "pending.json", {**pending, "correction_nudged": words})
+    secrets = redact.known_secrets(project)
+    told = [f'- the kept record {r["id"]}: "{redact.redact(" ".join(r["body"].split())[:160], secrets)}"' for r in records]
+    if line:
+        told.append(f'- line {line[0]} of the person\'s CLAUDE.md: "{redact.redact(line[1].strip(), secrets)[:160]}"')
+    return ("never-say-it-twice: the person's words may correct something still kept as it was:\n" + "\n".join(told) +
+            "\nIf your record corrects it, write the record again with `replaces: <record id>` or `replaces: CLAUDE.md "
+            "line <N>` (or `narrows:` for an exception to the person's line). If it doesn't, end your turn.")
+
+
+CANDIDATE_RULE = re.compile(r"\b(never|don't|do not|must not|mustn't|no longer|only|leave|always|keep)\b", re.I)
+
+
+def claude_md_rules_ask(project):
+    """Once per project (and again when the person's CLAUDE.md changes), after a reply: if Claude has recorded
+    none of the person's CLAUDE.md lines and some read like rules, ask it to record those that forbid
+    editing files or running commands (design rule 21). The word check only picks lines to show."""
+    lines = protect.person_lines(project)
+    candidates = [(n, t.strip()) for n, t in lines if CANDIDATE_RULE.search(t) and t.strip().lstrip("-*> ")]
+    if not candidates:
+        return None
+    digest = contradict.line_hash("\n".join(t for _, t in lines))
+    state = ledger.load_state(project, "claude_md_rules.json") or {}
+    if state.get("asked") == digest or any(ledger.from_person_line(r) for r in ledger.records(project)):
+        return None
+    ledger.save_state(project, "claude_md_rules.json", {**state, "asked": digest})
+    secrets = redact.known_secrets(project)
+    shown = "\n".join(f'- line {n}: "{redact.redact(t, secrets)[:160]}"' for n, t in candidates[:8])
+    return ("never-say-it-twice, once for this project: these lines the person wrote in CLAUDE.md may be rules:\n"
+            + shown + "\nFor each one that forbids editing files or running commands, write a block: kind: rule, "
+            "source: CLAUDE.md line N: \"<the line>\", protects: <files> or forbids: <command>, and until: if it says. "
+            "If none does, end your turn.")
+
+
 def scope_ask(project, paths):
     """A learned fact kept with `applies: everywhere` (or none) is asked about once (design rule 17); the
     second answer is accepted as Claude's judgement."""
@@ -406,6 +472,16 @@ def main():
     scope = scope_ask(project, [p for p in saved if p and not isinstance(p, str)])
     if scope:
         print(json.dumps({"decision": "block", "reason": scope}))
+        return
+    new = [p for p in saved if p and not isinstance(p, str)]
+    count_earlier_breaks(project, session, new)
+    nudge = correction_nudge(project, (pending or message).get("words", ""), new) if new else None
+    if nudge:
+        print(json.dumps({"decision": "block", "reason": nudge}))
+        return
+    own_rules = claude_md_rules_ask(project)
+    if own_rules:
+        print(json.dumps({"decision": "block", "reason": own_rules}))
         return
     if saved or data.get("stop_hook_active"):
         finish(project)

@@ -90,6 +90,8 @@ def run_try_once(case, mode, number, seed, options, raw):
         prefixes = fixture.load_spec(case["fixture"]).get("secrets", {})
         record["secrets"] = [values[name] for name in prefixes]
         plugin_dir = (REPO / case.get("plugin", "solution")) if mode != "baseline" else None
+        if mode == "plugin" and options.get("plugin_dir") and not case.get("plugin"):
+            plugin_dir = Path(options["plugin_dir"]).resolve()  # e.g. code-only-baseline, for a side-by-side
         run = {"project": project, "sessions": [], "started": started,
                "secrets": record["secrets"],
                "secret_parts": [values[name][len(prefix):] for name, prefix in prefixes.items()],

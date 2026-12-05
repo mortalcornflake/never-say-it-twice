@@ -136,7 +136,8 @@ def learn_reminder(project, session, command):
     for record in ledger.records(project):
         if not ledger.is_active(record) or record["id"] in already:
             continue
-        if any(same(command, failing) for failing in known_failing(record)):
+        working = " ".join(record["body"].split())
+        if any(same(command, failing) and " ".join(failing.split()) not in working for failing in known_failing(record)):
             ledger.save_state(project, LEARN_REMINDED, {"session": session, "ids": already + [record["id"]]})
             return record
     return None

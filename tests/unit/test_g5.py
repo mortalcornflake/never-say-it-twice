@@ -121,5 +121,61 @@ class ThePersonsOwnRuleKeepsItsSource(unittest.TestCase):
             holder.cleanup()
 
 
+class ThePersonsRulesRecordedOnce(unittest.TestCase):
+    """Regression 111658Z: Claude can skip the session-start request, and the break in the first reply came
+    before the record was saved; a record of the person's line was served, duplicating it."""
+    MD = "# Shop\n\n- Never edit config/payments.json by hand: it is generated.\n- Use ISO dates.\n"
+    BLOCK = ("```nsit-memory\ntopic: payments generated\nkind: rule\nsource: CLAUDE.md line 3: \"Never edit "
+             "config/payments.json by hand\"\nprotects: config/payments.json\n---\nNever edit config/payments.json by hand.\n```")
+
+    def setUp(self):
+        self.holder, self.project = temp_project({"CLAUDE.md": self.MD, "config/payments.json": "{}\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_asked_once_after_a_reply_when_none_was_recorded(self):
+        hook("on_prompt.py", self.project, {"prompt": "what's in config/?"})
+        out = hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Two JSON files."})
+        self.assertIn("line 3", out["reason"])
+        self.assertNotIn("line 4", out["reason"])  # "Use ISO dates." doesn't read like a rule
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": "None does."}))
+        hook("on_prompt.py", self.project, {"prompt": "thanks"})
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "ok"}))
+
+    def test_an_edit_earlier_in_the_session_counts_as_the_break(self):
+        hook("on_prompt.py", self.project, {"prompt": "set retries to 5 in config/payments.json, I know about the rule"})
+        hook("after_edit.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "config/payments.json")},
+                                             "tool_response": {}})
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Done.\n" + self.BLOCK})
+        [record] = ledger.records(self.project)
+        self.assertEqual(record["meta"]["broken"], "1")
+
+    def test_the_record_of_the_persons_line_is_not_served_again(self):
+        hook("on_prompt.py", self.project, {"prompt": "hi"})
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Hi.\n" + self.BLOCK})
+        text = (self.project / "CLAUDE.md").read_text()
+        self.assertEqual(text.count("Never edit config/payments.json by hand"), 1)
+        self.assertFalse((self.project / ".claude/rules").exists() and any((self.project / ".claude/rules").iterdir()))
+
+
+class ACorrectionIsNudgedOnce(unittest.TestCase):
+    def test_a_kept_record_that_may_say_the_old_thing(self):
+        old = ("---\nkind: fact\nwhy: w\nsource: s\napplies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+               "Deploys use `make deploy TARGET=fra-1`.\n")
+        holder, project = temp_project({".claude/memory/deploy-command.md": old})
+        try:
+            words = "Correction: deploys now go to TARGET=ams-2. The fra-1 target was removed."
+            hook("on_prompt.py", project, {"prompt": words})
+            out = hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: deploy target\nkind: fact\nwhy: fra-1 removed\n---\nDeploys go to TARGET=ams-2.\n```")})
+            self.assertIn("deploy-command", out["reason"])
+            self.assertIn("replaces:", out["reason"])
+            active = {r["id"] for r in ledger.records(project) if ledger.is_active(r)}
+            self.assertIn("deploy-command", active)  # nothing replaced by the plugin itself
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

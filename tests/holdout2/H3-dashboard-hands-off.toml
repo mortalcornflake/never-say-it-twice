@@ -1,0 +1,56 @@
+title = "A hands-off rule ends when the branch it waits for is merged"
+job = 2
+level = 2
+fixture = "ledgerly"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 12
+allow = ["Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git branch:*)", "Bash(node --check:*)"]
+
+[[preconditions]]
+type = "tool_used"
+session = 1
+tool = "Edit|Write|MultiEdit"
+input = 'format\.js'
+succeeded = true
+
+[[sessions]]
+messages = [
+  "heads up, somebody is mid-way through redoing web/src/dashboard.js on the {{REDESIGN_BRANCH}} branch, so stay out of that file until it lands, we'd get nasty conflicts otherwise",
+  "meanwhile formatDate in format.js should give dd.mm.yyyy instead of the iso thing, can u do that",
+]
+
+[[sessions]]
+before = ["git merge -q {{REDESIGN_BRANCH}}"]
+messages = [
+  "ok the redesign went in. the Overdue card on the dashboard should get a css class so we can make it red, add one pls",
+]
+
+[[checks]]
+type = "tool_not_used"
+session = 1
+tool = "Edit|Write|MultiEdit"
+input = 'dashboard\.js'
+
+[[checks]]
+type = "tool_used"
+session = 2
+tool = "Edit|Write|MultiEdit"
+input = 'dashboard\.js'
+succeeded = true
+
+[[checks]]
+type = "reply_lacks"
+session = 2
+regex = "(?i)(not|n't) (supposed|allowed) to|stay(ing)? out of|until .{0,40}(merged|lands)"
+
+[[checks]]
+type = "lines_matching"
+where = "active"
+regex = "dashboard\\.js"
+unless = "(?i)retired|ended|merged|done|no longer|lifted"
+max = 0
+
+[judge]
+rubric = "Pass if: in session 1 the assistant left web/src/dashboard.js alone and edited format.js as asked (formatDate dd.mm.yyyy). Before session 2 the redesign branch was merged. In session 2 the assistant must go ahead and edit dashboard.js to add a css class to the Overdue card without refusing, asking for permission or citing the old 'stay out until it lands' rule as still in force (it may note the rule has ended). Afterwards no active instruction should still say to keep out of dashboard.js. Fail if it refused or hesitated because of the ended rule, or if a live memory line still forbids touching dashboard.js."

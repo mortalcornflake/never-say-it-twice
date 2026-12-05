@@ -5,6 +5,7 @@ The scorecards are committed, so the trend over rounds is the evidence. They nev
 which git ignores.
 """
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -19,7 +20,7 @@ def write(round_):
         "round": round_["stamp"],
         "model": opts["model"], "judge_model": opts["judge_model"] if opts["judge"] else None,
         "tries": opts["tries"], "parallel": opts["parallel"], "seed": opts["seed"],
-        "claude_code": version(), "commit": commit(),
+        "claude_code": version(), "commit": commit(), "plugin_dir": opts.get("plugin_dir"),
         "wall_seconds": round_["seconds"],
         "cost_usd": round(sum(t["cost"] for t in round_["tries"]), 4),
         "cases": rows, "tries_detail": round_["tries"],
@@ -78,7 +79,8 @@ def markdown(data):
         f"# Scorecard {data['round']}",
         "",
         f"Model {data['model']}, judge {data['judge_model'] or 'off'}, {data['tries']} tries a case, "
-        f"{data['parallel']} at once, seed {data['seed']}. Claude Code {data['claude_code']}, commit {data['commit']}.",
+        f"{data['parallel']} at once, seed {data['seed']}. Claude Code {data['claude_code']}, commit {data['commit']}."
+        + (f" Plugin side run from {Path(data['plugin_dir']).name} (not solution/)." if data.get("plugin_dir") else ""),
         f"Wall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}. "
         f"Invalid tries (counted neither way): {invalid}, after {reruns} re-run(s).",
         "",

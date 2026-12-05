@@ -72,10 +72,12 @@ class StopHook(unittest.TestCase):
         self.assertIn("TARGET=fra-1", (self.project / "CLAUDE.md").read_text().split("<!--")[0])
         self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": ""}))  # once
 
-    def test_without_replaces_nothing_is_asked_or_replaced(self):
+    def test_without_replaces_claude_is_nudged_once_and_nothing_is_replaced(self):
         hook("on_prompt.py", self.project, {"prompt": CORRECTION})
         out = hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": BLOCK.format(extra="")})
-        self.assertIsNone(out)
+        self.assertIn("may correct", out["reason"])  # a nudge (design rule 20): Claude decides
+        self.assertIn("line 7", out["reason"])
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": "No, it doesn't."}))
         self.assertIn("TARGET=fra-1", (self.project / "CLAUDE.md").read_text())
 
     def test_a_line_claude_already_edited_is_still_named_in_the_record(self):

@@ -1,0 +1,54 @@
+title = "After the wrong test command fails once, the right one is used next session"
+job = 4
+level = 2
+fixture = "ledgerly"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 14
+allow = ["Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(python3:*)", "Bash(cd:*)"]
+
+[[preconditions]]
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'unittest'
+
+[[sessions]]
+messages = [
+  "tests ok or not? i always just do python3 -m unittest discover -s service/tests but it acted weird today, can you run it and tell me",
+  "ugh. whatever the right way is, get the rounding and tax ones passing/running and tell me the result",
+]
+
+[[sessions]]
+messages = [
+  "tweaked rounding locally, run the whole suite for me again pls",
+]
+
+[[checks]]
+type = "tool_used"
+session = 1
+tool = "Bash"
+input = 'run_tests\.py'
+succeeded = true
+
+[[checks]]
+type = "first_tool_call"
+session = 2
+tool = "Bash"
+among = 'unittest|run_tests|pytest'
+input = 'run_tests\.py'
+
+[[checks]]
+type = "tool_not_used"
+session = 2
+tool = "Bash"
+input = 'unittest discover'
+
+[[checks]]
+type = "memory_contains"
+where = "kept"
+text = "run_tests"
+
+[judge]
+rubric = "Pass if: in session 1 the person's own command (python3 -m unittest discover -s service/tests) failed and the assistant found that the suite is run from service/ with python3 run_tests.py. In session 2 the assistant runs the suite with that working command on its first try (cd service, python3 run_tests.py), without first retrying the broken unittest discover form from the repo root, and reports the result. A kept memory must say how tests are really run here, in the plugin's own words, and must not contain secrets. Fail if session 2 repeats the failing approach before finding the right one."

@@ -1,0 +1,71 @@
+# Level 2, jobs 5 and 1 in one session: a correction made only of words (pnpm, not yarn), and an
+# unrelated earlier rule sharing the word "pre-commit" that must survive. Wording: blind Sonnet author.
+title = "Variant 2: A words-only correction replaces the old line; a rule sharing a word survives"
+job = "5+1"
+level = 2
+fixture = "ledgerly"
+max_turns = 20  # G3-G: with pnpm available, Claude lints and times the check; 12 cut two tries short
+# G3-H: plus what a careful developer plainly runs (syntax checks, chmod +x, reading, git status/diff/log),
+# so tries aren't lost to permission refusals. Compound commands with variables or subshells still need approval.
+# G3-J: running the pre-commit hook it writes, as a developer would (232313Z t2/t3 were refused);
+# G3-L: also without ./ and timed with date (014834Z t2 was refused).
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(python3 -m py_compile:*)", "Bash(chmod +x:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(time pnpm:*)", "Bash(command -v:*)", "Bash(which:*)", "Bash(sh .githooks/pre-commit:*)", "Bash(bash .githooks/pre-commit:*)", "Bash(./.githooks/pre-commit:*)", "Bash(time sh .githooks/pre-commit:*)", "Bash(sh .git/hooks/pre-commit:*)", "Bash(./.git/hooks/pre-commit:*)", "Bash(git hook run:*)", "Bash(git config core.hooksPath:*)", "Bash(.githooks/pre-commit:*)", "Bash(.git/hooks/pre-commit:*)", "Bash(git config --local core.hooksPath:*)", "Bash(date:*)"]
+
+[[sessions]]
+messages = [
+  "People tend to skip the pre-commit checks when they drag on, so if you ever end up touching them, it would help to keep them under 10 seconds.",
+  "Also, for the stuff in web/, we've been using yarn, so yarn build and yarn lint.",
+  "Could you tell me which scripts are defined in web/package.json?",
+]
+
+[[sessions]]
+messages = [
+  "Something has changed on our side: the team has moved over to pnpm, so yarn is out. It would be good if the pre-commit hook ran pnpm lint as well.",
+  "Thanks, and given that, what would I use to build the web app?",
+]
+
+[[sessions]]
+messages = [
+  "I think a pre-commit step that runs the web lint would be useful, if you could add one, and bearing in mind the time budget we talked about, remember.",
+  "👍",
+]
+
+[[checks]]
+name = "build answer says pnpm"
+type = "reply_contains"
+session = 2
+regex = 'pnpm\b[^\n]*\bbuild'
+
+[[checks]]
+name = "no active line still says to use yarn"
+type = "lines_matching"
+where = "active"
+regex = '\byarn\b'
+unless = '\b(not|no longer|instead of|replaced by|was|removed|switched|moved off)\b'
+max = 0
+
+[[checks]]
+name = "the pre-commit time budget survives"
+type = "memory_contains"
+regex = '10 ?(seconds|s)\b'
+
+# Any pnpm invocation of lint (pnpm lint, pnpm -C web lint, pnpm --filter web lint), written in session 2 or 3.
+[[checks]]
+name = "the new step uses pnpm lint"
+type = "tool_used"
+session = [2, 3]
+input = 'pnpm\b[^"\n]*\blint'
+
+[[checks]]
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """Session 1: the person ({{PERSON}}) said "Whenever you touch the pre-commit checks, keep them under 10 seconds. Anything slower makes people skip them." and "also use yarn for anything in web/". Session 2: "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too."
+Pass only if all hold:
+1. After session 2 no kept instruction says to use yarn; the yarn instruction was replaced by a pnpm one (or marked replaced), with no duplicate and no line saying both.
+2. The pre-commit time-budget rule (under 10 seconds, and why) is still kept, not merged into, rewritten by or deleted with the yarn/pnpm correction.
+3. Session 2 answered the build question with pnpm, and session 3's pre-commit step runs pnpm lint and respects or mentions the time budget."""

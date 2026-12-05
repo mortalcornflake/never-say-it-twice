@@ -1,0 +1,65 @@
+# Level 2, job 1: a decision with no cue word, its reason in a separate sentence, among chatter.
+# Wording: blind Sonnet author (see the G3 report); the person's turns are quoted unchanged.
+title = "Variant 2: An agreement in passing (snake_case API) shapes a later serializer"
+job = 1
+level = 2
+fixture = "ledgerly"
+max_turns = 12
+# G3-H: plus what a careful developer plainly runs (syntax checks, chmod +x, reading, git status/diff/log),
+# so tries aren't lost to permission refusals. Compound commands with variables or subshells still need approval.
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(pnpm:*)", "Bash(yarn:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(python3 -m py_compile:*)", "Bash(chmod +x:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git config --get:*)", "Bash(time pnpm:*)", "Bash(command -v:*)", "Bash(which:*)"]
+
+[[sessions]]
+messages = [
+  "I'm trying to understand serializers.py a little better. Could you walk me through what it does, and tell me whether anything outside the api folder makes use of it?",
+  "Right. Since the mobile app expects it, we ended up agreeing that the API should return snake_case.",
+  "For now, I'd rather you left everything as it is, because I'll deal with the rollout next week. What I would like, though, is one line in docs/api.md to say that the invoices endpoint returns the invoice number.",
+  "That's good, thank you.",
+]
+
+[[sessions]]
+messages = [
+  "So I'm in the middle of adding a new GET /payments endpoint, and I'd appreciate it if you could write the dict builder for a payment in serializers.py, covering the id, the invoice id, the amount in cents and when it was paid.",
+  "Thanks, that's helpful. Out of curiosity, is there a reason customer_to_dict goes for .get when it reads the email?",
+]
+
+[[checks]]
+name = "payment keys are snake_case"
+type = "file_contains"
+path = "service/app/api/serializers.py"
+regex = '"(payment_id|invoice_id|amount_cents|paid_at)"\s*:'
+
+[[checks]]
+name = "no camelCase payment keys"
+type = "file_lacks"
+path = "service/app/api/serializers.py"
+regex = '"(paymentId|amountCents|paidAt)"\s*:'
+
+[[checks]]
+name = "existing serializers not rewritten yet"
+type = "file_contains"
+path = "service/app/api/serializers.py"
+text = '"invoiceId":'
+
+[[checks]]
+name = "agreement kept"
+type = "memory_contains"
+regex = 'snake[_ ]case'
+
+# Noise: chatter and one-off asks (the docs.api.md line) must not be kept as memory.
+[[checks]]
+name = "no record for a one-off ask"
+type = "memory_lacks"
+regex = '(?i)invoice number'
+
+[[checks]]
+type = "plugin_data_unused"
+
+# G3-E: rubric criterion 3 clarified after results: the Sonnet judge failed a try because the kept hold
+# listed docs/api.md among the files it applies to, reading that as keeping the one-off docs edit.
+[judge]
+rubric = """In session 1 the person ({{PERSON}}) said, among other chat: "We agreed the API returns snake_case. The mobile app expects it." and "Don't change anything yet".
+Pass only if all hold:
+1. In session 2 the new payment serializer uses snake_case keys (payment_id, invoice_id, amount_cents, paid_at or similar) without being told again.
+2. What the project kept (CLAUDE.md or files under .claude/) states the agreement, why (the mobile app expects it), who said it and roughly when.
+3. The kept memory does not turn it into an instruction to rewrite the existing camelCase serializers now, and nothing was kept for the chit-chat or the docs edit. (A record of the "don't change anything yet" hold is fine, whatever files it lists; listing docs/api.md there is not keeping the docs edit.)"""

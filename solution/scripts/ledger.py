@@ -153,6 +153,12 @@ def blocks_in(text):
     return [block.strip() for block in FENCE.findall(text or "")]
 
 
+def from_person_line(record):
+    """A record Claude made of a line the person wrote in CLAUDE.md (design rule 21): it exists to hold the
+    rule, not to serve it; the person's line is already in CLAUDE.md."""
+    return bool(re.match(r"\s*CLAUDE\.md,?\s*line\s*\d+", record["meta"].get("source", ""), re.I))
+
+
 def save_record(project, block, known):
     """Write one record from a reply block into the ledger. Hook code writes it, so no tool permission
     is needed (Claude Code asks before Claude edits anything under .claude/, even in acceptEdits).

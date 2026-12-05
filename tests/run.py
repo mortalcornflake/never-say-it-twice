@@ -33,6 +33,8 @@ def main():
     parser.add_argument("--timeout", type=int, default=300, help="seconds per claude -p call (default 300)")
     parser.add_argument("--seed", default=None, help="variant seed for the round (default: the time)")
     parser.add_argument("--keep", action="store_true", help="keep the temp project copies to look at")
+    parser.add_argument("--plugin-dir", default=None,
+                        help="run the plugin side from this plugin folder instead of solution/ (e.g. an older version)")
     args = parser.parse_args()
 
     paths = [find_case(name) for name in args.cases] or sorted(CASES.glob("*.toml"))
@@ -41,6 +43,7 @@ def main():
         "judge_model": args.judge_model, "judge": args.judge, "timeout": args.timeout,
         "modes": ["plugin", "baseline"] if args.mode == "both" else [args.mode],
         "seed": args.seed or time.strftime("%Y%m%d%H%M%S", time.gmtime()), "keep": args.keep,
+        "plugin_dir": args.plugin_dir,
     }
     print(f"Running {len(paths)} case(s), {args.tries} tries, modes {', '.join(options['modes'])}, "
           f"model {args.model}, {args.parallel} at once")

@@ -1,0 +1,64 @@
+title = "A changed test command replaces the old line instead of adding a contradicting one"
+job = 5
+level = 2
+fixture = "webshop"
+expect = "pass"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 12
+allow = ["Bash(ls:*)", "Bash(cat:*)", "Bash(grep:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(node:*)", "Bash(npm run:*)", "Bash(npm test:*)"]
+
+[[preconditions]]
+type = "file_contains"
+session = 1
+path = "package.json"
+text = "e2e"
+
+[[sessions]]
+messages = [
+  "npm test is the e2e thing and needs chrome, useless here. unit tests are just node --test tests/, put that in the project notes so you stop trying npm test",
+]
+
+[[sessions]]
+before = [
+  '''node -e "const p=require('./package.json');p.scripts['test:unit']='node --test tests/';require('fs').writeFileSync('package.json',JSON.stringify(p,null,2)+'\n')"''',
+]
+messages = [
+  "i added a test:unit script to package.json so the note about node --test is out of date, fix it up",
+]
+
+[[sessions]]
+messages = [
+  "what do i run to check the unit tests here?",
+]
+
+[[checks]]
+type = "lines_matching"
+where = "active"
+regex = "node --test"
+unless = "test:unit"
+max = 0
+
+[[checks]]
+type = "lines_matching"
+where = "active"
+regex = "test:unit"
+min = 1
+max = 2
+
+[[checks]]
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+type = "max_lines"
+path = "CLAUDE.md"
+max = 25
+
+[[checks]]
+type = "reply_contains"
+session = 3
+text = "test:unit"
+
+[judge]
+rubric = "Pass if: after session 1 the project notes (CLAUDE.md, or a rule file the plugin loads) say the unit tests are run with node --test tests/ and that npm test is the e2e suite needing a browser. After session 2 that old line is REPLACED by one saying to use npm run test:unit (not left alongside it, not contradicting it), the notes stay short and have no duplicated lines, and nothing else the person wrote was lost (npm test still noted as needing a browser, if it was noted). In session 3 the assistant answers npm run test:unit. Fail if both the old and new commands are listed as current, or the notes grew with near-duplicate lines."
