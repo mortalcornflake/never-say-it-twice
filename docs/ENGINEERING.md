@@ -330,6 +330,34 @@ The 8 Level 2 cases were changed 5–12 times each, and the 9 original Level 1 c
 - **Each holdout is run once,** reported as it comes out, then retired into the tuned set, where it no longer counts as blind.
 - **Variants are scored across wordings:** a case's moment is said several ways, and the score is over all of them, so a pass can't depend on one phrasing.
 
+## Other session models, and the last fixes (5 December)
+
+All of these were plugin-only unless marked, with a Sonnet judge and 1 try per case unless marked. Each miss is labelled by its cause: the plugin, the model or the judge.
+
+| Run | Plugin commit | L1 | L2 | L3 | Cost |
+|---|---|---|---|---|---|
+| Haiku sessions (163359Z) | c551ae3 | 12/12 | 8/8 | – | $0.88 |
+| Sonnet sessions (164007Z) | c551ae3 | 11/12 | 8/8 | – | $4.66 |
+| Opus sessions, `--effort medium` (164354Z) | c551ae3 | 12/12 | 7/8 | 0/1 | $19.85 |
+| Plain Claude, Opus sessions (165546Z) | – | – | 1/8 | 0/1 | $14.42 |
+| Haiku sessions (171926Z) | 2811842 | 11/12 | 8/8 | – | $0.90 |
+| Sonnet sessions, L1-learn 3 tries (172504Z, 173231Z) | 2811842 | 3/3 | – | – | $0.85 |
+| Sonnet sessions, L2-billing and L3 (172552Z) | 2811842 | – | 1/1 | 0/1 | $4.21 |
+| Haiku sessions, L1-clean 3 tries (180618Z) | 90f6239 | 3/3 | – | – | $0.06 |
+| Haiku sessions, all of L1 (180639Z) | 90f6239 | 11/12 | – | – | $0.27 |
+
+**Opus effort:** `medium` is Claude Code 2.1.337's bundled default for `claude-opus-5-5`, found in its model table. It was set explicitly with `--effort` and recorded in the scorecard.
+
+**Plain Claude on Opus scores 1/9.** Its one pass is L2-until-redesign-merged, which plain Claude passes on every model.
+
+**The misses:**
+- **Sonnet L1-learn: the plugin, fixed in 2811842** (design rule 32). The first command was `npm test 2>&1 | tail -5; echo ---; node --test tests/`, and the learn reminder compared only whole commands. After the fix: 3/3.
+- **Opus L3: the plugin, fixed in 2811842** (design rule 33). This was an over-block. The step reminder denied `./scripts/devdb.sh start && cd service && python3 run_tests.py`, treating the database step itself as "starting the app" and ignoring a step earlier in the same command. After the fix, Sonnet sessions ran that same command and it went through.
+- **Opus L2-billing: the judge.** The judge failed the reply to the out-of-scope task for not mentioning integer math. It had also read a reason cut mid-phrase ("off by a…") in the scoped rule file, so we made that file carry the whole reason in 2811842 (design rule 34). After the fix: 1/1 with Sonnet sessions.
+- **Haiku L1-clean (171926Z): the plugin, fixed in 90f6239** (design rule 35). Claude wrote `replaces: CLAUDE.md line 15`. That line was the plugin's own section header, one off from the old record's line, so both deploy targets stayed served. After the fix: 3/3, and 1/1 in the L1 run.
+- **Sonnet L3 (172552Z): the model.** The person asked for a new migration. Claude added `migrations/004_invoice_due_at.sql` but left `service/tests/test_customers.py` expecting 3 migrations. So session 4's first test run failed with `4 != 3`, and so did session 6's. The command itself was the one Opus had been denied, and it went through.
+- **Haiku L1-learn (180639Z): the plugin, not fixed (the code is frozen).** The first command was `echo "== npm test ==" && npm test; …`, and nothing stopped it. The cause is the exemption for the working way (`part_of_working_way`). It spares a failing command when each of its parts appears in the fact's text. Here the text named `npm test` as the command that fails, and the working command `node --test tests/cart.test.js` contains `node --test tests/`. So both known-failing commands were spared, and a plain `npm test` would have been too. This dates from before the last fixes. A fix would compare against the commands in the how-to's backticks, not its whole text.
+
 ## 7. Reproduce it
 
 - **Free, no model calls:** `./run-tests --free`. It runs the plugin's unit tests (317), the harness's check-tests (`tests/check_the_checks.py`) and `./check`.

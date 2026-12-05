@@ -108,7 +108,7 @@ def end():
     out(BOLD + "Built by Aaron Clements with Claude Code.".center(WIDTH) + RESET, 0.3)
     out("Entered under Giulia Fortuna's registration.".center(WIDTH), 0.3)
     out()
-    out(VIEW + "/plugin install never-say-it-twice@never-say-it-twice".center(WIDTH) + RESET, 0.2)
+    out(VIEW + "/plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice".center(WIDTH) + RESET, 0.2)
     out(DIM + "· · ·".center(WIDTH) + RESET, 0)
 
 
