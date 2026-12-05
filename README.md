@@ -16,7 +16,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 ## Requirements
 
 - `python3` 3.9 or newer (standard library only) and `git` on the PATH. There's nothing else to install.
-- **Fail-safe:** every hook ends in `|| true`, and the scripts catch their own errors. If `python3` is missing or a script fails, the hook exits quietly: it never blocks a tool, never injects text and never breaks the session. `tests/unit/test_failsafe.py` checks this.
+- **Fail-safe, not silent:** a hook never blocks a tool or breaks the session, whatever goes wrong. If `python3` (3.9+) is missing, or a script fails, you see one line for that session ("never-say-it-twice: memory is off this session because …"), and the rest of that session's hooks do nothing. `tests/unit/test_failsafe.py` checks this.
 - The project should be a git repository. Without git, end conditions and history checks are skipped, and the rest still works.
 
 ## What it does: the six jobs
@@ -76,6 +76,7 @@ The working state in `.claude/never-say-it-twice/`:
 - **Markers:**
   - once per session or record: `reminded.json`, `learn_reminded.json`, `narrows_asked.json`, `revert_session.json`, `name_files_session.json`;
   - your CLAUDE.md rules already asked about (`claude_md_rules.json`);
+  - a session in which a hook failed, so memory is off for the rest of it (`off.json`);
   - stale CLAUDE.md lines already pointed out: `stale_lines_seen.json`.
 - **Logs:** `spot.jsonl`, `judgements.jsonl`, `expire.jsonl` and `errors.jsonl`, which keep no message text.
 

@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/on_start.py\" 2>/dev/null || true"
+            "command": "if python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' >/dev/null 2>&1; then python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/on_start.py\" 2>/dev/null || true; else printf '%s\\n' '{\"systemMessage\": \"never-say-it-twice: memory is off this session because python3 (3.9 or newer) is not on the PATH. Your work is not affected.\"}'; fi"
           }
         ]
       }

@@ -77,3 +77,9 @@ None of these uses wording from `tests/holdout/`. Each must work on any wording.
     *Why:* parsing free prose for what it protects was the most fragile code in the plugin.
 22. **A freeze's first deny is a nudge.** It names the hold and its condition, and says to retry if the person has asked for this change now. A second attempt in the same turn goes through when Claude cites the person's words: an `overrules:` block, or a quote of the person's message. Otherwise it's denied again. The ladder for repeat breaks of ordinary rules stays.
     *Why:* a freeze that can't be lifted by the person who set it is worse than one that asks once.
+23. **No silent failure.** A hook never blocks or breaks the session, whatever goes wrong. But when one can't run, the person sees one line for that session ("never-say-it-twice: memory is off this session because …"), and the rest of that session's hooks do nothing.
+    - **No usable `python3` (3.9+):** the SessionStart command says so itself.
+    - **A script error:** `ledger.safely` says so and logs the error type.
+
+    *Why:* a memory that quietly stops working is worse than one that says it's off. A half-working memory (some hooks running, some failing) could enforce a rule without serving it, or keep without redacting.
+

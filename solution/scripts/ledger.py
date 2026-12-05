@@ -31,16 +31,33 @@ STATE_DIR = Path(".claude") / "never-say-it-twice"
 EVERYWHERE = {"", "everywhere", "all", "project", "the project", "whole project", "global"}
 
 
+OFF_LINE = ("never-say-it-twice: memory is off this session because {hook} failed ({error}). Your work isn't "
+            "affected; details are in .claude/never-say-it-twice/errors.jsonl.")
+
+
 def safely(main):
-    """Run a hook's main() so that it can never break Claude's session: on any error it exits 0 with no
-    output (so it never blocks), and notes the error type in the plugin's state folder."""
+    """Run a hook's main() so that it can never break Claude's session: on any error it exits 0 and never
+    blocks. It isn't silent (G5-5): the person sees one line per session saying memory is off and why, and
+    the rest of that session's hooks do nothing (see read_input)."""
     try:
         main()
     except Exception as error:  # noqa: BLE001  a hook must fail safe, whatever went wrong
+        hook, kind = Path(sys.argv[0]).name or "a hook", type(error).__name__
+        session = INPUT.get("session_id")
+        first = True
         try:
-            log(project_dir({}), "errors.jsonl", {"time": today(), "error": type(error).__name__})
-        except Exception:  # noqa: BLE001
+            project = project_dir(INPUT)
+            log(project, "errors.jsonl", {"time": today(), "hook": hook, "error": kind})
+            first = (load_state(project, OFF) or {}).get("session") != session or not session
+            if first:
+                save_state(project, OFF, {"session": session, "hook": hook, "error": kind, "time": today()})
+        except Exception:  # noqa: BLE001  the state folder may be unwritable: still say it, once here
             pass
+        if first:
+            try:
+                print(json.dumps({"systemMessage": OFF_LINE.format(hook=hook, error=kind)}))
+            except Exception:  # noqa: BLE001
+                pass
     sys.exit(0)
 
 
@@ -78,12 +95,23 @@ def walk(project, limit=5000):
                 return
 
 
+INPUT = {}  # this hook run's input, for safely() to name the session
+OFF = "off.json"  # a session in which a hook failed: memory is off for the rest of it (G5-5)
+
+
 def read_input():
-    """The hook's JSON input from stdin, or {} if there is none."""
+    """The hook's JSON input from stdin, or {} if there is none. If a hook already failed in this session,
+    memory is off for the rest of it (the person was told once): exit quietly."""
     try:
-        return json.load(sys.stdin)
+        data = json.load(sys.stdin)
     except (json.JSONDecodeError, ValueError):
-        return {}
+        data = {}
+    INPUT.clear()
+    INPUT.update(data if isinstance(data, dict) else {})
+    session = INPUT.get("session_id")
+    if session and (load_state(project_dir(INPUT), OFF) or {}).get("session") == session:
+        sys.exit(0)
+    return data
 
 
 def project_dir(data):
