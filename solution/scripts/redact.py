@@ -184,11 +184,24 @@ def prose_word(value):
     return word in PROSE_WORDS or word.startswith(("$", "{", "<", "[", "env", ".env")) or word.endswith((".env",))
 
 
-def redact(text, secrets=(), catch_all=True):
+PREFIX = re.compile(r"([A-Za-z]{2,6}[_-])[A-Za-z0-9]{8,}")  # blt_..., sk_..., ghp_...: a distinctive prefix
+
+
+def prefixes(secrets):
+    """The distinctive prefixes of known secrets (letters, then _ or -, then the random part)."""
+    return {m.group(1) for m in (PREFIX.fullmatch(s) for s in secrets) if m}
+
+
+def redact(text, secrets=(), catch_all=True, own_lines=False):
     """Return text with every secret replaced by [secret]. With catch_all=False (the person's own lines)
-    only real secrets count: known values, vendor key patterns, URL passwords and NAME=value secrets."""
+    only real secrets count: known values, vendor key patterns, URL passwords and NAME=value secrets.
+    A known secret's distinctive prefix ("the blt_ token") goes too, except in the person's own lines
+    (own_lines): when unsure, redact."""
     for secret in sorted(secrets, key=len, reverse=True):
         text = redact_known(text, secret)
+    if not own_lines:
+        for prefix in sorted(prefixes(secrets), key=len, reverse=True):
+            text = re.sub(rf"(?<![A-Za-z0-9_-]){re.escape(prefix)}[A-Za-z0-9]*", MARK, text, flags=re.I)
     for pattern in PATTERNS:
         text = pattern.sub(MARK, text)
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
@@ -211,9 +224,9 @@ def redact_claude_md(text, secrets, strict=None):
     if start in text and end in text:
         before, rest = text.split(start, 1)
         inside, after = rest.split(end, 1)
-        return (redact(before, strict, catch_all=False) + start + redact(inside, secrets) + end
-                + redact(after, strict, catch_all=False))
-    return redact(text, strict, catch_all=False)
+        return (redact(before, strict, catch_all=False, own_lines=True) + start + redact(inside, secrets) + end
+                + redact(after, strict, catch_all=False, own_lines=True))
+    return redact(text, strict, catch_all=False, own_lines=True)
 
 
 def redact_known(text, secret):

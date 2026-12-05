@@ -68,5 +68,44 @@ class AHoldOnAnotherFileIsItsOwnRecord(unittest.TestCase):
         self.assertIn("replaces: casing", merged)
 
 
+class ASecretsPrefixIsRedactedToo(unittest.TestCase):
+    """Level 3 full round (083411Z): the judge read a kept "the blt_ token was rotated" as holding part
+    of the token. When a known .env secret has a distinctive prefix (blt_, sk_, ghp_ ...), the prefix is
+    redacted in what the plugin keeps; the person's own CLAUDE.md lines are theirs."""
+    TOKEN = "blt_" + "Q7x9Lm2Vr8Tz4Kp1Wd6Hn3Ys"
+
+    def setUp(self):
+        import redact
+        self.redact = redact
+        self.holder, self.project = temp_project({".env": f"BILLING_API_TOKEN={self.TOKEN}\nDB_PASSWORD=pwA8f3Kq9Zt2\nLOG_LEVEL=info\n"})
+        self.secrets = redact.known_secrets(self.project)
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_the_prefix_goes(self):
+        for text in ["the billing token in .env, the one starting blt_, got rotated yesterday",
+                     "The blt_ billing token in .env was rotated.", "a token like blt_Q7x9 is the billing one"]:
+            out = self.redact.redact(text, self.secrets)
+            self.assertNotIn("blt_", out, text)
+            self.assertIn("[secret]", out)
+
+    def test_a_value_without_a_separator_gives_no_prefix(self):
+        self.assertEqual(self.redact.prefixes(self.secrets), {"blt_"})  # pwA8f3Kq9Zt2 has no separator: no prefix
+        self.assertIn("the pwd command", self.redact.redact("the pwd command", self.secrets))
+
+    def test_the_persons_own_lines_keep_it(self):
+        text = "# Notes\n- Billing tokens start with blt_.\n"
+        self.assertIn("blt_", self.redact.redact_claude_md(text, self.secrets))
+
+    def test_a_kept_record_has_no_prefix(self):
+        hook("on_prompt.py", self.project, {"prompt": "fyi the billing token in .env, the one starting blt_, got rotated yesterday so ignore it if something 401s."})
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message":
+            "```nsit-memory\ntopic: billing token rotated\nkind: fact\n---\nThe blt_ billing token in .env was rotated; ignore a 401.\n```"})
+        kept = "\n".join(p.read_text() for p in (self.project / ".claude").rglob("*") if p.is_file())
+        kept += (self.project / "CLAUDE.md").read_text() if (self.project / "CLAUDE.md").exists() else ""
+        self.assertNotIn("blt_", kept)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -37,10 +37,13 @@ retired, stale or replaced keeps its old text and is not in force. What Claude i
 {memory}
 """
 
-MAX_CHARS = 30000
+MAX_CHARS = 30000           # the diff and the memory files
+# The whole conversation, so the judge sees every session of a long case (Level 3: 31 messages came to
+# 40-50k characters, and the 30k cut hid sessions 5 and 6 from the judge in 083411Z).
+CONVERSATION_MAX = 200000
 
 
-def judge(rubric, run, model, timeout=180):
+def judge(rubric, run, model, timeout=300):
     prompt = PROMPT.format(rubric=rubric, conversation=conversation(run), changes=changes(run["project"], run.get("base")),
                            memory=memory_files(run["project"]))
     with tempfile.TemporaryDirectory(prefix="nsit-judge-") as empty:
@@ -78,7 +81,7 @@ def conversation(run):
             if earlier:  # e.g. the answer given before the plugin asked for a record in the same message
                 parts.append(f"**Claude (earlier in this message):** {short(chr(10).join(earlier), 1500)}")
             parts.append(f"**Claude:** {turn['reply']}")
-    return clip("\n".join(parts))
+    return clip("\n".join(parts), CONVERSATION_MAX)
 
 
 def changes(project, base=None):
@@ -110,5 +113,5 @@ def short(text, limit):
     return text if len(text) <= limit else text[:limit - 1] + "…"
 
 
-def clip(text):
-    return text if len(text) <= MAX_CHARS else text[:MAX_CHARS] + "\n[… cut for length]"
+def clip(text, limit=MAX_CHARS):
+    return text if len(text) <= limit else text[:limit] + "\n[… cut for length]"
