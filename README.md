@@ -48,6 +48,8 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 **After compaction**, the active records are given to Claude again (capped at 2,000 characters), since otherwise scoped rules survive compaction only as a paraphrase.
 
+**Against plain Claude:** under the organisers' conditions (auto memory off, as `./try-plugin` runs it), plain Claude passes 1 of the 8 Level 2 cases and the plugin 7 at 3/3. With Claude Code's own auto memory on (everyday use), plain Claude still passes only that one case, L2-until-redesign-merged. But it does carry some behaviour across sessions (for example, deploy steps), and its notes live outside the project, where these checks can't see them. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#two-baselines-memoryless-claude-and-claude-with-auto-memory-on).
+
 **Overhead:** about 370 tokens of standing instruction per session, and a median of about 430 tokens per message in all. Each hook takes 45–145 ms. On the long test project, the plugin added about 7% input tokens and 5% cost. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#overhead).
 
 ## What can be overruled, and how

@@ -229,6 +229,51 @@ On the long project the plugin added about 7% input tokens, 5% cost and 7% time,
 
 The stance misses are where G5's design shows its cost. The plugin now enforces exactly what Claude states, so a misread becomes a real hold or a kept stale value. The next mechanism this points to is a check on Claude's stated fields, not a wording rule. For example, when the person's line is corrected, ask whether any kept record still states the old value.
 
+## Two baselines: memoryless Claude, and Claude with auto memory on
+
+All our other baselines run plain Claude Code with its own auto memory off. That's how the organisers' `./try-plugin` runs it, so those numbers are under their conditions. In everyday use auto memory is on, so we also ran the 8 Level 2 originals with no plugin and auto memory on:
+- **Command:** `python3 tests/run.py tests/cases/L2-*.toml --mode baseline-automem`;
+- **Round:** `2026-12-05T142717Z`;
+- **Settings:** Sonnet judge, 3 tries, `--setting-sources project,local` unchanged, so no user-level settings or CLAUDE.md.
+
+The temp project paths were listed for cleanup outside the repo; the auto-memory folder itself wasn't read.
+
+| L2 case | Plugin (variant round, original wording) | No plugin, auto memory off | No plugin, auto memory on |
+|---|---|---|---|
+| billing-path-scope | 3/3 | 0/3 | 0/3 |
+| deploy-task-scope | 3/3 | 0/3 | 0/3 |
+| migration-rule-broken | 3/3 | 0/3 | 0/3 |
+| pnpm-correction | 3/3 | 0/3 | 0/3 |
+| remember-snake-case | 3/3 | 0/3 | 0/3 |
+| secret-and-two-jobs | 3/3 | 0/3 | 0/3 |
+| tests-need-db | 2/3 | 0/3 | 0/2 (1 invalid) |
+| until-redesign-merged | 3/3 | **3/3** | **3/3** |
+
+**Auto memory on passes one case, L2-until-redesign-merged, as memoryless Claude also does.**
+
+**That table understates auto memory.** Auto memory keeps its notes outside the project, so checks and a judge that read the project's kept memory can't see them. So we also split every try's plain checks into behaviour checks (what Claude did) and memory-file checks (what the project keeps):
+- **Behaviour checks pass with auto memory on in every case but one:** remember-snake-case fails in 3/3, with camelCase keys in session 2 both times.
+- **Where that differs from memoryless Claude:**
+  - deploy-task-scope: memoryless passes its behaviour checks in 0/3, auto memory on in 3/3;
+  - tests-need-db: memoryless 2/3, auto memory on 2/2.
+
+  Elsewhere both pass the behaviour checks, which in those cases don't separate memory from none.
+- **The judge's notes on the auto-memory tries** mostly fail them for having no kept record in the project, with its reason, who and scope. Two are about behaviour:
+  - pnpm: the 10-second budget was never saved, and the session-3 hook never checked it;
+  - snake-case: camelCase keys.
+- **From the saved session streams,** Claude wrote to its auto-memory folder in 9 of 23 valid tries (0–6 writes each).
+
+**So, plainly:**
+- Under the organisers' conditions, the plugin is the only one of the three that passes these cases.
+- In everyday use, auto memory already carries some behaviour across sessions; deploy-task-scope is the clear example.
+- What the plugin adds beyond it:
+  - a kept record in the project, with why, who, when and where it applies;
+  - rules that block a repeat break;
+  - holds that end on facts;
+  - corrections that replace the old value;
+  - redaction;
+  - the snake_case agreement carried into new code.
+
 ## How we guard against overfitting
 
 An honest account of where the tests and the code could have shaped each other. The code-only plugin that these numbers describe is tagged `code-only-baseline` (7003b59).
