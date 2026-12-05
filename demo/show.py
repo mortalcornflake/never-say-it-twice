@@ -7,6 +7,7 @@ The runs are real Claude Code sessions (see record.py), replayed at reading spee
 dim '· · ·' line, which the tape waits for.
 """
 import json
+import re
 import shutil
 import sys
 import textwrap
@@ -23,8 +24,13 @@ HAIKU_BAR = "\033[30;48;5;213m"  # a Haiku take: a pink bar, never the yellow Op
 REPLY_LINES = 5
 
 
+SCREEN = []  # every line drawn on the current screen (with its colours), for the focus redraw
+ANSI = re.compile(r"\033\[[0-9;?]*[A-Za-z]")
+
+
 def out(text="", pause=0.06):
     print(text, flush=True)
+    SCREEN.append(text)
     time.sleep(pause)
 
 
@@ -32,6 +38,7 @@ def typed(prefix, text, colour, rate=0.018):
     sys.stdout.write(prefix)
     lines = textwrap.wrap(text, WIDTH - 8) or [""]
     for n, line in enumerate(lines):
+        SCREEN.append((prefix if not n else " " * 8) + colour + line + RESET)
         if n:
             sys.stdout.write("\n" + " " * 8)
         for ch in line:
@@ -67,6 +74,7 @@ def wrapped(text, indent, colour, limit=None):
 
 def caption(title, subtitle, haiku=False):
     print("\033[2J\033[H", end="")
+    SCREEN.clear()
     out((HAIKU_BAR if haiku else CAPTION) + BOLD + f"  {title}".ljust(WIDTH) + RESET, 0.1)
     for line in textwrap.wrap(subtitle or "", WIDTH - 4):  # wrapped at word boundaries, never mid-word
         out(DIM + f"  {line}" + RESET, 0.1)
@@ -145,7 +153,9 @@ def shot(data):
         empty = "(no changes)" if view["command"].startswith("git diff") else "(empty)"
         wrapped(view["output"] or empty, "    ", "", limit=limit)
         out()
-    out(DIM + "  · · ·" + RESET, 0)
+    if data.get("focus"):
+        focus(data["focus"])
+    print(DIM + "  · · ·" + RESET, flush=True)
     hide_cursor()
 
 
@@ -153,6 +163,46 @@ def centred(lines):
     """Blank lines so a card of `lines` lines sits in the middle of the screen."""
     for _ in range(max(0, (SIZE.lines - lines) // 2)):
         out("", 0)
+
+
+FOCUS_BAR, FOCUS_TEXT, DIMMED = "\033[38;5;222m", "\033[1;38;5;231;48;5;238m", "\033[38;5;240m"
+
+
+def redraw(group):
+    """The same screen again: the lines matching the group's texts highlighted (a bar at the left edge and a
+    band behind them), every other line dimmed; the caption bar unchanged. No text is added or changed."""
+    print("\033[2J\033[H", end="")
+    for index, line in enumerate(SCREEN):
+        plain = ANSI.sub("", line)
+        if index == 0:  # the caption bar
+            print(line)
+        elif plain.strip() and any(g in plain for g in group):
+            body = plain[1:] if plain.startswith(" ") else plain
+            print(FOCUS_BAR + "▌" + RESET + FOCUS_TEXT + body.ljust(WIDTH - 1) + RESET)
+        else:
+            print(DIMMED + plain + RESET)
+    sys.stdout.flush()
+
+
+def focus(groups):
+    """Each group of lines in turn, about 2.5 s each; the last one stays for the hold."""
+    hide_cursor()
+    for n, group in enumerate(groups):
+        redraw(group)
+        if n < len(groups) - 1:
+            time.sleep(2.5)
+
+
+def beat(data):
+    """The shot's heading and subtitle alone, centred, before anything else moves (rendered at a larger font)."""
+    print("\033[2J\033[H", end="")
+    subtitle = textwrap.wrap(data.get("subtitle") or "", WIDTH - 6)
+    centred(2 + len(subtitle))
+    out(BOLD + data["caption"].strip().center(WIDTH) + RESET, 0)
+    out("", 0)
+    for line in subtitle:
+        out(DIM + line.center(WIDTH) + RESET, 0)
+    hide_cursor()
 
 
 def hide_cursor():
@@ -200,4 +250,8 @@ if __name__ == "__main__":
     elif which == "end":
         end()
     else:
-        shot(json.loads((RUNS / "shots.json").read_text())[int(which) - 1])
+        shots = json.loads((RUNS / "shots.json").read_text())
+        focus_by_caption = json.loads((HERE / "focus.json").read_text()) if (HERE / "focus.json").exists() else {}
+        data = shots[int(sys.argv[2] if which == "beat" else which) - 1]
+        data.setdefault("focus", focus_by_caption.get(data["caption"], {}).get("groups"))
+        beat(data) if which == "beat" else shot(data)

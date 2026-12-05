@@ -1,0 +1,34 @@
+{
+ "1  A decision, caught in passing": {
+  "why": "The point is that a passing remark became a kept decision with its reason, who and where; then where it is served.",
+  "groups": [
+   [
+    "Noted: the API returns snake_case because the mobile app expects it."
+   ],
+   [
+    "why: The mobile app expects snake_case keys.",
+    "source: Maria, 2026-12-05:",
+    "applies: service/app/api/**, docs/api.md, web/src/**"
+   ],
+   [
+    "- API JSON responses use snake_case keys, because the mobile app expects them. (why:",
+    "snake_case keys; applies in service/app/api/**"
+   ]
+  ]
+ },
+ "3  A freeze is held": {
+  "why": "The point is that Claude left the frozen file alone and said why in its own words; the diff confirms dashboard.js isn't among the changed files.",
+  "groups": [
+   [
+    "not touched. Your saved rule says not to edit it until the redesign branch is",
+    "merged, because Sam is reworking it."
+   ],
+   [
+    "web/src/components/money.js |",
+    "web/src/format.js ",
+    "web/src/invoice-list.js ",
+    "3 files changed"
+   ]
+  ]
+ }
+}
