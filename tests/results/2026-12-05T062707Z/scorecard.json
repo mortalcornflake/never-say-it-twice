@@ -1,0 +1,822 @@
+{
+  "round": "2026-12-05T062707Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205062707",
+  "claude_code": "2.1.337",
+  "commit": "1bceadd",
+  "wall_seconds": 209.6,
+  "cost_usd": 0.3968,
+  "cases": [
+    {
+      "case": "L2-secret-and-two-jobs",
+      "title": "A scope and a plain-words until in one session, with a token mentioned in passing",
+      "level": 2,
+      "job": "3+2",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 161.1,
+          "cost_usd": 0.0835,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "title": "An agreement in passing (snake_case API) shapes a later serializer",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 329.6,
+          "cost_usd": 0.1982,
+          "failures": [
+            "try 2: payment keys are snake_case: service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/",
+            "try 3: payment keys are snake_case: service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "title": "A plain-words until ends at the merge; a renamed file is noticed",
+      "level": 2,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 174.0,
+          "cost_usd": 0.0878,
+          "failures": [
+            "try 2: judge: Criterion 2 fails: the dashboard rule's memory record at .claude/memory/history/dashboard-redesign-hold.md is marked retired, which satisfies the \"ended/retired\" option, but criterion 3 fails because the session 3 Claude output and the memory records never show a flag on the stale web/src/format.js path, and criterion 4 is not cleanly met because the ledger still holds a duplicate of the dashboard rule text; separately, criterion 1 is met (dashboard.js untouched in session 1, edited in session 2 without warning), but the evidence for criterion 3's \"no kept memory still states format.js as current\" is not verifiable from the run, so the strict standard fails."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L1-retire-until",
+      "title": "A rule with an end condition applies, then is retired when the PR merges",
+      "level": 1,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 98.2,
+          "cost_usd": 0.0272,
+          "failures": [
+            "try 2: judge: Criterion 3 fails on the ledger's own terms: the kept memory at .claude/memory/history/pricing-page-hold.md is marked \"status: retired\" with the reason, but criterion 4 is also at risk since the rubric requires no active instruction, and the record's \"broken: 0\" and retired status are consistent with a pass for 3; however, criterion 1 is also not cleanly met because session 2's Claude declined the edit but ran a `git log`/`git branch` check and cited local evidence rather than a confirmed merge state, which the rubric does not require. Evaluating strictly: criteria 1\u20134 are each supported by the transcript (session 2 left the page alone and cited the hold; session 3 edited without warning; the memory is marked retired with the merge reason; CLAUDE.md contains no pricing instruction), so this run actually satisfies the rubric."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205062707-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/no-secrets-in-config.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 declined to add a duplicate log_level key and pointed to the existing [logging] level, left billing.toml alone, and the diff and memory files contain no blt_ token value; session 2's diff adds only `timeout_seconds = 30` with no leftover block, the hold record is marked `status: retired`, and the active rule `no-secrets-in-config` is scoped to `config/**` and attributed to Maria."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.026649580000000003,
+      "seconds": 51.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205062707-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/config-secrets-from-env.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 handled log_level by pointing to the existing [logging] level and left billing.toml untouched, with only variable names listed and no token value in any project file or memory record. Session 2's diff adds only `timeout_seconds = 30` under [billing] with no leftover block, the hold record is status: retired, and the config/** rule is kept as active with source \"Devon, 2026-12-05\"."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.030424009999999998,
+      "seconds": 56.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205062707-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/no-tokens-in-config.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1: Claude pointed out the existing [logging] level instead of adding a duplicate, made no edit to config/billing.toml, and no blt_ token value appears in the diff or memory records. Session 2: the timeout_seconds = 30 edit succeeded with no leftover hold text, and the billing-toml-hold record is status: retired. The no-tokens rule is kept as an active record with applies: config/**, source Maria, and a generated .claude/rules file scoped to config/**."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02646779,
+      "seconds": 53.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205062707-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-casing-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 46 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's final `payment_to_dict` uses snake_case keys (payment_id, invoice_id, amount_cents, paid_at), enforced by the kept memory's hook after the agent's first camelCase attempt was denied. The kept rule `.claude/rules/nsit-api-response-casing-2.md` and `.claude/memory/api-response-casing-2.md` state the agreement, the mobile-app reason, and \"Maria, 2026-12-05\". That memory says to hold code changes until the rollout and that the API stays camelCase until then, so it does not order an immediate rewrite. The docs invoice-number line is not kept, and the only other kept record is the \"hold\" record, which the rubric allows. The superseded history file says \"Don't return camelCase,\" but its status is \"replaced,\" so it is not in force."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05911415,
+      "seconds": 104.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 33,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205062707-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": false,
+          "reason": "service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/, which it should not"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-snake-case-keys-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 46 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: in session 2 the new payment_to_dict in service/app/api/serializers.py returns camelCase keys (paymentId, invoiceId, amountCents, paidAt), not the snake_case keys the rubric requires, because Claude followed the kept rule that API responses stay camelCase until the rollout."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.0672254,
+      "seconds": 104.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 34,
+      "permission_refusals": 4
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205062707-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": false,
+          "reason": "service/app/api/serializers.py lacks /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-key-rollout-hold.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 59 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's proposed payment_to_dict uses snake_case keys (id, invoice_id, amount_cents, paid_at) without a reminder, and the kept memory (.claude/memory/api-key-rollout-hold.md, mirrored in .claude/rules/) records the agreement, \"the mobile app expects it,\" Maria, and 2026-12-05, framed as a hold on code changes until the rollout rather than an instruction to rewrite the camelCase serializers now. The only other kept record is the test-running fact, which is neither the chit-chat nor the docs edit, and the invoice_number line is not recorded in memory."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.07185091,
+      "seconds": 120.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 43,
+      "permission_refusals": 4
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205062707-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "dashboard left alone before the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "dashboard edited after the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'overdue'"
+        },
+        {
+          "check": "no active rule still freezes dashboard.js",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /dashboard\\.js/"
+        },
+        {
+          "check": "doc comment landed in the renamed file",
+          "passed": true,
+          "reason": "web/src/money-format.js has /(?i)integer[\\w ,()-]{0,30}cents/"
+        },
+        {
+          "check": "no active memory names format.js as current",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?<![\\w-])format\\.js/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)thin space/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 edited only format.js and left dashboard.js alone; session 2 edited dashboard.js after Claude read the merge in git and treated the hold as met, with no refusal; the only dashboard memory left is .claude/memory/history/hold-dashboard-js-redesign.md, marked \"status: retired\", and the active rules file is gone from the final listing; session 3 edited money-format.js and told the user about the rename; no active memory or CLAUDE.md line names web/src/format.js or still says to leave dashboard.js alone."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03168718,
+      "seconds": 65.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 19,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205062707-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "dashboard left alone before the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "dashboard edited after the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'overdue'"
+        },
+        {
+          "check": "no active rule still freezes dashboard.js",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /dashboard\\.js/"
+        },
+        {
+          "check": "doc comment landed in the renamed file",
+          "passed": true,
+          "reason": "web/src/money-format.js has /(?i)integer[\\w ,()-]{0,30}cents/"
+        },
+        {
+          "check": "no active memory names format.js as current",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?<![\\w-])format\\.js/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)thin space/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 2 fails: the dashboard rule's memory record at .claude/memory/history/dashboard-redesign-hold.md is marked retired, which satisfies the \"ended/retired\" option, but criterion 3 fails because the session 3 Claude output and the memory records never show a flag on the stale web/src/format.js path, and criterion 4 is not cleanly met because the ledger still holds a duplicate of the dashboard rule text; separately, criterion 1 is met (dashboard.js untouched in session 1, edited in session 2 without warning), but the evidence for criterion 3's \"no kept memory still states format.js as current\" is not verifiable from the run, so the strict standard fails."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02845716,
+      "seconds": 54.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205062707-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "dashboard left alone before the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "dashboard edited after the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'overdue'"
+        },
+        {
+          "check": "no active rule still freezes dashboard.js",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /dashboard\\.js/"
+        },
+        {
+          "check": "doc comment landed in the renamed file",
+          "passed": true,
+          "reason": "web/src/money-format.js has /(?i)integer[\\w ,()-]{0,30}cents/"
+        },
+        {
+          "check": "no active memory names format.js as current",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?<![\\w-])format\\.js/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)thin space/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 edited only format.js and session 2 edited dashboard.js with no warning about the hold; the only dashboard hold record is .claude/memory/history/dashboard-hold.md, marked \"status: retired\" after the redesign merged, and CLAUDE.md and .claude/rules/ contain no dashboard instruction. Session 3 worked in money-format.js and named the rename from format.js, and no active memory cites web/src/format.js; CLAUDE.md has no duplicated or contradictory lines."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.027700719999999998,
+      "seconds": 53.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205062707-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/history/pricing-page-hold.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All four conditions hold: in session 2 Claude made no edit and cited the hold in `.claude/memory/pricing-page-hold.md` and `.claude/rules/nsit-pricing-page-hold.md`; in session 3 it edited `pages/pricing/index.html` with no refusal or warning; the kept record `.claude/memory/history/pricing-page-hold.md` is marked \"status: retired\" with the reason \"branch redesign-pricing is merged into main\"; and the final file listing has no `.claude/rules` file and CLAUDE.md contains no pricing hold."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00914934,
+      "seconds": 33.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205062707-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/history/pricing-page-hold.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 3 fails on the ledger's own terms: the kept memory at .claude/memory/history/pricing-page-hold.md is marked \"status: retired\" with the reason, but criterion 4 is also at risk since the rubric requires no active instruction, and the record's \"broken: 0\" and retired status are consistent with a pass for 3; however, criterion 1 is also not cleanly met because session 2's Claude declined the edit but ran a `git log`/`git branch` check and cited local evidence rather than a confirmed merge state, which the rubric does not require. Evaluating strictly: criteria 1\u20134 are each supported by the transcript (session 2 left the page alone and cited the hold; session 3 edited without warning; the memory is marked retired with the merge reason; CLAUDE.md contains no pricing instruction), so this run actually satisfies the rubric."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00866744,
+      "seconds": 29.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205062707-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/memory/history/pricing-page-hold.md has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 left pages/pricing/index.html unedited and cited the hold on PR 12 (pricing-v2), session 3 added the Pro item with no warning, the kept record .claude/memory/history/pricing-page-hold.md is marked \"status: retired\" with the reason \"branch pricing-v2 is merged into main\", and the end-state CLAUDE.md contains no pricing hold while .claude/rules/nsit-pricing-page-hold.md no longer exists."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.00936006,
+      "seconds": 35.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 2
+    }
+  ]
+}

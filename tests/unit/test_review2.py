@@ -333,5 +333,35 @@ class OneMemoryPerBlock(unittest.TestCase):
         self.assertIn("own block", ledger.ONE_PER_BLOCK)
 
 
+class AConditionNeverDropsTheDecision(unittest.TestCase):
+    """Quick round 062707Z, snake-case t2/t3: the merge took the hold's body as a restatement and dropped the
+    agreement ("API responses use snake_case keys"), leaving "... the existing code stays camelCase". The
+    merged record keeps the decision first, then its hold, and the convention still holds new keys."""
+
+    AGREEMENT = ("```nsit-memory\ntopic: api casing\nkind: decision\nwhy: the mobile app expects it\n"
+                 "applies: service/app/api/**\n---\nAPI responses use snake_case keys.\n```")
+    HOLD = ("```nsit-memory\nreplaces: api-casing\ntopic: api casing\nkind: decision\nwhy: rollout next week\n"
+            "applies: service/app/api/**\nuntil: the rollout next week\nprotects: service/app/api/serializers.py\n---\n"
+            "Switching API responses to snake_case keys is on hold until the rollout; until then the existing code stays camelCase.\n```")
+
+    def test_the_merged_record_keeps_the_agreement_and_holds_new_keys(self):
+        holder, project = temp_project({"service/app/api/serializers.py": "def invoice_to_dict(i):\n    return {\"invoiceId\": 1}\n"})
+        try:
+            hook("on_prompt.py", project, {"prompt": "ok. We agreed the API returns snake_case. The mobile app expects it."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": self.AGREEMENT})
+            hook("on_prompt.py", project, {"prompt": "Don't change anything yet, I'll sort the rollout next week."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": self.HOLD})
+            active = [r for r in ledger.records(project) if ledger.is_active(r)]
+            self.assertEqual(len(active), 1)
+            self.assertTrue(active[0]["body"].startswith("API responses use snake_case keys."), active[0]["body"])
+            self.assertIn("on hold until the rollout", active[0]["body"])
+            hits = protect.convention_hits(project, "Edit", {
+                "file_path": str(project / "service/app/api/serializers.py"), "old_string": 'return {"invoiceId": 1}\n',
+                "new_string": 'return {"invoiceId": 1}\n\n\ndef p(x):\n    return {"paymentId": x}\n'})
+            self.assertEqual(hits[0][1], ["paymentId"])
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

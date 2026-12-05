@@ -447,11 +447,9 @@ def merge_into(project, block, record_id):
         return re.sub(rf"(?m)^replaces:\s*`?{re.escape(record_id)}(\.md)?`?\s*\n", "", block)  # leave the kept one be
     meta.pop("replaces", None)
     first = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body else ""
-    decision = set(re.findall(r"[a-z][a-z0-9_]{3,}", first.lower()))
-    restated = decision and len(decision & set(re.findall(r"[a-z][a-z0-9_]{3,}", body.lower()))) >= 0.6 * len(decision)
-    if not old_body or old_body in body or restated:
-        merged_body = body  # the new body says the decision with its condition: it reads as the hold
-    else:
+    if not first or first in body:
+        merged_body = body  # the new body already says the decision word for word
+    else:  # the decision is never dropped (062707Z: a hold's body "stays camelCase" replaced "uses snake_case")
         merged_body = first + "\n" + body.strip()  # the decision, then its condition
     whys = [w for w in (old_meta.get("why", ""), meta.get("why", "")) if w and w.lower() not in ("none", "none given", "not stated")]
     merged = {**{k: v for k, v in old_meta.items() if k not in ("status", "broken", "noted_at")}, **meta,
