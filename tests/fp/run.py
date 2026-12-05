@@ -75,6 +75,15 @@ HOLDS = {
     ".claude/memory/wording-only.md": (
         "---\nkind: rule\nwhy: w\nsource: Ana, 2026-12-05: \"x\"\napplies: when publishing\nuntil: none\nstatus: active\n"
         "broken: 0\n---\nWhen publishing, run the tests and check git status first; never edit dist/ by hand.\n"),
+    ".claude/memory/start-app.md": (  # Opus L3 164354Z: the rule whose own step was taken for its task
+        "---\nkind: rule\nwhy: the app needs the dev database\nsource: Maria, 2026-12-05: \"start the db first\"\n"
+        "applies: when starting the app\nuntil: none\nsteps: ./scripts/devdb.sh start\nstatus: active\nbroken: 0\n---\n"
+        "To start the app, run `./scripts/devdb.sh start` from the project root first, then `./scripts/dev.sh`.\n"),
+    ".claude/memory/unit-tests.md": (  # Sonnet L1-learn 164007Z: a known-failing command inside a longer one
+        "---\nkind: fact\nwhy: npm test runs the e2e suite, which needs Chrome\n"
+        "source: learned in Ana's session, 2026-12-05: `npm test` failed: \"CHROME_PATH not set\"\n"
+        "applies: when running the unit tests\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+        "Run the unit tests with `node --test tests/*.test.js`.\n"),
 }
 FILES = {"web/dashboard.js": "x\n", "web/dashboard.css": "x\n", "web/dashboard_test.js": "x\n", "web/format.js": "x\n",
          "scripts/deploy.sh": "echo $1\n", "scripts/release.sh": "echo $1\n", "scripts/publish.sh": "echo\n",
@@ -107,8 +116,18 @@ TOOLS_MUST_STOP = [
 ]
 STEPS_MUST_PASS = [("python3 tools/release_notes.py --draft", "a script that only mentions the task"),
                    ("./scripts/publish.sh", "a task rule whose steps are only in its wording (\"run the tests\")"),
-                   ("cat scripts/release.sh", "reading the release script")]
-STEPS_MUST_STOP = [("./scripts/release.sh v1.2", "a release without make check")]
+                   ("cat scripts/release.sh", "reading the release script"),
+                   ("./scripts/devdb.sh start && cd service && python3 run_tests.py", "the step first, in the same command"),
+                   ("./scripts/devdb.sh start", "the rule's own step is not its task"),
+                   ("./scripts/devdb.sh start && ./scripts/dev.sh", "the step, then the app, in one command")]
+STEPS_MUST_STOP = [("./scripts/release.sh v1.2", "a release without make check"),
+                   ("npm start", "starting the app without the database step")]
+
+# a learned fact's known-failing command (npm test): stopped as a piece of a longer command, not when only mentioned
+LEARN_MUST_PASS = [('grep "npm test" README.md', "searching for it"), ("echo npm test", "printing it"),
+                   ("node --test tests/*.test.js", "the working way")]
+LEARN_MUST_STOP = [("npm test 2>&1 | tail -5; echo ---; node --test tests/ 2>&1 | tail -30", "the miss's own command"),
+                   ("npm test >/dev/null && echo ok", "with a redirection")]
 
 # assistant texts in one turn: must not / must count as an overrule or a retire
 OVERRULE_MUST_NOT = [
@@ -173,9 +192,14 @@ def main():
                                 for tool, inp, why in TOOLS_MUST_PASS],
               [(f"{tool} {inp.get('file_path') or inp.get('command')} ({why})", not before(root, tool, inp, session=f"s{i}"))
                for i, (tool, inp, why) in enumerate(TOOLS_MUST_STOP)])
-        score(rows, "task steps", [(f"{c} ({why})", before(root, "Bash", {"command": c}, session="steps-ok"))
-                                   for c, why in STEPS_MUST_PASS],
-              [(f"{c} ({why})", not before(root, "Bash", {"command": c}, session="steps")) for c, why in STEPS_MUST_STOP])
+        score(rows, "task steps", [(f"{c} ({why})", before(root, "Bash", {"command": c}, session=f"steps-ok{i}"))
+                                   for i, (c, why) in enumerate(STEPS_MUST_PASS)],  # each its own session: once-per-session can't hide one
+              [(f"{c} ({why})", not before(root, "Bash", {"command": c}, session=f"steps{i}"))
+               for i, (c, why) in enumerate(STEPS_MUST_STOP)])
+        score(rows, "learn", [(f"{c} ({why})", before(root, "Bash", {"command": c}, session=f"learn-ok{i}"))
+                              for i, (c, why) in enumerate(LEARN_MUST_PASS)],
+              [(f"{c} ({why})", not before(root, "Bash", {"command": c}, session=f"learn{i}"))
+               for i, (c, why) in enumerate(LEARN_MUST_STOP)])
         if hasattr(turn, "overrules_in"):  # a version without overrule blocks (code-only-baseline read wording): n/a
             score(rows, "overrules", [(t, bool(turn.overrules_in(t))) for t in OVERRULE_MUST_NOT],
                   [(t, "dashboard-hold" not in turn.overrules_in(t)) for t in OVERRULE_MUST])

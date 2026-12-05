@@ -57,10 +57,23 @@ def required(record):
     return found
 
 
-def missing(project, session, record):
-    """The labels of the steps this session hasn't run yet."""
+def task_piece(command, stems, record):
+    """The index of the first piece of the command that does the rule's task, None if none does. A piece
+    that is one of the rule's own steps is never the task (`./scripts/devdb.sh start` isn't starting the
+    app, though `start` is the task's word: Opus L3 164354Z)."""
+    steps_ = required(record)
+    for index, piece in enumerate(segments(command)):
+        if any(done(piece) for _, done in steps_):
+            continue
+        if does_task(piece, stems):
+            return index
+    return None
+
+
+def missing(project, session, record, earlier=()):
+    """The labels of the steps neither run earlier in this session nor earlier in this same command."""
     state = ledger.load_state(project, RAN) or {}
-    ran = state.get("commands", []) if state.get("session") == session else []
+    ran = (state.get("commands", []) if state.get("session") == session else []) + list(earlier)
     return [label for label, done in required(record) if not any(done(c) for c in ran)]
 
 
@@ -101,10 +114,12 @@ def reminder(project, session, command):
     already = done.get("ids", []) if done.get("session") == session else []
     for record in ledger.records(project):
         stems = set(ledger.task_words(record))
-        if not ledger.is_active(record) or not stems or record["id"] in already or \
-                not does_task(command, stems):
+        if not ledger.is_active(record) or not stems or record["id"] in already:
             continue
-        gaps = missing(project, session, record)
+        task = task_piece(command, stems, record)
+        if task is None:
+            continue
+        gaps = missing(project, session, record, earlier=segments(command)[:task])
         if gaps:
             ledger.save_state(project, REMINDED, {"session": session, "ids": already + [record["id"]]})
             return record, gaps
@@ -128,6 +143,14 @@ def same(a, b):
     return " ".join(a.split()) == " ".join(b.split())
 
 
+REDIRECTION = re.compile(r"\s*(?:\d*>>?|<)\s*(?:&\d+|\S+)")
+
+
+def without_redirections(piece):
+    """`npm test 2>&1` and `npm test >/dev/null` are `npm test`."""
+    return " ".join(REDIRECTION.sub(" ", piece).split())
+
+
 def part_of_working_way(command, body):
     """True if every part of the command (split on && and ;, without ./ or bash) is in the fact's how-to:
     then it's the working way, which failed only before a setup step ran (L3 regressions 112902Z, 115457Z)."""
@@ -139,14 +162,17 @@ def part_of_working_way(command, body):
 
 
 def learn_reminder(project, session, command):
-    """The active learned fact whose known-failing commands include exactly this command (the project's
-    path already made relative), once per fact per session; None otherwise."""
+    """The active learned fact one of whose known-failing commands is exactly a piece of this command (split
+    on ; && || and |, redirections dropped; the project's path already made relative), once per fact per
+    session; None otherwise. A piece that only mentions it (`grep "npm test" README`) isn't the command."""
+    pieces = [without_redirections(p) for p in segments(command)]
     done = ledger.load_state(project, LEARN_REMINDED) or {}
     already = done.get("ids", []) if done.get("session") == session else []
     for record in ledger.records(project):
         if not ledger.is_active(record) or record["id"] in already:
             continue
-        if any(same(command, failing) and not part_of_working_way(failing, record["body"]) for failing in known_failing(record)):
+        if any((same(command, failing) or any(same(p, without_redirections(failing)) for p in pieces))
+               and not part_of_working_way(failing, record["body"]) for failing in known_failing(record)):
             ledger.save_state(project, LEARN_REMINDED, {"session": session, "ids": already + [record["id"]]})
             return record
     return None

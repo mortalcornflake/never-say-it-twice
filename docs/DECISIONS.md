@@ -115,3 +115,12 @@ None of these is a wording rule. Each acts on what's already recorded: Claude's 
     *Why:* the sweep had rewritten the person's own `.claude/commands` and agents.
 31. **Asking Claude to record your CLAUDE.md rules adds no turn.** It's done in the SessionStart note, and as context when a message touches a line that reads like a rule. It's never a Stop block.
     *Why:* the Stop-time question blocked an unrelated first reply.
+
+## Last fix round (one each from the Sonnet- and Opus-session runs)
+
+32. **A known-failing command is caught as a piece of a longer one.** The learn reminder compares each piece (split on `;`, `&&`, `||` and `|`, redirections such as `2>&1` dropped). A piece that only mentions it (`grep "npm test" README`, `echo npm test`) isn't the command. Once per fact per session, and the working way is still spared.
+    *Why:* Sonnet L1-learn (164007Z) ran `npm test 2>&1 | tail -5; echo ---; node --test tests/` first and wasn't stopped.
+33. **A task rule's own step is never its task, and a step earlier in the same command counts as run.** Only steps run neither earlier in the session nor earlier in this command are missing.
+    *Why:* Opus L3 (164354Z) was stopped on `./scripts/devdb.sh start && cd service && python3 run_tests.py`, because `start` made the database step look like "starting the app". An over-block is worse than a miss; both forms are in the FP suite.
+34. **A scoped rule file carries the whole why.** It loads only for its own paths, so the 240-character budget is for the CLAUDE.md section only.
+    *Why:* in Opus L2-billing (164354Z) the judge read a reason cut mid-phrase ("off by a…").
