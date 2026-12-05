@@ -138,3 +138,35 @@ def reminder(project, session, command):
             ledger.save_state(project, REMINDED, {"session": session, "ids": already + [record["id"]]})
             return record, gaps
     return None
+
+
+# ---- the learn reminder: a command a served learned fact names as known to fail -----------------
+LEARN_REMINDED = "learn_reminded.json"
+
+
+def known_failing(record):
+    """The commands a learned fact's source names as failed ("learned in ...: `a`, `b` failed: ...")."""
+    source = record["meta"].get("source", "")
+    if not source.lower().startswith("learned in"):
+        return []
+    match = re.search(r":\s(.*?)\bfailed:", source)
+    return re.findall(r"`([^`]+)`", match.group(1)) if match else []
+
+
+def same(a, b):
+    return " ".join(a.split()) == " ".join(b.split())
+
+
+def learn_reminder(project, session, command):
+    """The active learned fact whose known-failing commands include exactly this command (the project's
+    path already made relative), once per fact per session; None otherwise."""
+    done = ledger.load_state(project, LEARN_REMINDED) or {}
+    already = done.get("ids", []) if done.get("session") == session else []
+    for record in ledger.records(project):
+        if not ledger.is_active(record) or record["id"] in already:
+            continue
+        if any(same(command, failing) for failing in known_failing(record)):
+            ledger.save_state(project, LEARN_REMINDED, {"session": session, "ids": already + [record["id"]]})
+            return record
+    return None
+

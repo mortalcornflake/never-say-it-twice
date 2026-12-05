@@ -30,7 +30,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 3. **Apply a rule only where it belongs.** Rules for the whole project are one line each in a marked section of `CLAUDE.md`. Rules for certain paths become `.claude/rules/nsit-<id>.md` files with `paths:`, which Claude Code loads only when those files are read or edited. Rules for a kind of task ("when deploying") come up when a message or a command does that task. If such a rule names steps to run first that haven't run this session, the first command that does the task is stopped once and the steps are named.
    *Example:* "Anything under billing/invoices/ uses integer math only" shapes code in that folder and is never mentioned elsewhere.
 
-4. **Learn from what went wrong.** When commands fail and a different one then works for the same goal (tests, build, lint), Claude is asked once for a short how-to fact, with the failed commands in its source. The plugin never rewrites the fact. If the fact leaves out the working command, Claude is asked once more. A narrow run followed by a wider run of the same command isn't a lesson.
+4. **Learn from what went wrong.** When commands fail and a different one then works for the same goal (tests, build, lint), Claude is asked once for a short how-to fact, with the failed commands in its source. The plugin never rewrites the fact. If the fact leaves out the working command, Claude is asked once more. A narrow run followed by a wider run of the same command isn't a lesson. In a later session, running a command the fact names as failing, exactly, is stopped once with the fact; trying again goes through.
    *Example:* `cd service && python3 run_tests.py` fails with a ConnectionError, and `./scripts/devdb.sh start` then the same command works. The fact kept reads "Run `./scripts/devdb.sh start` first, then `cd service && python3 run_tests.py`", and the next session's first test run passes.
 
 5. **Keep the instructions clean.** A correction replaces the record it contradicts instead of adding a second. Only records holding the value your correction names as old are replaced ("not yarn", "switched from yarn", "the fra-1 target was removed"). If the outdated line is one *you* wrote in `CLAUDE.md`, Claude is asked to replace that exact line with the normal Edit tool, so you see the change. The plugin never writes your lines itself. Replaced records move to `.claude/memory/history/`, so the old value lives only there.
@@ -50,7 +50,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 ## What can be overruled, and how
 
-- **For one message:** you can lift a rule's block by naming the rule or speaking to it: "override the payments rule", "I know about the rule", "just this once, edit config/payments.json". "Just this once" needs a rule word or a path. A passing "this might break the lock file" or "skip the slow tests just this once" overrules nothing. This covers blocks on the ladder, holds, the once-per-task step reminder and naming conventions.
+- **For one message:** you can lift a rule's block by naming the rule or speaking to it: "override the payments rule", "I know about the rule", "just this once, edit config/payments.json". "Just this once" needs a rule word or a path. A passing "this might break the lock file" or "skip the slow tests just this once" overrules nothing. This covers blocks on the ladder, holds, the once-per-task step reminder, the known-failing-command reminder and naming conventions.
 - **For good:** say the condition happened, and Claude retires the hold; or correct the rule, and Claude replaces it.
 - **Never overruled:** redaction, and the rule that the plugin never writes your own `CLAUDE.md` lines.
 
@@ -72,7 +72,7 @@ The working state in `.claude/never-say-it-twice/`:
 - **Files changed:** the files changed this session, and whether you'd asked for a change then (`touched.jsonl`).
 - **Holds this message:** holds that blocked an edit this message (`held_denied.json`), and files open for a revert (`reverting.json`).
 - **Markers:**
-  - once per session: `reminded.json`, `revert_session.json`, `name_files_session.json`, `own_line_session.json`;
+  - once per session: `reminded.json`, `learn_reminded.json`, `revert_session.json`, `name_files_session.json`, `own_line_session.json`;
   - this message's overrule: `overrule.json`;
   - stale CLAUDE.md lines already pointed out: `stale_lines_seen.json`.
 - **Break counts:** break counts for your own CLAUDE.md rules (`breaks.json`).

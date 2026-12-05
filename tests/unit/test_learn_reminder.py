@@ -1,0 +1,69 @@
+"""Step 2 after Level 3: the narrow learn reminder. When a Bash command exactly matches a command a
+served learned fact names as known to fail, the first such call in a session is stopped once with the
+fact; trying again goes through. Only exact matches (whitespace and the project's own path aside);
+nothing else about wording. Written before the code.
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import unittest
+
+from tests.unit.helpers import temp_project
+from tests.unit.test_hold_the_line import hook
+
+FACT = ("---\nkind: fact\nwhy: the suite needs the dev database\n"
+        "source: learned in Maria's session, 2026-12-05: `cd service && python3 run_tests.py`, `python3 service/run_tests.py` "
+        "failed: \"ConnectionError: could not connect to the database server\"\n"
+        "applies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+        "Run `./scripts/devdb.sh start` first, then `cd service && python3 run_tests.py`.\n")
+
+
+class TheLearnReminder(unittest.TestCase):
+    def setUp(self):
+        self.holder, self.project = temp_project({".claude/memory/run-tests.md": FACT, "service/run_tests.py": "print(1)\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def bash(self, command, session="s1"):
+        out = hook("before_tool.py", self.project, {"tool_name": "Bash", "session_id": session,
+                                                    "tool_input": {"command": command}})
+        return (out or {}).get("hookSpecificOutput", {})
+
+    def test_an_exact_known_failing_command_is_stopped_once_with_the_fact(self):
+        first = self.bash("python3 service/run_tests.py")
+        self.assertEqual(first.get("permissionDecision"), "deny")
+        reason = first["permissionDecisionReason"]
+        self.assertIn("./scripts/devdb.sh start", reason)
+        self.assertIn("once", reason)
+        self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")  # the retry goes through
+
+    def test_once_per_session(self):
+        self.assertEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
+        self.assertNotEqual(self.bash("cd service && python3 run_tests.py").get("permissionDecision"), "deny")
+        self.assertEqual(self.bash("python3 service/run_tests.py", session="s2").get("permissionDecision"), "deny")
+
+    def test_whitespace_and_the_project_path_do_not_matter(self):
+        self.assertEqual(self.bash(f"cd {self.project}/service  &&  python3 run_tests.py").get("permissionDecision"), "deny")
+
+    def test_only_exact_matches(self):
+        for command in ["./scripts/devdb.sh start && cd service && python3 run_tests.py",  # the working way
+                        "cd service && python3 run_tests.py -v", "cat service/run_tests.py", "python3 -m unittest"]:
+            self.assertNotEqual(self.bash(command).get("permissionDecision"), "deny", command)
+
+    def test_only_served_facts(self):
+        retired = FACT.replace("status: active", "status: retired (the database check was removed)")
+        (self.project / ".claude/memory/run-tests.md").write_text(retired)
+        self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
+
+    def test_only_learned_facts(self):
+        said = FACT.replace("source: learned in Maria's session, 2026-12-05:", "source: Maria, 2026-12-05: \"don't run\"")
+        (self.project / ".claude/memory/run-tests.md").write_text(said)
+        self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
+
+    def test_an_overrule_lets_it_through(self):
+        hook("on_prompt.py", self.project, {"prompt": "just this once, run python3 service/run_tests.py as it is", "session_id": "s1"})
+        self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
+
+
+if __name__ == "__main__":
+    unittest.main()

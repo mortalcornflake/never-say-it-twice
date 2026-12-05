@@ -48,6 +48,16 @@ def main():
                 f"{steps.task_name(record)}, e.g. checking a change to the script, don't run it; check it another "
                 f"way, such as bash -n. This reminder comes once: trying again goes through.")})
             return
+    if not found and tool == "Bash":  # a command a served learned fact says fails here: one reminder
+        state = ledger.load_state(project, "overrule.json") or {}
+        command = after_bash.relative(tool_input.get("command", ""), project)
+        fact = steps.learn_reminder(project, data.get("session_id"), command)
+        if fact and not (state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), fact)):
+            say({"permissionDecision": "deny", "permissionDecisionReason": (
+                f"never-say-it-twice: `{command.strip()}` is known to fail here. A kept fact says: "
+                f"{fact['body'].strip()[:400]} ({fact['meta'].get('source', '')[:200]}). Run it that way instead. "
+                f"This reminder comes once: trying the same command again goes through.")})
+            return
     if not found:
         lines = [serve.line_for(r)[:240] for r in protect.scoped_records(project, protect.targets(project, tool, tool_input, include_new=True))]
         if tool == "Bash":  # a command that does a kind of task a kept record is about ("when deploying")
