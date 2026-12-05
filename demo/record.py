@@ -29,11 +29,14 @@ ALLOW = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run
          "Bash(python3 -c:*)", "Bash(node --check:*)"]
 
 # (caption, subtitle, shell steps before, messages, file views after). {FAILED} is filled from the kept fact.
+SECTION = "sed -n '/never-say-it-twice:start/,/never-say-it-twice:end/p' CLAUDE.md | grep -v '^Generated\\|^$'"
+SERVED = "SERVED"  # a view of where the plugin serves its memory: its CLAUDE.md section, or its scoped rule files
+
 SHOTS = [
     ("1  A decision, caught in passing", "Nobody says 'remember this'.", [],
      ["ok. We agreed the API returns snake_case. The mobile app expects it."],
      ["cat .claude/memory/*casing*.md .claude/memory/*snake*.md 2>/dev/null | head -12",
-      "sed -n '/never-say-it-twice:start/,/never-say-it-twice:end/p' CLAUDE.md | grep -v '^Generated\\|^$'"]),
+      SERVED]),
     ("2  A new session remembers", "Fresh session, no reminder.", [],
      ["add a payment_to_dict(p) builder in service/app/api/serializers.py, next to the invoice one"],
      ["grep -n -A6 'def payment_to_dict' service/app/api/serializers.py"]),
@@ -65,6 +68,23 @@ SHOTS = [
 ]
 
 
+
+
+def view(project, command):
+    """(command shown, output) for one view. SERVED shows the CLAUDE.md section when it holds a memory line, else
+    the generated rule files with their paths: never an empty view when the plugin did keep the memory."""
+    if command != SERVED:
+        return command, tidy(run(project, command), project)
+    section = tidy(run(project, SECTION), project)
+    if re.search(r"(?m)^- ", section):
+        return SECTION, section
+    rules = sorted((project / ".claude" / "rules").glob("nsit-*.md"))
+    if rules:
+        shown = "head -n 20 " + " ".join(str(r.relative_to(project)) for r in rules)
+        return shown, tidy(run(project, shown), project)
+    return SECTION, section
+
+
 def run(project, command):
     done = subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, env=fixture.GIT_ENV)
     return (done.stdout + done.stderr).rstrip()
@@ -85,6 +105,24 @@ def call_line(call, project):
         reason = tidy((call["result"] or "").split("hook error:", 1)[-1].strip(), project)
         return {"tool": call["tool"], "what": what[:110], "status": "denied", "reason": reason[:420]}
     return {"tool": call["tool"], "what": what[:110], "status": "error" if call["is_error"] else "ok"}
+
+
+def views_only(project):
+    """Recompute the views of the recorded shots against the kept project (no new Claude session)."""
+    project = Path(project)
+    shots = json.loads((OUT / "shots.json").read_text())
+    by_caption = {caption: views for caption, _, _, _, views in SHOTS if caption}
+    for shot in shots:
+        shot["views"] = [dict(zip(("command", "output"), view(project, c))) for c in by_caption.get(shot["caption"], [])]
+    (OUT / "shots.json").write_text(json.dumps(shots, indent=1))
+    check_views(shots)
+
+
+def check_views(shots):
+    for shot in shots:
+        for v in shot.get("views", []):
+            if not v["output"].strip():
+                print(f"EMPTY VIEW in '{shot['caption']}': {v['command']}  <- review: does it make the plugin look idle?")
 
 
 def main():
@@ -116,14 +154,19 @@ def main():
                                   "reply": tidy(turn["reply"], project), "cost": turn["cost"]})
             print(f"[{index}] {message[:60]} -> {len(turn['tool_calls'])} calls, "
                   f"{sum(1 for c in turn['tool_calls'] if c['denied_by'] == 'plugin')} denied, ${turn['cost']:.3f}")
-        for view in views:
-            shot["views"].append({"command": view, "output": tidy(run(project, view), project)})
+        for command in views:
+            shown, output = view(project, command)
+            shot["views"].append({"command": shown, "output": output})
         if caption:
             shots.append(shot)
     (OUT / "shots.json").write_text(json.dumps(shots, indent=1))
+    check_views(shots)
     print("cost", round(sum(t["cost"] for s in shots for t in s.get("turns", [])), 3), "->", OUT / "shots.json")
     print("project kept at", project)
 
 
 if __name__ == "__main__":
-    main()
+    if "--views-only" in sys.argv:
+        views_only(sys.argv[sys.argv.index("--views-only") + 1])
+    else:
+        main()

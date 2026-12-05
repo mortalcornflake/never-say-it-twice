@@ -15,7 +15,7 @@ Hide
 Type "exec env -i PATH='__PATH__' HOME=/tmp TERM=xterm-256color LANG=en_US.UTF-8 bash --noprofile --norc"
 Enter
 Sleep 500ms
-Type "export PS1='$ ' PROMPT_COMMAND= && clear"
+Type "export PS1='' PROMPT_COMMAND= && clear"
 Enter
 Sleep 500ms
 Hide
@@ -24,74 +24,74 @@ Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 1"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 2"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 3"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 4"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 5"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 6"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 7"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 8"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 9"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py end"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 5s
+Sleep 6s

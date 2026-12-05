@@ -15,7 +15,7 @@ Hide
 Type "exec env -i PATH='__PATH__' HOME=/tmp TERM=xterm-256color LANG=en_US.UTF-8 bash --noprofile --norc"
 Enter
 Sleep 500ms
-Type "export PS1='$ ' PROMPT_COMMAND= && clear"
+Type "export PS1='' PROMPT_COMMAND= && clear"
 Enter
 Sleep 500ms
 Hide
@@ -24,12 +24,11 @@ Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3s
+Sleep 6s
 Hide
 Type "clear; python3 demo/show.py 1"
 Enter
 Sleep 300ms
 Show
 Wait+Screen /· · ·/
-Sleep 3.5s
-Sleep 1s
+Sleep 6s

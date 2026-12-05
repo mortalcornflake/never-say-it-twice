@@ -7,13 +7,15 @@ The runs are real Claude Code sessions (see record.py), replayed at reading spee
 dim '· · ·' line, which the tape waits for.
 """
 import json
+import shutil
 import sys
 import textwrap
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-WIDTH = 92
+SIZE = shutil.get_terminal_size((113, 34))
+WIDTH = SIZE.columns - 1  # the terminal's own width: the text spans the frame
 RESET, BOLD, DIM = "\033[0m", "\033[1m", "\033[2m"
 CAPTION, PERSON, CLAUDE, OK, DENY, VIEW = "\033[30;48;5;222m", "\033[38;5;117m", "\033[38;5;252m", "\033[38;5;114m", "\033[38;5;210m", "\033[38;5;180m"
 REPLY_LINES = 5
@@ -85,9 +87,21 @@ def shot(data):
         out()
     for view in data.get("views", []):
         typed(VIEW + "  $ " + RESET, view["command"], VIEW, rate=0.006)
-        wrapped(view["output"] or "(nothing)", "    ", "", limit=14)
+        empty = "(no changes)" if view["command"].startswith("git diff") else "(empty)"
+        wrapped(view["output"] or empty, "    ", "", limit=14)
         out()
     out(DIM + "  · · ·" + RESET, 0)
+    hide_cursor()
+
+
+def centred(lines):
+    """Blank lines so a card of `lines` lines sits in the middle of the screen."""
+    for _ in range(max(0, (SIZE.lines - lines) // 2)):
+        out("", 0)
+
+
+def hide_cursor():
+    print("\033[?25l", end="", flush=True)  # no cursor block left on the finished screen
 
 
 def sessions_label():
@@ -102,24 +116,26 @@ def sessions_label():
 
 def title():
     print("\033[2J\033[H", end="")
-    for _ in range(7):
-        out()
-    out(BOLD + "      never-say-it-twice".center(WIDTH) + RESET, 0.3)
+    centred(6)
+    out(BOLD + "never-say-it-twice".center(WIDTH) + RESET, 0.3)
     out("a project memory for Claude Code".center(WIDTH), 0.3)
     out()
-    out(DIM + f"real Claude Code sessions ({sessions_label()}) on a small invoicing app, replayed at reading speed".center(WIDTH) + RESET, 0.2)
+    out(DIM + f"real Claude Code sessions ({sessions_label()}) on a small invoicing app".center(WIDTH) + RESET, 0.2)
+    out()
     out(DIM + "· · ·".center(WIDTH) + RESET, 0)
+    hide_cursor()
 
 
 def end():
     print("\033[2J\033[H", end="")
-    for _ in range(6):
-        out()
+    centred(6)
     out(BOLD + "Built by Aaron Clements with Claude Code.".center(WIDTH) + RESET, 0.3)
     out("Entered under Giulia Fortuna's registration.".center(WIDTH), 0.3)
     out()
     out(VIEW + "/plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice".center(WIDTH) + RESET, 0.2)
+    out()
     out(DIM + "· · ·".center(WIDTH) + RESET, 0)
+    hide_cursor()
 
 
 if __name__ == "__main__":
