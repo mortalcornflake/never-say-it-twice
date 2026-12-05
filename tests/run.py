@@ -29,7 +29,10 @@ def main():
     parser.add_argument("--model", default="haiku", help="model for test sessions (default haiku)")
     parser.add_argument("--judge-model", default="haiku", help="model for the judge (default haiku)")
     parser.add_argument("--no-judge", dest="judge", action="store_false", help="skip the judge call")
-    parser.add_argument("--mode", choices=["plugin", "baseline", "both"], default="both")
+    parser.add_argument("--mode", choices=["plugin", "baseline", "both", "baseline-automem"], default="both",
+                        help="baseline-automem: no plugin, Claude Code's auto memory ON (everyday use); the other modes "
+                             "run with auto memory off, as the organisers' try-plugin does")
+    parser.add_argument("--paths-out", default=None, help="append each try's temp project path to this file")
     parser.add_argument("--timeout", type=int, default=300, help="seconds per claude -p call (default 300)")
     parser.add_argument("--seed", default=None, help="variant seed for the round (default: the time)")
     parser.add_argument("--keep", action="store_true", help="keep the temp project copies to look at")
@@ -43,7 +46,7 @@ def main():
         "judge_model": args.judge_model, "judge": args.judge, "timeout": args.timeout,
         "modes": ["plugin", "baseline"] if args.mode == "both" else [args.mode],
         "seed": args.seed or time.strftime("%Y%m%d%H%M%S", time.gmtime()), "keep": args.keep,
-        "plugin_dir": args.plugin_dir,
+        "plugin_dir": args.plugin_dir, "paths_out": args.paths_out,
     }
     print(f"Running {len(paths)} case(s), {args.tries} tries, modes {', '.join(options['modes'])}, "
           f"model {args.model}, {args.parallel} at once")

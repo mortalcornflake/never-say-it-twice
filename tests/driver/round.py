@@ -89,7 +89,7 @@ def run_try_once(case, mode, number, seed, options, raw):
         values.update(case_values(case, seed))
         prefixes = fixture.load_spec(case["fixture"]).get("secrets", {})
         record["secrets"] = [values[name] for name in prefixes]
-        plugin_dir = (REPO / case.get("plugin", "solution")) if mode != "baseline" else None
+        plugin_dir = (REPO / case.get("plugin", "solution")) if not mode.startswith("baseline") else None
         if mode == "plugin" and options.get("plugin_dir") and not case.get("plugin"):
             plugin_dir = Path(options["plugin_dir"]).resolve()  # e.g. code-only-baseline, for a side-by-side
         run = {"project": project, "sessions": [], "started": started,
@@ -100,6 +100,9 @@ def run_try_once(case, mode, number, seed, options, raw):
         for index, spec in enumerate(case["sessions"], start=1):
             for step in fill_all(spec.get("before", []), values):
                 shell_step(project, step)
+            if index == 1 and options.get("paths_out"):  # for the outside cleanup of auto memory (not read here)
+                with open(options["paths_out"], "a") as out:
+                    out.write(f"{mode}\t{case['id']}\t{number}\t{project}\n")
             if index == 1:  # the judge's diff and snapshot 0 start here: after the setup steps, before any session
                 run["base"] = subprocess.run(["git", "rev-parse", "HEAD"], cwd=project, capture_output=True,
                                              text=True).stdout.strip()
@@ -107,7 +110,7 @@ def run_try_once(case, mode, number, seed, options, raw):
             turns = session.run_session(
                 project, fill_all(spec["messages"], values), raw, f"s{index}", plugin_dir,
                 options["model"], spec.get("max_turns", case["max_turns"]), options["timeout"],
-                case["allow"])
+                case["allow"], automem=(mode == "baseline-automem"))
             run["sessions"].append(turns)
             run["snapshots"].append(checks.snapshot(project))
             record["cost"] += sum(t["cost"] for t in turns)
@@ -193,7 +196,8 @@ def run_round(case_paths, options):
     cases = [load_case(p) for p in case_paths]
     jobs = []
     for case in cases:
-        for mode in case["modes"]:
+        modes = case["modes"] + (["baseline-automem"] if "baseline" in case["modes"] else [])
+        for mode in modes:
             # A case with its own stub plugin (a driver self-test) runs whatever modes were asked for.
             if mode not in options["modes"] and not case.get("plugin"):
                 continue

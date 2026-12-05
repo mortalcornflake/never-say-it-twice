@@ -76,9 +76,12 @@ def absolute_forms(allow, project):
     return list(allow) + [e for e in extra if e not in allow]
 
 
-def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout, allow=(), resume=None):
-    """Send one message; return a Turn read from the stream. The prompt goes in on stdin."""
+def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout, allow=(), resume=None, automem=False):
+    """Send one message; return a Turn read from the stream. The prompt goes in on stdin. With automem, Claude
+    Code's auto memory stays on (the fair everyday baseline); otherwise it's off, as try-plugin runs it."""
     env = {**os.environ, **TRY_PLUGIN_ENV}
+    if automem:
+        env.pop("CLAUDE_CODE_DISABLE_AUTO_MEMORY", None)
     # Test-only stand-ins (tests/driver/bin, e.g. pnpm), copied into the try's own temp folder (outside the
     # project) and put first on the session's PATH; nothing is installed. A copy, so `which pnpm` doesn't
     # point into this repo (013400Z: the judge held that against a try).
@@ -176,13 +179,13 @@ def result_text(content):
     return content or ""
 
 
-def run_session(project, messages, raw_dir, label, plugin_dir, model, max_turns, timeout, allow=()):
+def run_session(project, messages, raw_dir, label, plugin_dir, model, max_turns, timeout, allow=(), automem=False):
     """Play one session's messages in order, continuing the same conversation."""
     turns, session_id = [], None
     for index, message in enumerate(messages, start=1):
         raw_file = Path(raw_dir) / f"{label}m{index}.jsonl"
         turn = run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout,
-                           allow, resume=session_id)
+                           allow, resume=session_id, automem=automem)
         turns.append(turn)
         session_id = turn["session_id"] or session_id
         if turn["timed_out"] or not turn["session_id"]:

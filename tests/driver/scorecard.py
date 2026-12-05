@@ -37,7 +37,7 @@ def summarise(round_):
         row = {"case": case["id"], "title": case.get("title", ""), "level": case.get("level", ""),
                "job": case.get("job", ""), "expect": case["expect"], "note": case.get("note", ""),
                "modes": {}}
-        for mode in case["modes"]:
+        for mode in case["modes"] + ["baseline-automem"]:
             tries = [t for t in round_["tries"] if t["case"] == case["id"] and t["mode"] == mode]
             if not tries:
                 continue
@@ -45,7 +45,7 @@ def summarise(round_):
             passed = sum(t["status"] == "pass" for t in valid)
             # `expect` is the target with a plugin (the real one, or a self-test's stub); the baseline
             # is only measured, unless the case says otherwise with `expect_baseline`.
-            expect = case.get("expect_baseline", "measure") if mode == "baseline" else case["expect"]
+            expect = case.get("expect_baseline", "measure") if mode.startswith("baseline") else case["expect"]
             row["modes"][mode] = {
                 "passed": passed, "of": len(valid), "invalid": len(tries) - len(valid),
                 "reruns": sum(1 for t in tries if t.get("rerun_after")),
@@ -87,8 +87,8 @@ def markdown(data):
         "A score is passes out of valid tries; `+N inv` counts invalid tries; a driver error is the harness's fault, "
         "not the plugin's, and still counts as a fail. Stub is a driver self-test's stub plugin.",
         "",
-        "| Case | Level | Job | Plugin | Baseline | Stub | Expected | Time (s) | Cost ($) |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Case | Level | Job | Plugin | Baseline | Baseline, auto memory on | Stub | Expected | Time (s) | Cost ($) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in data["cases"]:
         modes = row["modes"]
@@ -101,7 +101,7 @@ def markdown(data):
             return f"{modes[m]['passed']}/{modes[m]['of']}{inv}{drv}"
         lines.append(
             f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
-            f"{cell('stub')} | {expectation(modes)} | "
+            f"{cell('baseline-automem')} | {cell('stub')} | {expectation(modes)} | "
             f"{sum(m['seconds'] for m in modes.values()):.0f} | {sum(m['cost_usd'] for m in modes.values()):.4f} |")
     notes = [f"- **{row['case']}:** {row['note']}" for row in data["cases"] if row["note"]]
     if notes:
