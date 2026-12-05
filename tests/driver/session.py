@@ -50,6 +50,20 @@ def claude_args(plugin_dir, model, max_turns, allow, debug_file, resume=None):
     return args
 
 
+def absolute_forms(allow, project):
+    """Each `Bash(./x...)` allow entry also for the project's absolute path (and macOS's /private/var
+    spelling of it): Claude often runs a project script by full path, which a person allowing
+    `./scripts/devdb.sh` would allow too."""
+    roots = {str(Path(project)), str(Path(project).resolve())}
+    roots |= {r[len("/private"):] for r in list(roots) if r.startswith("/private/")}
+    roots |= {"/private" + r for r in list(roots) if r.startswith("/var/")}
+    extra = []
+    for rule in allow:
+        if rule.startswith("Bash(./"):
+            extra += [f"Bash({root}/{rule[len('Bash(./'):]}" for root in sorted(roots)]
+    return list(allow) + [e for e in extra if e not in allow]
+
+
 def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout, allow=(), resume=None):
     """Send one message; return a Turn read from the stream. The prompt goes in on stdin."""
     env = {**os.environ, **TRY_PLUGIN_ENV}
@@ -57,7 +71,7 @@ def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeou
     env["PATH"] = f"{Path(__file__).resolve().parent / 'bin'}{os.pathsep}{env.get('PATH', '')}"
     env.pop("CLAUDE_CODE_PLUGIN_DIRS", None)  # try-plugin unsets it too
     debug_file = Path(raw_file).with_suffix(".debug.log")
-    args = claude_args(plugin_dir, model, max_turns, list(allow), debug_file, resume)
+    args = claude_args(plugin_dir, model, max_turns, absolute_forms(allow, project), debug_file, resume)
     start = time.time()
     timed_out = False
     with open(raw_file, "w") as out:
