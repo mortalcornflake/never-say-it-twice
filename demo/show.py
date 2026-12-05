@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+RUNS = HERE / ("runs-extra" if "--extra" in sys.argv else "runs")
 SIZE = shutil.get_terminal_size((113, 34))
 WIDTH = SIZE.columns - 1  # the terminal's own width: the text spans the frame
 RESET, BOLD, DIM = "\033[0m", "\033[1m", "\033[2m"
@@ -107,7 +108,7 @@ def hide_cursor():
 def sessions_label():
     """The model and effort the shots were recorded with, from shots.json: "Opus, medium effort"."""
     try:
-        first = json.loads((HERE / "runs" / "shots.json").read_text())[0]
+        first = json.loads((RUNS / "shots.json").read_text())[0]
     except (OSError, ValueError, IndexError):
         return "Opus, medium effort"
     model = first.get("model", "opus").capitalize()
@@ -145,4 +146,4 @@ if __name__ == "__main__":
     elif which == "end":
         end()
     else:
-        shot(json.loads((HERE / "runs" / "shots.json").read_text())[int(which) - 1])
+        shot(json.loads((RUNS / "shots.json").read_text())[int(which) - 1])

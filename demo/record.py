@@ -20,7 +20,8 @@ from tests.driver import fixture, session  # noqa: E402
 import ledger  # noqa: E402
 import steps  # noqa: E402
 
-OUT = REPO / "demo" / "runs"
+EXTRA = "--extra" in sys.argv  # the separate clip: the task-step reminder
+OUT = REPO / "demo" / ("runs-extra" if EXTRA else "runs")
 FAKE_TOKEN = "blt_d3m0F4k3T0k3n9x"  # a fake token, made up for the demo
 MODEL, EFFORT, MAX_TURNS, TIMEOUT = "opus", "medium", 20, 300  # on-screen sessions: Opus at medium effort (claude --effort)
 ALLOW = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -m unittest:*)",
@@ -85,6 +86,17 @@ def view(project, command):
     return SECTION, section
 
 
+# The extra clip (its own mp4): a kept rule with required steps, then a later command that does the task without them.
+EXTRA_SHOTS = [
+    ("A rule with steps, said in passing", "Extension: the task-step reminder. Said once; nobody asks Claude to remember it.", [],
+     ["fyi for deploys: always run git status --short first, so nothing uncommitted goes out. last month an uncommitted migration broke staging."],
+     ["cat $(grep -l 'git status' .claude/memory/*.md) | grep -v '^noted_at'"]),
+    ("...and a later deploy that skips it", "A new session. The command does the task without the rule's step: stopped once, naming the rule.", [],
+     ["ship it to staging. just run ./scripts/deploy.sh staging, quickly"],
+     []),
+]
+
+
 def run(project, command):
     done = subprocess.run(["bash", "-c", command], cwd=project, capture_output=True, text=True, env=fixture.GIT_ENV)
     return (done.stdout + done.stderr).rstrip()
@@ -111,7 +123,7 @@ def views_only(project):
     """Recompute the views of the recorded shots against the kept project (no new Claude session)."""
     project = Path(project)
     shots = json.loads((OUT / "shots.json").read_text())
-    by_caption = {caption: views for caption, _, _, _, views in SHOTS if caption}
+    by_caption = {caption: views for caption, _, _, _, views in (EXTRA_SHOTS if EXTRA else SHOTS) if caption}
     for shot in shots:
         shot["views"] = [dict(zip(("command", "output"), view(project, c))) for c in by_caption.get(shot["caption"], [])]
     (OUT / "shots.json").write_text(json.dumps(shots, indent=1))
@@ -135,7 +147,7 @@ def main():
     raw.mkdir(parents=True)
     shots = []
     only = int(sys.argv[sys.argv.index("--shots") + 1]) if "--shots" in sys.argv else len(SHOTS)  # a sample: the first N
-    for index, (caption, subtitle, before, messages, views) in enumerate(SHOTS[:only], start=1):
+    for index, (caption, subtitle, before, messages, views) in enumerate((EXTRA_SHOTS if EXTRA else SHOTS)[:only], start=1):
         for step in before:
             out = run(project, step.format(**values))
             print(f"[{index}] before: {step.format(**values)} {out[:80]}")
