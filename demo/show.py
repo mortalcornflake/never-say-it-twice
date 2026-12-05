@@ -33,10 +33,13 @@ if STILLS:
     time.sleep = lambda seconds: None  # no animation: the build is its own clip; only its final screen is captured
 
 
+REVEAL = 0.5  # the speed of the typing and reveal: every build pause is multiplied by this
+
+
 def out(text="", pause=0.06):
     print(text, flush=True)
     SCREEN.append(text)
-    time.sleep(pause)
+    time.sleep(pause * REVEAL)
 
 
 def typed(prefix, text, colour, rate=0.018):
@@ -49,9 +52,9 @@ def typed(prefix, text, colour, rate=0.018):
         for ch in line:
             sys.stdout.write(colour + ch + RESET)
             sys.stdout.flush()
-            time.sleep(rate)
+            time.sleep(rate * REVEAL)
     print(flush=True)
-    time.sleep(0.4)
+    time.sleep(0.4 * REVEAL)
 
 
 def wrapped_count(text, indent, limit=None):
@@ -186,7 +189,7 @@ def shot(data, cues=None):
                     wrapped(call["reason"], "      ", DENY)
                 else:
                     wrapped("blocked: " + call["reason"], "      ", DENY, limit=4)
-                time.sleep(1.2)
+                time.sleep(1.2 * REVEAL)
             else:
                 mark = OK + "  ✓" if call["status"] == "ok" else DIM + "  ·"
                 out(mark + f" {call['tool']} {call['what'][:80]}" + RESET, 0.12)
@@ -267,15 +270,36 @@ def sessions_label():
     return f"{model}, {first['effort']} effort" if first.get("effort") else model
 
 
+ACCENT = "\033[1;38;5;222m"  # the focus boxes' yellow
+HOOK = ["Say it once. Claude keeps what was agreed,", "why, who said it, and where it applies."]
+
+
+BAND = "\033[1;38;5;235;48;5;222m"  # dark text on the accent yellow, like the caption bar
+
+
 def title():
+    """The opening: the name typed on across a band of the accent yellow, then the hook (about 3 s); rendered
+    at a large font. No logos, no music."""
     print("\033[2J\033[H", end="")
-    centred(6)
-    out(BOLD + "never-say-it-twice".center(WIDTH) + RESET, 0.3)
-    out("a project memory for Claude Code".center(WIDTH), 0.3)
-    out()
-    out(DIM + f"real Claude Code sessions ({sessions_label()}) on a small invoicing app".center(WIDTH) + RESET, 0.2)
-    out()
-    out(DIM + "· · ·".center(WIDTH) + RESET, 0)
+    hide_cursor()
+    name = "  ".join(" ".join(word) for word in "NEVER SAY IT TWICE".split())
+    band = f"   {name}   "
+    note = f"real sessions: {sessions_label()}"
+    centred(7)
+    left = " " * max(0, (WIDTH - len(band)) // 2)
+    sys.stdout.write(left + BAND + " " * len(band) + RESET + "\r" + left)
+    sys.stdout.flush()
+    time.sleep(0.25)
+    for ch in band:
+        sys.stdout.write(BAND + ch + RESET)
+        sys.stdout.flush()
+        time.sleep(0.03 if ch != " " else 0.01)
+    print()
+    out("", 0.35)
+    for line in HOOK:
+        out(BOLD + line.center(WIDTH) + RESET, 0.45)
+    out("", 0)
+    out(DIM + note.center(WIDTH) + RESET, 0)
     hide_cursor()
 
 
@@ -285,7 +309,7 @@ def end():
     out(BOLD + "Built by Aaron Clements with Claude Code.".center(WIDTH) + RESET, 0.3)
     out("Entered under Giulia Fortuna's registration.".center(WIDTH), 0.3)
     out()
-    out(VIEW + "/plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice".center(WIDTH) + RESET, 0.2)
+    out(VIEW + "claude plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice".center(WIDTH) + RESET, 0.2)
     out()
     out(DIM + "· · ·".center(WIDTH) + RESET, 0)
     hide_cursor()

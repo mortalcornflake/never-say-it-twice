@@ -4,10 +4,17 @@ A Claude Code plugin that gives Claude a project memory. When you agree somethin
 
 ## Install
 
-From this repo (its `.claude-plugin/marketplace.json`):
+From a shell (Claude Code 2.1.337 documents this in `claude plugin install --help`):
 
 ```
-/plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice
+claude plugin install never-say-it-twice --marketplace mortalcornflake/never-say-it-twice
+```
+
+Or inside Claude Code, in two steps:
+
+```
+/plugin marketplace add mortalcornflake/never-say-it-twice
+/plugin install never-say-it-twice@never-say-it-twice
 ```
 
 To try it from a clone without installing it, run `claude --plugin-dir /full/path/to/this-repo/solution`. The repo's `./try-plugin <project>` does the same with none of your own setup loaded.

@@ -52,7 +52,13 @@ def render(i, screen):
     """[clips] for one screen."""
     kind, _, n = screen.partition(":")
     base = OUT / f"seg-{i:02d}"
-    if kind in ("title", "end"):
+    if kind == "title":  # the opening card, drawn frame by frame (demo/title_card.py): the name twice the hook's size
+        sys.path.insert(0, str(HERE))
+        from show import sessions_label
+        subprocess.run([sys.executable, str(HERE / "title_card.py"), str(base.with_suffix(".mp4")),
+                        f"real sessions: {sessions_label()}"], check=True)
+        return [base.with_suffix(".mp4")]
+    if kind == "end":
         vhs(["Hide", f'Type "clear; python3 demo/show.py {kind}"', "Enter", "Sleep 300ms", "Show",
              "Wait+Screen /· · ·/", "Sleep 6s"], base.with_suffix(".mp4"))
         return [base.with_suffix(".mp4")]

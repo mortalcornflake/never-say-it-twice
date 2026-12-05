@@ -363,9 +363,18 @@ All of these were plugin-only unless marked, with a Sonnet judge and 1 try per c
 
 **Cosmetic miss, the plugin's, not fixed (the code is frozen): a doubled marker.** In the final video's session (shot 6, Opus), Claude wrote the person's words as "the billing token in .env is `blt_[redacted]` now", keeping the token's prefix. The plugin then redacted that prefix, as it should (a known secret's start), so the record reads "is [secret][redacted] now". No secret is kept; the two markers just sit side by side. A fix would fold a `[secret]` next to another redaction marker into one.
 
+**Test condition: the other plugins in every session.** Every session's `init` record lists the plugins it loaded. Across all 2,826 sessions recorded on 5 December (every test round, both arms, and the demo recordings), the same five other plugins loaded every time, all shipped inside Claude Code 2.1.337 (`@builtin`):
+- `cc-plugin-agents-md`
+- `cc-plugin-plugin-authoring`
+- `cc-plugin-privacy`
+- `cc-plugin-telemetry`
+- `cc-plugin-verbs`
+
+The only differences between sessions: `never-say-it-twice` itself loads in the plugin arm and the demo (2,171 sessions), and the self-tests' stub `nsit-stub` loads in their 48 sessions. Plain-Claude sessions (607) load just the five. So every comparison here is with those five present on both sides; we didn't test with any of them removed.
+
 ## 7. Reproduce it
 
-- **Free, no model calls:** `./run-tests --free`. It runs the plugin's unit tests (317), the harness's check-tests (`tests/check_the_checks.py`) and `./check`.
+- **Free, no model calls:** `./run-tests --free`. It runs the plugin's unit tests (363), the harness's check-tests (`tests/check_the_checks.py`), the false-positive suite (`tests/fp/run.py`: 52 must-not-fire and 24 must-fire items) and `./check`.
 - **Everything:** `./run-tests` runs the free parts, then a full Level 1 and Level 2 round with and without the plugin, writing a scorecard to `tests/results/`.
   - It costs about $4.60 in model usage and takes about 20 minutes, with Haiku sessions and a Sonnet judge (`2026-12-05T090201Z`: $4.56, 1,193 s).
   - Level 3 alone is `./run-tests --level3`: about $2.40 and 12 minutes for both modes (`2026-12-05T083411Z`: $2.37, 686 s).

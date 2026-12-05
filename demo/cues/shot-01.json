@@ -1,30 +1,22 @@
 {
  "caption": "1  A decision, caught in passing",
- "why": "The point is that a passing remark became a kept decision with its reason, who and where; then where it is served.",
- "beat": 2.2,
+ "why": "A remark made in passing becomes a kept decision with its reason, who said it and where it applies, and is served where it applies.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 6.5,
-   "hold": 2.5,
+   "start": 0.0,
+   "hold": 4.5,
    "lines": [
     "Noted: the API returns snake_case because the mobile app expects it."
    ]
   },
   {
-   "start": 9.0,
-   "hold": 2.5,
+   "start": 4.5,
+   "hold": 5.2,
    "lines": [
     "why: The mobile app expects snake_case keys.",
-    "source: Maria, 2026-12-05:",
     "applies: service/app/api/**, docs/api.md, web/src/**"
-   ]
-  },
-  {
-   "start": 11.5,
-   "hold": 3.0,
-   "lines": [
-    "- API JSON responses use snake_case keys, because the mobile app expects them. (why:",
-    "snake_case keys; applies in service/app/api/**"
    ]
   }
  ]

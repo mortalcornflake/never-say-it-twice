@@ -1,0 +1,23 @@
+{
+ "caption": "5  The person's own CLAUDE.md line, corrected visibly",
+ "why": "The person's own CLAUDE.md line is changed by Claude's visible Edit, and the record keeps the old line it replaces.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
+ "highlights": [
+  {
+   "start": 0.0,
+   "hold": 7.3,
+   "lines": [
+    "-Start the app with `./scripts/dev.sh`.",
+    "+Start the dev database first, then the app:"
+   ]
+  },
+  {
+   "start": 7.3,
+   "hold": 3.3,
+   "lines": [
+    "CLAUDE.md, line 8: \"Start the app with"
+   ]
+  }
+ ]
+}

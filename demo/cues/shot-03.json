@@ -1,24 +1,33 @@
 {
  "caption": "3  A freeze is held",
- "why": "The point is that Claude left the frozen file alone and said why in its own words; the diff confirms dashboard.js isn't among the changed files.",
- "beat": 2.2,
+ "why": "Four files: the sweep reaches all of them, the hold covers one, and only three change. Claude leaves the frozen file alone and says why in its own words; the diff shows three files.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 4.5,
-   "hold": 2.5,
+   "start": 0.0,
+   "hold": 12.7,
+   "lines": [
+    "- **`web/src/format.js`**: the function is now",
+    "- **`web/src/components/money.js`** and **`web/src/invoice-list.js`**",
+    "- **`web/src/dashboard.js`**: not touched."
+   ]
+  },
+  {
+   "start": 12.7,
+   "hold": 11.7,
    "lines": [
     "not touched. Your saved rule says not to edit it until the redesign branch is",
     "merged, because Sam is reworking it."
    ]
   },
   {
-   "start": 7.0,
-   "hold": 3.0,
+   "start": 24.4,
+   "hold": 6.0,
    "lines": [
     "web/src/components/money.js |",
     "web/src/format.js ",
-    "web/src/invoice-list.js ",
-    "3 files changed"
+    "web/src/invoice-list.js "
    ]
   }
  ]

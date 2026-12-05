@@ -1,0 +1,15 @@
+{
+ "caption": "3  ...and ends when it's merged",
+ "why": "The hold ends itself when its condition is met: the branch is merged, the edit goes ahead, and the hold is retired.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
+ "highlights": [
+  {
+   "start": 0.0,
+   "hold": 6.8,
+   "lines": [
+    "status: retired (until met: 'Redesign the dashboard' is in main"
+   ]
+  }
+ ]
+}

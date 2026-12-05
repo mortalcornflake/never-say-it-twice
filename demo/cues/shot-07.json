@@ -1,0 +1,22 @@
+{
+ "caption": "6  A rule broken once...",
+ "why": "A rule said once is kept; when the person overrules it for one edit, the break is counted and the rule still stands.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
+ "highlights": [
+  {
+   "start": 0.0,
+   "hold": 6.5,
+   "lines": [
+    "rule against hand-editing that file, and the rule still applies after this."
+   ]
+  },
+  {
+   "start": 6.5,
+   "hold": 2.5,
+   "lines": [
+    "broken: 1"
+   ]
+  }
+ ]
+}
