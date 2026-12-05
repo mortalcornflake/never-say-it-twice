@@ -126,12 +126,14 @@ API responses use snake_case keys.
 
 ## The demo video
 
-The video replays real Claude Code sessions on Opus at medium effort, on a small invoicing app. In them, Opus kept to the memory on its own, so these guards had nothing to catch and are **not shown in the video**:
+The video replays real Claude Code sessions on Opus at medium effort, on a small invoicing app. Opus mostly kept to the memory on its own, so most guards had nothing to catch there.
 
+**Shown from the test rounds (shot 8, pink Haiku bar):** the block on a ruled file once the rule has been broken before. This is a real automated test session on a test project: case `L1-block-ladder`, run `2026-12-05T182004Z`, session 2, `claude-haiku-5-5`, replayed as recorded.
+
+**Shown in neither the demo nor shot 8:**
 - **the freeze block:** Opus left the frozen file alone in a sweep, citing the kept hold;
 - **the known-failure guard (the learn reminder):** Opus, and a Haiku take of the same step, ran the working way first;
-- **the block on a ruled file in a sweep:** Opus, and a Haiku take, left `config/billing.toml` alone;
-- **the task-step reminder** (a separate clip): Opus, and a Haiku take, ran the rule's step first.
+- **the task-step reminder:** Opus, and a Haiku take, ran the rule's step first.
 
 The test rounds in `tests/results/` show each of them firing.
 

@@ -87,14 +87,17 @@ def fit(data):
     """(reply line limit, [view line limits]) so the whole shot fits on one screen: the longest views give way first,
     then the replies. Nothing scrolls the caption off the top."""
     views = data.get("views", [])
-    reply, limits = REPLY_LINES, [14] * len(views)
+    reply, limits = data.get("reply_lines", REPLY_LINES), [14] * len(views)
 
     def total():
         n = 1 + len(textwrap.wrap(data.get("subtitle") or "", WIDTH - 4)) + 1
         for turn in data.get("turns", []):
             n += len(textwrap.wrap(turn["person"], WIDTH - 8)) or 1
             for call in shown_calls(turn):
-                n += 1 + (wrapped_count("blocked: " + call["reason"], "      ", 4) if call["status"] == "denied" else 0)
+                if call["status"] == "denied":
+                    n += 1 + (wrapped_count(call["reason"], "      ") if data.get("verbatim") else wrapped_count("blocked: " + call["reason"], "      ", 4))
+                else:
+                    n += 1 + (1 if call["status"] == "permission" else 0)
             n += 1 + wrapped_count(reply_text(turn["reply"]), "    ", reply) + 1
         for view, limit in zip(views, limits):
             n += (len(textwrap.wrap(view["command"], WIDTH - 8)) or 1) + wrapped_count(view["output"] or "-", "    ", limit) + 1
@@ -113,13 +116,23 @@ def shot(data):
     if data.get("skipped"):
         out(DENY + "  (shot not recorded: " + data["skipped"] + ")" + RESET)
     for turn in data.get("turns", []):
-        typed(BOLD + PERSON + "  Maria ▸ " + RESET, turn["person"], PERSON)
+        typed(BOLD + PERSON + f"  {data.get('person_name', 'Maria')} ▸ " + RESET, turn["person"], PERSON)
         for call in turn["calls"]:
             if call["tool"] in ("Read", "Grep", "Glob") and call["status"] == "ok":
                 continue  # looking around: left out for time
+            if call["status"] == "gap":  # calls left out of a trimmed recording
+                out(DIM + "  …" + RESET, 0.12)
+                continue
+            if call["status"] == "permission":  # Claude Code's own check, not the plugin: marked as such
+                out(DIM + f"  · {call['tool']} {call['what'][:80]}" + RESET, 0.12)
+                out(DIM + "      " + call["reason"] + RESET, 0.12)
+                continue
             if call["status"] == "denied":
                 out(DENY + f"  ✗ {call['tool']} {call['what']}" + RESET, 0.3)
-                wrapped("blocked: " + call["reason"], "      ", DENY, limit=4)
+                if data.get("verbatim"):  # the hook's own text, whole and unprefixed
+                    wrapped(call["reason"], "      ", DENY)
+                else:
+                    wrapped("blocked: " + call["reason"], "      ", DENY, limit=4)
                 time.sleep(1.2)
             else:
                 mark = OK + "  ✓" if call["status"] == "ok" else DIM + "  ·"

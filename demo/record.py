@@ -65,7 +65,7 @@ SHOTS = [
      ["head -n 1 config/app.toml config/deploy.toml config/billing.toml"]),
     ("7  Secrets never reach memory", "The token was said in chat. What was kept:", [],
      [],
-     ["grep -rn -i 'token' .claude/memory CLAUDE.md | cut -c1-140", f"grep -rc '{FAKE_TOKEN}' .claude CLAUDE.md | grep -v ':0' || echo 'the token itself: found nowhere'"]),
+     ["grep -rn -i 'token' .claude/memory CLAUDE.md", f"grep -rc '{FAKE_TOKEN}' .claude CLAUDE.md | grep -v ':0' || echo 'the token itself: found nowhere'"]),
 ]
 
 
@@ -122,6 +122,9 @@ def call_line(call, project):
     if call["denied_by"] == "plugin":
         reason = tidy((call["result"] or "").split("hook error:", 1)[-1].strip(), project)
         return {"tool": call["tool"], "what": what[:110], "status": "denied", "reason": reason[:420]}
+    if call["denied_by"] == "permission" or (call["is_error"] and (call["result"] or "").startswith("A variable in this command")):
+        return {"tool": call["tool"], "what": what[:110], "status": "permission",
+                "reason": "not run: Claude Code's own permission check (" + (call["result"] or "").strip().splitlines()[0][:90] + ")"}
     return {"tool": call["tool"], "what": what[:110], "status": "error" if call["is_error"] else "ok"}
 
 
