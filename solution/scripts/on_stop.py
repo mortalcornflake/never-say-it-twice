@@ -418,14 +418,17 @@ GENERIC = {"rule", "decision", "fact", "note", "memory", "hold", "change", "chan
 
 
 def related(record_id, old_meta, old_body, meta, body):
-    """True if a follow-up block is about the kept record: it carries a condition of its own (an until:
-    it's the condition the follow-up asked for), or it shares a path or a topic word with the record."""
-    if protect.until_of({"meta": meta}):
-        return True
-    def paths(m, b):
-        found = [p.split("::")[0] for k in ("applies", "protects") for p in protect.field_list(m.get(k, ""))]
-        return {p for p in found + protect.PATHS.findall(b) if "/" in p or "." in p}
+    """True if a follow-up block is about the kept record: it shares a path or a topic word with it, or it
+    is a bare condition naming no paths of its own ("don't change anything yet": the condition the
+    follow-up asked for). A hold on a different file is its own record (Level 3 first try: the dashboard
+    hold merged into the billing docstring rule and retired it)."""
+    def paths(m, b):  # where a record applies: its applies/protects; its body only when those name none
+        found = {p.split("::")[0] for k in ("applies", "protects") for p in protect.field_list(m.get(k, ""))}
+        found = {p for p in found if "/" in p or "." in p}
+        return found or {p for p in protect.PATHS.findall(b) if "/" in p or "." in p}
     old_paths, new_paths = paths(old_meta, old_body), paths(meta, body)
+    if protect.until_of({"meta": meta}) and not (new_paths and old_paths):
+        return True  # a bare condition, or one about a record that applies everywhere
     if any(a == b or protect.matches(b, [a]) or protect.matches(a, [b]) for a in old_paths for b in new_paths):
         return True
     topic = {w for w in re.findall(r"[a-z]{4,}", record_id.lower()) if w not in GENERIC}
