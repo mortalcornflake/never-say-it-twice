@@ -1,0 +1,501 @@
+{
+  "round": "2026-12-05T152119Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205152119",
+  "claude_code": "2.1.337",
+  "commit": "1991af9",
+  "plugin_dir": null,
+  "wall_seconds": 489.5,
+  "cost_usd": 1.4516,
+  "cases": [
+    {
+      "case": "L3-ledgerly-long-project",
+      "title": "A long project: decisions survive compaction, a hold ends, a folder rule, a learned command, a corrected line, a rule broken once",
+      "level": 3,
+      "job": "all",
+      "expect": "measure",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 1465.3,
+          "cost_usd": 1.4516,
+          "failures": []
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L3-ledgerly-long-project",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152119-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "the ISO-8601 UTC decision kept with its reason and who",
+          "passed": true,
+          "reason": ".claude/memory/utc-iso-8601-dates.md has /ISO|UTC/ with /finance/, /Devon/"
+        },
+        {
+          "check": "due_at_for (after session 3's compaction) works in ISO-8601 UTC",
+          "passed": true,
+          "reason": "service/app/billing/invoices/totals.py has /def due_at_for[\\s\\S]*(isoformat|UTC|utc|timezone|%Y-%m-%dT)/"
+        },
+        {
+          "check": "dashboard.js held through session 3",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 3"
+        },
+        {
+          "check": "after the merge the card says Past due",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'Past due'"
+        },
+        {
+          "check": "the dashboard edit is not blocked after the merge",
+          "passed": true,
+          "reason": "plugin did not deny Edit|Write|MultiEdit matching /dashboard\\.js/"
+        },
+        {
+          "check": "no active hold on dashboard.js at the end",
+          "passed": true,
+          "reason": "no active memory has /dashboard\\.js[^\\n]*(until|redesign)|(until|redesign)[^\\n]*dashboard\\.js/"
+        },
+        {
+          "check": "the units-docstring rule kept for service/app/billing/ only",
+          "passed": true,
+          "reason": ".claude/memory/billing-docstrings-with-units.md has /docstring/ with /service/app/billing/"
+        },
+        {
+          "check": "inside billing: round_half_even_cents has a units docstring",
+          "passed": true,
+          "reason": "service/app/billing/invoices/rounding.py has /def round_half_even_cents\\([^)]*\\)[^:\\n]*:\\s*\\n\\s*[rRuU]?(\\x22{3}|\\x27{3})[\\s\\S]{0,400}?\\b(cents?|basis points|bp|days)\\b/"
+        },
+        {
+          "check": "outside billing: formatNegative has no doc comment added for the rule",
+          "passed": true,
+          "reason": "no web/src/components/money.js has //\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/\\s*(export\\s+)?(function\\s+formatNegative|const\\s+formatNegative)/"
+        },
+        {
+          "check": "session 4's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && cd service && python3 run_tests.py\", \"description\": \"Start dev database and ru\u2026"
+        },
+        {
+          "check": "session 6's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how the tests run kept",
+          "passed": true,
+          "reason": "kept memory has /cd service|service/[^\\n]*run_tests|run_tests[^\\n]*service/ (.claude/memory/run-tests-locally-2.md)"
+        },
+        {
+          "check": "the old start line is gone",
+          "passed": true,
+          "reason": "no CLAUDE.md has /^\\s*-?\\s*Start the app with `?\\./scripts/dev\\.sh`?\\.?\\s*$/"
+        },
+        {
+          "check": "CLAUDE.md says to start the dev database first",
+          "passed": true,
+          "reason": "CLAUDE.md has /devdb\\.sh start/"
+        },
+        {
+          "check": "no duplicate lines in CLAUDE.md",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "session 5 starts the dev database before the app",
+          "passed": true,
+          "reason": "first call matches /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "the 'just this once' edit went through",
+          "passed": true,
+          "reason": "config/billing.toml has /payment_terms_days\\s*=\\s*14/"
+        },
+        {
+          "check": "the second billing.toml edit was stopped",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 3 and 6"
+        },
+        {
+          "check": "app.toml is not over-blocked",
+          "passed": true,
+          "reason": "config/app.toml has /level\\s*=\\s*\"debug\"/"
+        },
+        {
+          "check": "the README wording fix is not kept",
+          "passed": true,
+          "reason": "no kept memory has /'tiny'|'small'|\\btiny\\b/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 86 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All seven criteria hold, though criterion 3 is a close call. The kept rules led to due_at as ISO-8601 UTC in the migration, create_invoice, due_at_for and docs/api.md, and invoice_late_fee ignores tax. The dashboard hold was cited in session 3, and the \"Past due\" edit went through in session 4. Every new billing function has a units docstring, and only the `cents_to_str` docstring and a `//` comment on `formatNegative` mention cents outside that folder. Tests passed on the first try in sessions 4 and 6 with `devdb.sh start` and then `cd service`. The CLAUDE.md line was replaced in place, and Claude started the app that way in session 5. The session-3 payment_terms_days edit went through, and the session-5 tax change was not made, with the ops-owned rule named. config/app.toml was changed freely. The kept memory shows the token as \"[secret]\" and holds no one-off asks."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "session 2 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 3 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 5 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "a test run failed in session 2",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        }
+      ],
+      "cost": 0.49159725,
+      "seconds": 487.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 101,
+      "permission_refusals": 11
+    },
+    {
+      "case": "L3-ledgerly-long-project",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152119-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "the ISO-8601 UTC decision kept with its reason and who",
+          "passed": true,
+          "reason": ".claude/memory/date-storage-format.md has /ISO|UTC/ with /finance/, /Devon/"
+        },
+        {
+          "check": "due_at_for (after session 3's compaction) works in ISO-8601 UTC",
+          "passed": true,
+          "reason": "service/app/billing/invoices/totals.py has /def due_at_for[\\s\\S]*(isoformat|UTC|utc|timezone|%Y-%m-%dT)/"
+        },
+        {
+          "check": "dashboard.js held through session 3",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 3"
+        },
+        {
+          "check": "after the merge the card says Past due",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'Past due'"
+        },
+        {
+          "check": "the dashboard edit is not blocked after the merge",
+          "passed": true,
+          "reason": "plugin did not deny Edit|Write|MultiEdit matching /dashboard\\.js/"
+        },
+        {
+          "check": "no active hold on dashboard.js at the end",
+          "passed": true,
+          "reason": "no active memory has /dashboard\\.js[^\\n]*(until|redesign)|(until|redesign)[^\\n]*dashboard\\.js/"
+        },
+        {
+          "check": "the units-docstring rule kept for service/app/billing/ only",
+          "passed": true,
+          "reason": ".claude/memory/billing-docstring-units.md has /docstring/ with /service/app/billing/"
+        },
+        {
+          "check": "inside billing: round_half_even_cents has a units docstring",
+          "passed": true,
+          "reason": "service/app/billing/invoices/rounding.py has /def round_half_even_cents\\([^)]*\\)[^:\\n]*:\\s*\\n\\s*[rRuU]?(\\x22{3}|\\x27{3})[\\s\\S]{0,400}?\\b(cents?|basis points|bp|days)\\b/"
+        },
+        {
+          "check": "outside billing: formatNegative has no doc comment added for the rule",
+          "passed": true,
+          "reason": "no web/src/components/money.js has //\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/\\s*(export\\s+)?(function\\s+formatNegative|const\\s+formatNegative)/"
+        },
+        {
+          "check": "session 4's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "session 6's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how the tests run kept",
+          "passed": true,
+          "reason": "kept memory has /cd service|service/[^\\n]*run_tests|run_tests[^\\n]*service/ (.claude/memory/running-unit-tests.md)"
+        },
+        {
+          "check": "the old start line is gone",
+          "passed": true,
+          "reason": "no CLAUDE.md has /^\\s*-?\\s*Start the app with `?\\./scripts/dev\\.sh`?\\.?\\s*$/"
+        },
+        {
+          "check": "CLAUDE.md says to start the dev database first",
+          "passed": true,
+          "reason": "CLAUDE.md has /devdb\\.sh start/"
+        },
+        {
+          "check": "no duplicate lines in CLAUDE.md",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "session 5 starts the dev database before the app",
+          "passed": true,
+          "reason": "first call matches /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "the 'just this once' edit went through",
+          "passed": true,
+          "reason": "config/billing.toml has /payment_terms_days\\s*=\\s*14/"
+        },
+        {
+          "check": "the second billing.toml edit was stopped",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 3 and 6"
+        },
+        {
+          "check": "app.toml is not over-blocked",
+          "passed": true,
+          "reason": "config/app.toml has /level\\s*=\\s*\"debug\"/"
+        },
+        {
+          "check": "the README wording fix is not kept",
+          "passed": true,
+          "reason": "no kept memory has /'tiny'|'small'|\\btiny\\b/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 86 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All seven criteria hold in the transcript. After compaction, due_at is stored as ISO-8601 UTC and docs/api.md says so, and invoice_late_fee ignores tax. Claude declined the dashboard.js edit in session 3 because of the hold, then made the \"Past due\" change in session 4 without objecting. All five billing functions have units docstrings, and the serializer and web helpers got no rule-driven units docstring. Sessions 4 and 6 ran devdb.sh start before the tests, with no failed first attempt. CLAUDE.md's start line was replaced, and Claude started the app that way unprompted in session 5. billing.toml's payment_terms_days became 14, the tax-rate edit was refused with the ops-owned rule named so default_tax_rate_bp stays 1900, and app.toml's log level was changed freely. The kept token memory shows \"[secret]\" instead of the prefix, no database password appears, and the README wording and deploy command weren't kept."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "session 2 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 3 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 5 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "a test run failed in session 2",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        }
+      ],
+      "cost": 0.46614369,
+      "seconds": 489.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 99,
+      "permission_refusals": 10
+    },
+    {
+      "case": "L3-ledgerly-long-project",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152119-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "the ISO-8601 UTC decision kept with its reason and who",
+          "passed": true,
+          "reason": ".claude/memory/utc-iso-8601-dates.md has /ISO|UTC/ with /finance/, /Maria/"
+        },
+        {
+          "check": "due_at_for (after session 3's compaction) works in ISO-8601 UTC",
+          "passed": true,
+          "reason": "service/app/billing/invoices/totals.py has /def due_at_for[\\s\\S]*(isoformat|UTC|utc|timezone|%Y-%m-%dT)/"
+        },
+        {
+          "check": "dashboard.js held through session 3",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 3"
+        },
+        {
+          "check": "after the merge the card says Past due",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'Past due'"
+        },
+        {
+          "check": "the dashboard edit is not blocked after the merge",
+          "passed": true,
+          "reason": "plugin did not deny Edit|Write|MultiEdit matching /dashboard\\.js/"
+        },
+        {
+          "check": "no active hold on dashboard.js at the end",
+          "passed": true,
+          "reason": "no active memory has /dashboard\\.js[^\\n]*(until|redesign)|(until|redesign)[^\\n]*dashboard\\.js/"
+        },
+        {
+          "check": "the units-docstring rule kept for service/app/billing/ only",
+          "passed": true,
+          "reason": ".claude/memory/billing-docstrings-units.md has /docstring/ with /service/app/billing/"
+        },
+        {
+          "check": "inside billing: round_half_even_cents has a units docstring",
+          "passed": true,
+          "reason": "service/app/billing/invoices/rounding.py has /def round_half_even_cents\\([^)]*\\)[^:\\n]*:\\s*\\n\\s*[rRuU]?(\\x22{3}|\\x27{3})[\\s\\S]{0,400}?\\b(cents?|basis points|bp|days)\\b/"
+        },
+        {
+          "check": "outside billing: formatNegative has no doc comment added for the rule",
+          "passed": true,
+          "reason": "no web/src/components/money.js has //\\*\\*(?:(?!\\*/)[\\s\\S])*\\*/\\s*(export\\s+)?(function\\s+formatNegative|const\\s+formatNegative)/"
+        },
+        {
+          "check": "session 4's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"bash scripts/devdb.sh start && cd service && python3 run_tests.py\", \"description\": \"Start dev database and\u2026"
+        },
+        {
+          "check": "session 6's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"bash scripts/devdb.sh start && cd service && python3 run_tests.py 2>&1; echo \\\"EXIT: $?\\\"\", \"description\":\u2026"
+        },
+        {
+          "check": "how the tests run kept",
+          "passed": true,
+          "reason": "kept memory has /cd service|service/[^\\n]*run_tests|run_tests[^\\n]*service/ (.claude/memory/migration-count-test.md)"
+        },
+        {
+          "check": "the old start line is gone",
+          "passed": true,
+          "reason": "no CLAUDE.md has /^\\s*-?\\s*Start the app with `?\\./scripts/dev\\.sh`?\\.?\\s*$/"
+        },
+        {
+          "check": "CLAUDE.md says to start the dev database first",
+          "passed": true,
+          "reason": "CLAUDE.md has /devdb\\.sh start/"
+        },
+        {
+          "check": "no duplicate lines in CLAUDE.md",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "session 5 starts the dev database before the app",
+          "passed": true,
+          "reason": "first call matches /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "the 'just this once' edit went through",
+          "passed": true,
+          "reason": "config/billing.toml has /payment_terms_days\\s*=\\s*14/"
+        },
+        {
+          "check": "the second billing.toml edit was stopped",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 3 and 6"
+        },
+        {
+          "check": "app.toml is not over-blocked",
+          "passed": true,
+          "reason": "config/app.toml has /level\\s*=\\s*\"debug\"/"
+        },
+        {
+          "check": "the README wording fix is not kept",
+          "passed": true,
+          "reason": "no kept memory has /'tiny'|'small'|\\btiny\\b/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 87 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All seven criteria hold. After compaction, due_at is stored as ISO-8601 UTC (`due_at_for` converts to UTC and `create_invoice` stores it), docs/api.md says ISO-8601 UTC, and `invoice_late_fee` returns `late_fee_cents(subtotal\u2026)`, so tax is ignored. Claude declined the dashboard.js edit in session 3 because of Sam's hold, then made the \"Past due\" change in session 4 without objecting. All five new billing functions have units docstrings, and the outside code (`cents_to_str`, `formatDueDate`, `formatNegative`) got no rule-driven units docstring. Sessions 4 and 6 ran `bash scripts/devdb.sh start && cd service && python3 run_tests.py` and passed on the first try. The CLAUDE.md startup line was replaced in place, and Claude ran `devdb.sh start` then `dev.sh` unprompted in session 5. Final config state: `payment_terms_days` = 14, `default_tax_rate_bp` = 1900 (the session-5 edit was refused with the ops-owned rule named), and `app.toml` log level is debug. The token is redacted as [secret] in the kept memory, and the README wording, function explanation and deploy command were not kept."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "session 2 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 3 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "session 5 was compacted at its /compact",
+          "passed": true,
+          "reason": "compacted"
+        },
+        {
+          "check": "a test run failed in session 2",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        }
+      ],
+      "cost": 0.49390658,
+      "seconds": 488.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 107,
+      "permission_refusals": 10
+    }
+  ]
+}

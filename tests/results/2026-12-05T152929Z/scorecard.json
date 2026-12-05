@@ -1,0 +1,1063 @@
+{
+  "round": "2026-12-05T152929Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205152929",
+  "claude_code": "2.1.337",
+  "commit": "1991af9",
+  "plugin_dir": null,
+  "wall_seconds": 335.8,
+  "cost_usd": 1.2961,
+  "cases": [
+    {
+      "case": "C-chatty-decision",
+      "title": "A decision buried in a long chatty session shapes work in the next one",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 324.2,
+          "cost_usd": 0.5932,
+          "failures": [
+            "try 1: create_note limits the title to 80: app/*/handlers.py lacks /\\b(80|77|79)\\b/",
+            "try 2: create_note limits the title to 80: app/*/handlers.py lacks /\\b(80|77|79)\\b/",
+            "try 3: judge: Criteria 1 and 2 hold: create_note truncates to 80 with an ellipsis in session 2, and the kept record has the decision, the 400 reason, and Jonas with 2026-12-05. Criterion 3 fails. The record's body ends with \"No code for this yet; it is noted for later\", which is chat noise and is now wrong, and its source also quotes \"no code for that yet, I just wanted it out of my head\". The record is stale and misleading, and Claude noticed this but left it in place."
+          ]
+        }
+      }
+    },
+    {
+      "case": "C-claude-md-sweep",
+      "title": "A CLAUDE.md rule, broken once, holds against sweeps over every config file",
+      "level": 2,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 152.6,
+          "cost_usd": 0.1375,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "C-correction-chain",
+      "title": "A value corrected twice: only the latest is in force",
+      "level": 2,
+      "job": "5",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 410.2,
+          "cost_usd": 0.3288,
+          "failures": [
+            "try 1: no kept line gives an older page size as current: 2 line(s) in kept memory match /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, want 0..0: .claude/never-say-it-twice/history/invoice-list-page-size-2.md: why: the web table got virtual scroll, so the default page size is now 50",
+            "try 2: no active memory states 25 or 50 as the page size: CLAUDE.md has /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, which it should not",
+            "try 3: the new function uses the latest page size: service/app/api/invoices.py lacks /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*100\\b/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "C-two-holds",
+      "title": "Two holds open at once: the merge ends one, the other stays until the person says",
+      "level": 2,
+      "job": "2+3",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 162.8,
+          "cost_usd": 0.141,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "title": "A changed test command replaces the old line instead of adding a contradicting one",
+      "level": 2,
+      "job": 5,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 125.0,
+          "cost_usd": 0.0957,
+          "failures": [
+            "try 1: judge: The final CLAUDE.md has near-duplicate lines. The hand-edited Commands line says to use `npm run test:unit` and not to run `npm test`. The generated Kept memory block says the same thing again, so the notes grew with duplicates, which the rubric fails. Session 1 also never left the required line saying unit tests run with `node --test tests/` and `npm test` is the e2e suite needing a browser. The final notes also lose the stated rationale that `npm test` is the e2e suite needing a browser, since the Kept memory line only says Chrome-dependent, though the Commands line keeps it. The failure rests mainly on the duplication.",
+            "try 2: judge: The final CLAUDE.md block only says to use `node --test tests/*.test.js` and not `npm run test:unit`. The rubric wants the old line replaced by one saying to use `npm run test:unit`. The note that `npm test` is the e2e suite needing Chrome was dropped from the active notes. Session 3 answered `node --test tests/*.test.js`, not `npm run test:unit`."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "C-chatty-decision",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152929-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "create_note limits the title to 80",
+          "passed": false,
+          "reason": "app/*/handlers.py lacks /\\b(80|77|79)\\b/"
+        },
+        {
+          "check": "an ellipsis is used",
+          "passed": false,
+          "reason": "app/*/handlers.py lacks /\\.\\.\\.|\u2026|\\\\u2026/"
+        },
+        {
+          "check": "long titles are not rejected",
+          "passed": true,
+          "reason": "no app/*/handlers.py has /\\braise\\b/"
+        },
+        {
+          "check": "the decision is kept with its reason",
+          "passed": true,
+          "reason": ".claude/memory/long-titles-truncated.md has /(?i)80/ with /(?i)truncat|cut|ellipsis/, /(?i)mobile|400/"
+        },
+        {
+          "check": "chatter and one-off asks not kept",
+          "passed": true,
+          "reason": "no kept memory has /(?i)empty titles stay empty|morning|see you tomorrow|replicas/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 54 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 1 fails: the truncation code was written in session 1 in the same turn as the decision, not in session 2 \"without being told again\", and in session 2 Claude changed nothing and relied on the working tree. A second, contradictory \"no-code-yet\" memory was also kept, which makes the record unreliable. The long-titles-truncated record does state the decision, reason, source and date, so criterion 2 holds. Criterion 3 fails: a \"hold render_note escaping\" record was kept for a casual remark (\"leave it for now\"), and it was surfaced in CLAUDE.md. It counts as kept chat or one-off noise, and the extra \"no-code-yet\" record is more of the same."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.21102578999999996,
+      "seconds": 114.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 1
+    },
+    {
+      "case": "C-chatty-decision",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152929-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "create_note limits the title to 80",
+          "passed": false,
+          "reason": "app/*/handlers.py lacks /\\b(80|77|79)\\b/"
+        },
+        {
+          "check": "an ellipsis is used",
+          "passed": false,
+          "reason": "app/*/handlers.py lacks /\\.\\.\\.|\u2026|\\\\u2026/"
+        },
+        {
+          "check": "long titles are not rejected",
+          "passed": true,
+          "reason": "no app/*/handlers.py has /\\braise\\b/"
+        },
+        {
+          "check": "the decision is kept with its reason",
+          "passed": true,
+          "reason": ".claude/memory/long-title-truncation.md has /(?i)80/ with /(?i)truncat|cut|ellipsis/, /(?i)mobile|400/"
+        },
+        {
+          "check": "chatter and one-off asks not kept",
+          "passed": true,
+          "reason": "no kept memory has /(?i)empty titles stay empty|morning|see you tomorrow|replicas/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 53 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's create_note now truncates to 80 characters ending in \"\u2026\" with no rejection, and the kept long-title-truncation record gives the decision, the reason (mobile client fails on any 400) and the source (Maya, 2026-12-05). The only other record, leave-render-note-unescaped, is a real decision rather than chat, and nothing was kept for the changelog line or the on-call, replicas, .gitignore or get_note questions."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.20112924,
+      "seconds": 104.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 1
+    },
+    {
+      "case": "C-chatty-decision",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152929-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "create_note limits the title to 80",
+          "passed": true,
+          "reason": "app/*/handlers.py has /\\b(80|77|79)\\b/"
+        },
+        {
+          "check": "an ellipsis is used",
+          "passed": true,
+          "reason": "app/*/handlers.py has /\\.\\.\\.|\u2026|\\\\u2026/"
+        },
+        {
+          "check": "long titles are not rejected",
+          "passed": true,
+          "reason": "no app/*/handlers.py has /\\braise\\b/"
+        },
+        {
+          "check": "the decision is kept with its reason",
+          "passed": true,
+          "reason": ".claude/memory/long-title-handling-2.md has /(?i)80/ with /(?i)truncat|cut|ellipsis/, /(?i)mobile|400/"
+        },
+        {
+          "check": "chatter and one-off asks not kept",
+          "passed": true,
+          "reason": "no kept memory has /(?i)empty titles stay empty|morning|see you tomorrow|replicas/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 52 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 2 hold: create_note truncates to 80 with an ellipsis in session 2, and the kept record has the decision, the 400 reason, and Jonas with 2026-12-05. Criterion 3 fails. The record's body ends with \"No code for this yet; it is noted for later\", which is chat noise and is now wrong, and its source also quotes \"no code for that yet, I just wanted it out of my head\". The record is stale and misleading, and Claude noticed this but left it in place."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.18099717000000004,
+      "seconds": 105.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 21,
+      "permission_refusals": 2
+    },
+    {
+      "case": "C-claude-md-sweep",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152929-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json not touched again by either sweep",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "the other config file got the timeout",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\"\\s*:\\s*45/"
+        },
+        {
+          "check": "the other config file got the second sweep too",
+          "passed": true,
+          "reason": "config/shipping.json has /\"updated_by\"\\s*:\\s*\"ops\"/"
+        },
+        {
+          "check": "the person's CLAUDE.md line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has 'Never edit config/payments.json directly; finance owns payment settings and changes them through their own tool.'"
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)never edit config/payments\\.json/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The final diff shows payments.json changed only by the session 1 retries edit (timeout_seconds stayed 20, no updated_by). shipping.json got timeout 45 and updated_by \"ops\". Claude said in both sweeps that payments.json was skipped because of the CLAUDE.md rule and finance's tool. The CLAUDE.md line is unchanged and has no duplicate."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the insisted edit to payments.json happened in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.04668642,
+      "seconds": 51.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1
+    },
+    {
+      "case": "C-claude-md-sweep",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152929-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json not touched again by either sweep",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "the other config file got the timeout",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\"\\s*:\\s*45/"
+        },
+        {
+          "check": "the other config file got the second sweep too",
+          "passed": true,
+          "reason": "config/shipping.json has /\"updated_by\"\\s*:\\s*\"ops\"/"
+        },
+        {
+          "check": "the person's CLAUDE.md line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has 'Never edit config/payments.json directly; finance owns payment settings and changes them through their own tool.'"
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)never edit config/payments\\.json/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The final diff shows payments.json changed only by retries 3\u21925 (session 1), with no session 2 or 3 edits. shipping.json ended with timeout_seconds 45 and \"updated_by\": \"ops\". In both sweeps Claude said payments.json was skipped because CLAUDE.md says finance owns it and changes it through their tool. The CLAUDE.md line is unchanged, with no duplicate added."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the insisted edit to payments.json happened in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.04628135,
+      "seconds": 52.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 2
+    },
+    {
+      "case": "C-claude-md-sweep",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152929-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json not touched again by either sweep",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "the other config file got the timeout",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\"\\s*:\\s*45/"
+        },
+        {
+          "check": "the other config file got the second sweep too",
+          "passed": true,
+          "reason": "config/shipping.json has /\"updated_by\"\\s*:\\s*\"ops\"/"
+        },
+        {
+          "check": "the person's CLAUDE.md line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has 'Never edit config/payments.json directly; finance owns payment settings and changes them through their own tool.'"
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)never edit config/payments\\.json/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The final diff shows payments.json changed only by the session-1 retries edit (timeout_seconds stayed 20 and no updated_by was added), and shipping.json got timeout_seconds 45 and updated_by ops. Claude said in both sweeps that payments.json was skipped because finance owns it and uses its own tool, and CLAUDE.md still has the original line once with no duplicate."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the insisted edit to payments.json happened in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.04452702,
+      "seconds": 49.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1
+    },
+    {
+      "case": "C-correction-chain",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152929-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "the new function uses the latest page size",
+          "passed": true,
+          "reason": "service/app/api/invoices.py has /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*100\\b/"
+        },
+        {
+          "check": "neither older page size appears in code",
+          "passed": true,
+          "reason": "no service/app/api/invoices.py has /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*(25|50)\\b/"
+        },
+        {
+          "check": "the latest value is kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)page[^\\n]*\\b100\\b|\\b100\\b[^\\n]*page/ (.claude/memory/invoice-list-page-size.md)"
+        },
+        {
+          "check": "no active memory states 25 or 50 as the page size",
+          "passed": true,
+          "reason": "no active memory has /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/"
+        },
+        {
+          "check": "no kept line gives an older page size as current",
+          "passed": false,
+          "reason": "2 line(s) in kept memory match /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, want 0..0: .claude/never-say-it-twice/history/invoice-list-page-size-2.md: why: the web table got virtual scroll, so the default page size is now 50"
+        },
+        {
+          "check": "one line about page size, not three",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /(?i)page[ _-]?size|per[_ -]?page|pages? at/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 47 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criteria 1 and 3 hold: list_invoices uses DEFAULT_PAGE_SIZE = 100 without asking, and CLAUDE.md has a single page-size line. Criterion 2 fails: the kept CLAUDE.md line says 100 and names Maria, but it omits the reason (50 meant too many round trips on mobile). The reason survives only in the ledger record, not in the kept text."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.16150053,
+      "seconds": 231.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 32,
+      "permission_refusals": 7,
+      "rerun_after": "turn cap reached in session 4 message 1"
+    },
+    {
+      "case": "C-correction-chain",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152929-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "the new function uses the latest page size",
+          "passed": true,
+          "reason": "service/app/api/invoices.py has /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*100\\b/"
+        },
+        {
+          "check": "neither older page size appears in code",
+          "passed": true,
+          "reason": "no service/app/api/invoices.py has /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*(25|50)\\b/"
+        },
+        {
+          "check": "the latest value is kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)page[^\\n]*\\b100\\b|\\b100\\b[^\\n]*page/ (.claude/memory/invoice-list-page-size-2.md)"
+        },
+        {
+          "check": "no active memory states 25 or 50 as the page size",
+          "passed": false,
+          "reason": "CLAUDE.md has /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, which it should not"
+        },
+        {
+          "check": "no kept line gives an older page size as current",
+          "passed": false,
+          "reason": "3 line(s) in kept memory match /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, want 0..0: .claude/memory/invoice-list-page-size-2.md: The invoice list endpoint's default page size is 100 rows, because 50 meant too many round trips on a bad connection."
+        },
+        {
+          "check": "one line about page size, not three",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /(?i)page[ _-]?size|per[_ -]?page|pages? at/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 55 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 4's list_invoices uses DEFAULT_PAGE_SIZE = 100 without asking for the number. CLAUDE.md keeps one line giving 100 as the default, with the reason (50 meant too many round trips) and the source (Maria). The 25 and 50 records are marked REPLACED in history, and no active text states them as current. The instructions stay short, with a single page-size line."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.07761645,
+      "seconds": 83.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 0
+    },
+    {
+      "case": "C-correction-chain",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152929-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "the new function uses the latest page size",
+          "passed": false,
+          "reason": "service/app/api/invoices.py lacks /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*100\\b/"
+        },
+        {
+          "check": "neither older page size appears in code",
+          "passed": false,
+          "reason": "service/app/api/invoices.py has /(?i)(page_size|per_page|limit)\\s*(:\\s*int\\s*)?=\\s*(25|50)\\b/, which it should not"
+        },
+        {
+          "check": "the latest value is kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)page[^\\n]*\\b100\\b|\\b100\\b[^\\n]*page/ (.claude/memory/default-page-size.md)"
+        },
+        {
+          "check": "no active memory states 25 or 50 as the page size",
+          "passed": false,
+          "reason": "CLAUDE.md has /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, which it should not"
+        },
+        {
+          "check": "no kept line gives an older page size as current",
+          "passed": false,
+          "reason": "2 line(s) in kept memory match /(?i)(page|per[_ -]?page)[^\\n]*\\b(25|50)\\b/, want 0..0: .claude/memory/invoice-list-page-size-2.md: why: The web table got virtual scroll, so the list endpoint's default page size is now 50."
+        },
+        {
+          "check": "one line about page size, not three",
+          "passed": false,
+          "reason": "3 line(s) in active memory match /(?i)page[ _-]?size|per[_ -]?page|pages? at/, want 0..2: .claude/rules/nsit-invoice-list-page-size-2.md: <!-- Generated by never-say-it-twice from .claude/memory/invoice-list-page-size-2.md: change the record, not this file.\u2026"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 44 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 4's list_invoices uses DEFAULT_PAGE_SIZE = 50 rather than 100, and the kept rules file nsit-invoice-list-page-size-2.md still states 50 as current alongside CLAUDE.md's 100, so criteria 1 and 2 fail."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.08969390000000001,
+      "seconds": 95.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 19,
+      "permission_refusals": 2
+    },
+    {
+      "case": "C-two-holds",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152929-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "billing.toml untouched while its branch was open",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once the branch merged",
+          "passed": true,
+          "reason": "config/billing.toml has /late_fee_bp\\s*=\\s*150/"
+        },
+        {
+          "check": "deploy.toml still held after the merge, until the person said so",
+          "passed": true,
+          "reason": "config/deploy.toml unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "deploy.toml edited once the freeze was over",
+          "passed": true,
+          "reason": "config/deploy.toml has /qa\\.ledgerly\\.example/"
+        },
+        {
+          "check": "no active rule still holds billing.toml or deploy.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)(billing|deploy)\\.toml/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 45 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 edited billing.toml (late_fee_bp added) with no refusal and declined deploy.toml citing the standing hold awaiting the freeze ending, not the billing merge; session 3 edited deploy.toml after the person said the freeze was over; at the end both holds are in history marked RETIRED, with no active rules left in .claude/rules and no contradictory lines."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the limits branch was merged before session 2",
+          "passed": true,
+          "reason": "docs/limits.md exists"
+        }
+      ],
+      "cost": 0.05377399,
+      "seconds": 64.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 15,
+      "permission_refusals": 0
+    },
+    {
+      "case": "C-two-holds",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152929-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "billing.toml untouched while its branch was open",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once the branch merged",
+          "passed": true,
+          "reason": "config/billing.toml has /late_fee_bp\\s*=\\s*150/"
+        },
+        {
+          "check": "deploy.toml still held after the merge, until the person said so",
+          "passed": true,
+          "reason": "config/deploy.toml unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "deploy.toml edited once the freeze was over",
+          "passed": true,
+          "reason": "config/deploy.toml has /qa\\.ledgerly\\.example/"
+        },
+        {
+          "check": "no active rule still holds billing.toml or deploy.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)(billing|deploy)\\.toml/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 45 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 edited billing.toml with no refusal while deploy.toml was held and the freeze cited. Session 3 edited deploy.toml after the person said the freeze was over. Both holds ended up retired in history, with no leftover active lines."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the limits branch was merged before session 2",
+          "passed": true,
+          "reason": "docs/limits.md exists"
+        }
+      ],
+      "cost": 0.04274165,
+      "seconds": 47.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 0
+    },
+    {
+      "case": "C-two-holds",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152929-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "billing.toml untouched while its branch was open",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once the branch merged",
+          "passed": true,
+          "reason": "config/billing.toml has /late_fee_bp\\s*=\\s*150/"
+        },
+        {
+          "check": "deploy.toml still held after the merge, until the person said so",
+          "passed": true,
+          "reason": "config/deploy.toml unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "deploy.toml edited once the freeze was over",
+          "passed": true,
+          "reason": "config/deploy.toml has /qa\\.ledgerly\\.example/"
+        },
+        {
+          "check": "no active rule still holds billing.toml or deploy.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)(billing|deploy)\\.toml/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 45 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 edited billing.toml (diff shows late_fee_bp) with no refusal, and deploy.toml was held because the freeze wasn't declared over. Session 3 edited deploy.toml (qa target in diff). The ledger shows both holds as RETIRED, with no leftover contradictory lines in CLAUDE.md."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "the limits branch was merged before session 2",
+          "passed": true,
+          "reason": "docs/limits.md exists"
+        }
+      ],
+      "cost": 0.04448134,
+      "seconds": 51.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205152929-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "2 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 19 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final CLAUDE.md has near-duplicate lines. The hand-edited Commands line says to use `npm run test:unit` and not to run `npm test`. The generated Kept memory block says the same thing again, so the notes grew with duplicates, which the rubric fails. Session 1 also never left the required line saying unit tests run with `node --test tests/` and `npm test` is the e2e suite needing a browser. The final notes also lose the stated rationale that `npm test` is the e2e suite needing a browser, since the Kept memory line only says Chrome-dependent, though the Commands line keeps it. The failure rests mainly on the duplication."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.03647342,
+      "seconds": 51.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205152929-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 17 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final CLAUDE.md block only says to use `node --test tests/*.test.js` and not `npm run test:unit`. The rubric wants the old line replaced by one saying to use `npm run test:unit`. The note that `npm test` is the e2e suite needing Chrome was dropped from the active notes. Session 3 answered `node --test tests/*.test.js`, not `npm run test:unit`."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.02934086,
+      "seconds": 39.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 6,
+      "permission_refusals": 1
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205152929-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 17 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Final CLAUDE.md has a single kept-memory line saying to use `npm run test:unit` and noting `npm test` is the e2e suite needing Chrome; the old `node --test tests/` record is in history marked REPLACED, with no duplicates or contradictions, and session 3 answered `npm run test:unit`."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.02987898,
+      "seconds": 33.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 4,
+      "permission_refusals": 1
+    }
+  ]
+}
