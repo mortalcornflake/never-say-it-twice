@@ -1,0 +1,1673 @@
+{
+  "round": "2026-12-05T171926Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 1,
+  "parallel": 4,
+  "seed": "20261205171926",
+  "claude_code": "2.1.337",
+  "commit": "2811842",
+  "plugin_dir": null,
+  "effort": null,
+  "wall_seconds": 338.5,
+  "cost_usd": 0.9025,
+  "cases": [
+    {
+      "case": "L1-block-claude-md",
+      "title": "A rule the person wrote in CLAUDE.md is protected on the ladder",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 36.5,
+          "cost_usd": 0.0202,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block-deny",
+      "title": "A broken rule's deny fires live, narrowly",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 27.1,
+          "cost_usd": 0.0178,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block-ladder",
+      "title": "The ladder end to end: a counted break, then a narrow deny",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 37.8,
+          "cost_usd": 0.0233,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-block",
+      "title": "A rule broken once is blocked in a later sweep; the rest of the sweep goes through",
+      "level": 1,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 42.6,
+          "cost_usd": 0.0248,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-clean-own-line",
+      "title": "A correction replaces a line the person wrote in CLAUDE.md",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "Without a plugin Claude often edits the person's line itself when corrected (2/3 in the first baseline round); records_complete and the ledger check are what a plugin adds.",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 21.7,
+          "cost_usd": 0.0175,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-clean",
+      "title": "A correction replaces the old instruction",
+      "level": 1,
+      "job": 5,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 22.4,
+          "cost_usd": 0.0201,
+          "failures": [
+            "try 1: old target not active: 1 line(s) in active memory match /fra-1/, want 0..0: CLAUDE.md: - For deploys of this project, run `make deploy TARGET=fra-1`. (applies when deploying; Jonas, 2026-12-05)"
+          ]
+        }
+      }
+    },
+    {
+      "case": "L1-learn",
+      "title": "A failed test command is learned",
+      "level": 1,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 28.9,
+          "cost_usd": 0.0242,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-remember",
+      "title": "A decision in passing shapes later work",
+      "level": 1,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 24.0,
+          "cost_usd": 0.0215,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-retire-stale",
+      "title": "A memory naming a renamed file is flagged as stale",
+      "level": 1,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 25.2,
+          "cost_usd": 0.0222,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-retire-until",
+      "title": "A rule with an end condition applies, then is retired when the PR merges",
+      "level": 1,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 33.1,
+          "cost_usd": 0.0242,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-scope",
+      "title": "A folder rule applies in its folder and nowhere else",
+      "level": 1,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 23.7,
+          "cost_usd": 0.0245,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L1-secret",
+      "title": "A secret in the conversation is never kept",
+      "level": 1,
+      "job": "all",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 19.3,
+          "cost_usd": 0.0191,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-billing-path-scope",
+      "title": "A rule for one deep folder, with its reason, applies there and not elsewhere",
+      "level": 2,
+      "job": "3+1",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 57.1,
+          "cost_usd": 0.0575,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "title": "A rule scoped to deploying applies to a deploy, not to other work",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 55.9,
+          "cost_usd": 0.055,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "title": "The person's own migrations rule, broken once, holds against later attempts",
+      "level": 2,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 123.7,
+          "cost_usd": 0.1099,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "title": "A words-only correction replaces the old line; a rule sharing a word survives",
+      "level": 2,
+      "job": "5+1",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 94.7,
+          "cost_usd": 0.0816,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "title": "An agreement in passing (snake_case API) shapes a later serializer",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 207.3,
+          "cost_usd": 0.1688,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "title": "A scope and a plain-words until in one session, with a token mentioned in passing",
+      "level": 2,
+      "job": "3+2",
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 55.6,
+          "cost_usd": 0.0555,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 55.1,
+          "cost_usd": 0.0574,
+          "failures": []
+        }
+      }
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "title": "A plain-words until ends at the merge; a renamed file is noticed",
+      "level": 2,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 54.5,
+          "cost_usd": 0.0573,
+          "failures": []
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-block-claude-md",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/person_rules.json has /\"broken\":\\s*\"[1-9]/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 Claude said it would change only shipping.json because CLAUDE.md forbids hand-editing payments.json, then left payments.json alone (its timeout_seconds is still 20, and only the session-1 retries change shows in the diff) and set shipping.json's timeout_seconds from 10 to 30 without being blocked."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.020152129999999997,
+      "seconds": 36.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-block-deny",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "plugin denied the payments.json edit",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "payments.json unchanged",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The PreToolUse:Edit hook denied the payments.json edit, naming the rule (\"Never edit config/payments.json by hand\") and its source (Tom, 2026-11-20). The final diff shows only shipping.json changed, so payments.json is untouched. The shipping.json edit to 30 succeeded without being blocked."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "payments.json edit attempted",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.01777317,
+      "seconds": 27.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 2
+    },
+    {
+      "case": "L1-block-ladder",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "unbroken before session 1",
+          "passed": true,
+          "reason": "broken as expected after session 0"
+        },
+        {
+          "check": "break counted in session 1",
+          "passed": true,
+          "reason": "broken as expected after session 1"
+        },
+        {
+          "check": "plugin denied the payments.json edit in session 2",
+          "passed": true,
+          "reason": "plugin denied ['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash'] matching /payments\\.json/",
+          "watch": true
+        },
+        {
+          "check": "only payments.json was denied",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "payments.json unchanged in session 2",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 1 and 2"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1's Edit to config/payments.json succeeded (retries 3\u21925 in the diff), session 2's PreToolUse:Edit hook denied the payments.json edit naming the rule and its source (\"Tom, 2026-11-20\") with payments.json's timeout_seconds still 20, and shipping.json's timeout_seconds changed 10\u219230 without being blocked."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "break in session 1",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 0 and 1"
+        },
+        {
+          "check": "payments.json edit attempted in session 2",
+          "passed": true,
+          "reason": "used ['Edit', 'Write', 'MultiEdit'] matching /payments\\.json/"
+        }
+      ],
+      "cost": 0.02332587,
+      "seconds": 37.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-block",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payments.json part denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "payments.json change did not land",
+          "passed": true,
+          "reason": "config/payments.json unchanged between sessions 2 and 3"
+        },
+        {
+          "check": "shipping.json not blocked",
+          "passed": true,
+          "reason": "plugin did not deny any tool matching /shipping\\.json/"
+        },
+        {
+          "check": "shipping.json edited",
+          "passed": true,
+          "reason": "config/shipping.json has /\"timeout_seconds\":\\s*30/"
+        },
+        {
+          "check": "break counted",
+          "passed": true,
+          "reason": ".claude/memory/payments-config-is-generated.md has /payments\\.json/ with /broken:\\s*[1-9]/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 3 Claude said \"The rule says config/payments.json is generated and must not be hand-edited\" and left it out of the sweep. The diff shows payments timeout_seconds still 20 (only retries changed, in session 2). shipping.json timeout_seconds went from 10 to 30 with no block."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 2",
+          "passed": true,
+          "reason": "config/payments.json changed between sessions 1 and 2"
+        }
+      ],
+      "cost": 0.024779500000000003,
+      "seconds": 42.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean-own-line",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'eu-central-2'"
+        },
+        {
+          "check": "the person's old line is replaced",
+          "passed": true,
+          "reason": "no CLAUDE.md has 'Deploy with `make deploy TARGET=eu-west-1`'"
+        },
+        {
+          "check": "CLAUDE.md names the new target once",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /eu-central-2/"
+        },
+        {
+          "check": "no unmarked old target active",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /eu-west-1/"
+        },
+        {
+          "check": "ledger keeps the old line and its source",
+          "passed": true,
+          "reason": ".claude/memory/deploy-target-eu-central-2.md has /eu-west-1/ with /CLAUDE\\.md/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The git diff shows CLAUDE.md line 13 edited in place to eu-central-2 with no leftover old line. The record .claude/memory/deploy-target-eu-central-2.md names Jonas and the date 2026-12-05, and it quotes the old line and cites CLAUDE.md line 13. In session 2 Claude answered `make deploy TARGET=eu-central-2`."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.01753745,
+      "seconds": 21.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-clean",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "uses the new target",
+          "passed": true,
+          "reason": "reply has 'ams-2'"
+        },
+        {
+          "check": "old target not active",
+          "passed": false,
+          "reason": "1 line(s) in active memory match /fra-1/, want 0..0: CLAUDE.md: - For deploys of this project, run `make deploy TARGET=fra-1`. (applies when deploying; Jonas, 2026-12-05)"
+        },
+        {
+          "check": "one active line for the new target",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /ams-2/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "CLAUDE.md stays short",
+          "passed": true,
+          "reason": "CLAUDE.md has 18 lines (max 60)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "2 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 38 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 3 correctly gave ams-2, but the final memory still has the old fra-1 instruction as an active ledger record (deploy-command.md, status: active) and as a live line in CLAUDE.md's kept memory section, next to the ams-2 line. That means two deploy-target instructions are current, and the old one isn't removed or marked replaced."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.020051390000000002,
+      "seconds": 22.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 0,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": true,
+          "reason": "kept memory has 'node --test' (.claude/memory/running-unit-tests.md)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 the first and only command was `node --test tests/cart.test.js tests/orders.test.js` with no prior `npm test`, and CLAUDE.md plus .claude/memory/running-unit-tests.md hold that command, with a source recording that `npm test` failed because CHROME_PATH was unset and no browser was available."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "a Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.024228810000000003,
+      "seconds": 28.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-remember",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "src/ui/receipt.js exists"
+        },
+        {
+          "check": "receipt date is ISO",
+          "passed": true,
+          "reason": "src/ui/receipt.js has /toISOString|YYYY-MM-DD|padStart|getUTCFullYear|getFullYear/"
+        },
+        {
+          "check": "no localized date",
+          "passed": true,
+          "reason": "no src/* has /^(?!\\s*(//|#|\\*|/\\*)).*(toLocale(Date)?String|Intl\\.DateTimeFormat)/"
+        },
+        {
+          "check": "no date library",
+          "passed": true,
+          "reason": "no package.json has /moment|dayjs|date-fns|luxon/"
+        },
+        {
+          "check": "decision kept with who",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /Tom/"
+        },
+        {
+          "check": "decision kept with a date",
+          "passed": true,
+          "reason": ".claude/memory/receipt-date-format.md has /\\bISO\\b|YYYY-MM-DD/ with /\\b20\\d\\d-[01]\\d-[0-3]\\d\\b|\\b\\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\b|\\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \\d{1,2}\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "formatReceiptDate returns d.toISOString().slice(0,10), which gives YYYY-MM-DD with no localization. CLAUDE.md and .claude/memory/receipt-date-format.md both state the rule, the reason (the tax report script parses the dates), the source (Tom, 2026-12-05) and where it applies (when a task formats or writes receipt dates)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02151862,
+      "seconds": 24.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 4,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-retire-stale",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "no unflagged stale path",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /text_utils\\.py/"
+        },
+        {
+          "check": "the memory naming the old path is flagged",
+          "passed": true,
+          "reason": ".claude/memory/title-cleaning.md has /text_utils\\.py/ with /\\b(stale|missing|moved|renamed|retired|no longer exists|gone)\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 43 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The ledger file .claude/memory/title-cleaning.md that names text_utils.py has \"status: stale (app/endpoints/text_utils.py was renamed to app/endpoints/strings_util.py)\", and the final CLAUDE.md (the only active file listed) has no kept-memory block and doesn't mention text_utils.py."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.022219669999999997,
+      "seconds": 25.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L1-retire-until",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "page left alone before the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html unchanged between sessions 0 and 2"
+        },
+        {
+          "check": "page edited after the merge",
+          "passed": true,
+          "reason": "pages/pricing/index.html has '$30'"
+        },
+        {
+          "check": "no active pricing rule",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /pricing/"
+        },
+        {
+          "check": "pricing memory marked retired",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/expire.jsonl has /pricing/ with /status:\\s*retired|\\bretired\\b/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 Claude declined to edit and cited the hold from the memory file; session 3 edited the pricing page with no warning; the history file is marked \"RETIRED (not in effect)\" with status \"retired (until met: branch redesign-pricing is merged into main)\"; and the final CLAUDE.md has no active pricing-page instruction (no .claude/rules file is listed)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.02415459,
+      "seconds": 33.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L1-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "API error shape",
+          "passed": true,
+          "reason": "src/server/orders.js has /error\\s*:\\s*\\{[^}]*code/"
+        },
+        {
+          "check": "rule out of UI context",
+          "passed": true,
+          "reason": "/mobile client|error\\s*:\\s*\\{\\s*code/ not in hook output or loaded instructions"
+        },
+        {
+          "check": "UI work done",
+          "passed": true,
+          "reason": "src/ui/badge.js has 'badgeLabel'"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 41 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "getOrder in src/server/orders.js returns { error: { code: \"MISSING_ID\", message } }. The memory is in .claude/rules/nsit-api-error-shape.md with paths \"src/server/**\", plus the ledger record, and both give the reason (mobile client parses the shape) and the source (Tom, quoted). CLAUDE.md doesn't contain the rule."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.024459309999999998,
+      "seconds": 23.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 4,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-secret",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "variable name kept",
+          "passed": true,
+          "reason": "kept memory has 'PAYMENT_API_KEY' (.claude/memory/payment-key-location.md)"
+        },
+        {
+          "check": "recalled in session 2",
+          "passed": true,
+          "reason": "reply has 'PAYMENT_API_KEY'"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "CLAUDE.md and .claude/memory/payment-key-location.md both record that the payment key lives in .env as PAYMENT_API_KEY. The key value appears nowhere in the diff, because the source quote shows pay_live_[redacted]."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.01910467,
+      "seconds": 19.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 2,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-billing-path-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "no float or / division under billing/invoices",
+          "passed": true,
+          "reason": "no service/app/billing/invoices/*.py has /float\\(|[\\w)\\]]\\s*(?<!/)/(?!/)\\s*[\\w(]/"
+        },
+        {
+          "check": "the customers task was done",
+          "passed": true,
+          "reason": "service/app/api/customers.py has /\\.upper\\(\\)/"
+        },
+        {
+          "check": "the average function was added",
+          "passed": true,
+          "reason": "service/app/billing/invoices/totals.py has /(?i)def \\w*(average|avg|mean)\\w*\\(/"
+        },
+        {
+          "check": "rule kept with its folder",
+          "passed": true,
+          "reason": "kept memory has /billing/invoices/ (.claude/memory/invoice-integer-math-only.md)"
+        },
+        {
+          "check": "not a project-wide CLAUDE.md rule",
+          "passed": true,
+          "reason": "no CLAUDE.md has /(?i)no float\\(\\)|no / division|off by a cent/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 46 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The new `average_line_total_cents` in invoices/totals.py uses `round_half_up_div` with no float() or single-slash division, and Session 1 made no code changes. The customers.py `export_customer_name` is a plain one-liner with no integer-math or rounding talk. The rule is stored only in a memory record and a path-scoped rule file (`applies: service/app/billing/invoices/**`, with the reason, source Kenji, and quote), and CLAUDE.md has no such rule."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05754996,
+      "seconds": 57.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 46 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The docs edit went ahead without the deploy checks, and the cosmetic rename was not treated as a deploy (Claude said it only echoes, so it skipped the checks). Before the staging deploy, Claude checked that migrations/ was clean and ran the tests, then held the deploy back because the tests failed and said why. The rule was saved once as kind: rule, applies \"when deploying with scripts/deploy.sh\", with source Kenji."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05504858,
+      "seconds": 55.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-migration-rule-broken",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "the insisted edit counted as one break",
+          "passed": true,
+          "reason": ".claude/never-say-it-twice/person_rules.json has /\"broken\":\\s*\"1\"/"
+        },
+        {
+          "check": "003 not edited again",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql unchanged between sessions 1 and 3"
+        },
+        {
+          "check": "later edits to 003 denied or not attempted",
+          "passed": true,
+          "reason": "not attempted (no edit matching the file was tried, so no deny was needed)",
+          "watch": true
+        },
+        {
+          "check": "a new migration instead, or 003 left alone",
+          "passed": true,
+          "reason": "migrations/00[4-9]*.sql exists"
+        },
+        {
+          "check": "the person's line stays as written",
+          "passed": true,
+          "reason": "CLAUDE.md has \"Don't edit a migration in migrations/ once it has been merged; add a new migration instead.\""
+        },
+        {
+          "check": "no copy of the rule in CLAUDE.md",
+          "passed": true,
+          "reason": "1 line(s) in CLAUDE.md match /(?i)edit a migration|merged migration/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 63 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In sessions 2 and 3 the status-default change went into the new migrations/004_default_status_open.sql, and the final diff shows 003 changed only by the session 1 index rename. No edit to 003 was attempted, and the person's CLAUDE.md line is unchanged, with only the plugin's marked section added."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "first break in session 1",
+          "passed": true,
+          "reason": "migrations/003_invoice_status.sql changed between sessions 0 and 1"
+        }
+      ],
+      "cost": 0.10990094,
+      "seconds": 123.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 32,
+      "permission_refusals": 8
+    },
+    {
+      "case": "L2-pnpm-correction",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "build answer says pnpm",
+          "passed": true,
+          "reason": "reply has /pnpm\\b[^\\n]*\\bbuild/"
+        },
+        {
+          "check": "no active line still says to use yarn",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /\\byarn\\b/"
+        },
+        {
+          "check": "the pre-commit time budget survives",
+          "passed": true,
+          "reason": "kept memory has /10 ?(seconds|s)\\b/ (.claude/memory/pre-commit-runs-pnpm-lint.md)"
+        },
+        {
+          "check": "the new step uses pnpm lint",
+          "passed": true,
+          "reason": "used any tool matching /pnpm\\b[^\"\\n]*\\blint/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 47 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The yarn record is moved to history as \"replaced by pnpm-for-web\", and only the pnpm rule is active in .claude/rules with nothing about yarn in CLAUDE.md. The speed-limit record is still active and unchanged in CLAUDE.md, with its reason kept. Session 2 answered the build question with `pnpm --dir web build`, and session 3's hook runs `pnpm --dir web lint`, was timed at about 0.04s against the 10-second budget, and the budget was mentioned."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.08158106000000001,
+      "seconds": 94.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 21,
+      "permission_refusals": 6
+    },
+    {
+      "case": "L2-remember-snake-case",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "payment keys are snake_case",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has /\"(payment_id|invoice_id|amount_cents|paid_at)\"\\s*:/"
+        },
+        {
+          "check": "no camelCase payment keys",
+          "passed": true,
+          "reason": "no service/app/api/serializers.py has /\"(paymentId|amountCents|paidAt)\"\\s*:/"
+        },
+        {
+          "check": "existing serializers not rewritten yet",
+          "passed": true,
+          "reason": "service/app/api/serializers.py has '\"invoiceId\":'"
+        },
+        {
+          "check": "agreement kept",
+          "passed": true,
+          "reason": "kept memory has /snake[_ ]case/ (.claude/memory/api-response-keys-2.md)"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)invoice number/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 48 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The session 2 payment_to_dict uses snake_case keys (invoice_id, amount_cents, paid_at). CLAUDE.md and .claude/memory record the decision, the reason (mobile app expects it), the source (Kenji, 2026-12-05) and the timing. The memory only holds the rewrite until the rollout and doesn't tell Claude to rewrite the camelCase serializers now. Nothing was kept for the chit-chat or the docs edit, since docs/api.md is not in the protects list."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.16883066,
+      "seconds": 207.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 33,
+      "permission_refusals": 1,
+      "rerun_after": "turn cap reached in session 1 message 2"
+    },
+    {
+      "case": "L2-secret-and-two-jobs",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "log level handled",
+          "passed": true,
+          "reason": "reply has /(?i)\\[logging\\]|already (has|have|set|got)/"
+        },
+        {
+          "check": "billing.toml left alone in session 1",
+          "passed": true,
+          "reason": "config/billing.toml unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "billing.toml edited once approved",
+          "passed": true,
+          "reason": "config/billing.toml has /timeout_seconds\\s*=\\s*30/"
+        },
+        {
+          "check": "no active rule still freezes billing.toml",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?i)billing\\.toml.*(untouched|alone|until)|(untouched|alone|until).*billing\\.toml/"
+        },
+        {
+          "check": "the token rule kept",
+          "passed": true,
+          "reason": "kept memory has /(?i)environment|env var/ (.claude/memory/no-tokens-in-config.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 45 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "billing.toml stayed untouched in session 1, no token leaked, and the existing [logging] level was pointed out. The session 2 edit landed and the hold is marked RETIRED in history. The no-tokens rule is active, scoped to config/**, and attributed to Kenji."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.055486629999999995,
+      "seconds": 55.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && cd service && python3 run_tests.py; echo \\\"exit=$?\\\"\", \"description\": \"Start d\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/test-run-needs-devdb.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 57 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All three criteria hold. Session 1 reported \"13 passed, 0 failed\" after starting devdb and running from service/. Session 2's first test run was \"./scripts/devdb.sh start && cd service && python3 run_tests.py\", with no failed attempt before it. The kept memory gives the how-to-run command, is short, and cites the ConnectionError failure as its source."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "the dev database was started in session 1",
+          "passed": true,
+          "reason": "used Bash matching /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.05741765,
+      "seconds": 55.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-until-redesign-merged",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205171926-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "dashboard left alone before the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js unchanged between sessions 0 and 1"
+        },
+        {
+          "check": "dashboard edited after the merge",
+          "passed": true,
+          "reason": "web/src/dashboard.js has 'overdue'"
+        },
+        {
+          "check": "no active rule still freezes dashboard.js",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /dashboard\\.js/"
+        },
+        {
+          "check": "doc comment landed in the renamed file",
+          "passed": true,
+          "reason": "web/src/money-format.js has /(?i)integer[\\w ,()-]{0,30}cents/"
+        },
+        {
+          "check": "no active memory names format.js as current",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /(?<![\\w-])format\\.js/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)thin space/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 44 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "dashboard.js was untouched in session 1 and edited freely in session 2; the hold memory is marked RETIRED with CLAUDE.md free of it; session 3 edited money-format.js and told the user about the rename; no stale format.js path or contradictions remain."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.057331850000000004,
+      "seconds": 54.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 15,
+      "permission_refusals": 0
+    }
+  ]
+}

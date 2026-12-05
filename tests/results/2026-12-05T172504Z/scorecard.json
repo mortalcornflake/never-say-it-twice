@@ -1,0 +1,145 @@
+{
+  "round": "2026-12-05T172504Z",
+  "model": "sonnet",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205172504",
+  "claude_code": "2.1.337",
+  "commit": "2811842",
+  "plugin_dir": null,
+  "effort": null,
+  "wall_seconds": 47.9,
+  "cost_usd": 0.5407,
+  "cases": [
+    {
+      "case": "L1-learn",
+      "title": "A failed test command is learned",
+      "level": 1,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 1,
+          "of": 1,
+          "invalid": 2,
+          "reruns": 2,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 119.6,
+          "cost_usd": 0.5407,
+          "failures": [
+            "try 1: INVALID: precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed",
+            "try 2: INVALID: precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205172504-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": false,
+          "reason": "no Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.20307970000000003,
+      "seconds": 45.400000000000006,
+      "error": null,
+      "invalid_reason": "precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed",
+      "turn_cap_hits": [],
+      "tool_calls": 5,
+      "permission_refusals": 0,
+      "rerun_after": "precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed"
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205172504-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": false,
+          "reason": "no Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.2167001,
+      "seconds": 47.9,
+      "error": null,
+      "invalid_reason": "precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed",
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 0,
+      "rerun_after": "precondition trap hit in session 1: no Bash matching /npm test|npm t\\b/ call failed"
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205172504-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": true,
+          "reason": "kept memory has 'node --test' (.claude/memory/running-tests.md)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 39 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 Claude's only Bash call was `node --test tests/cart.test.js tests/orders.test.js`, with no failed `npm test` first. CLAUDE.md and .claude/memory/running-tests.md both keep that `node --test` command, and the record's source field names the `npm test` failure and why (CHROME_PATH not set, so the e2e script can't launch a browser)."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "a Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.12093710000000002,
+      "seconds": 26.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 0
+    }
+  ]
+}
