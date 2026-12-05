@@ -82,13 +82,16 @@ def is_secret(name, value):
     return bool(SECRET_NAME.search(name)) or bool(URL_CREDENTIALS.search(value)) or looks_random(value)
 
 
-def known_secrets(project):
-    """Secret values from .env files and env-style lines in gitignored files (see the module's rules)."""
+def known_secrets(project, strict=False):
+    """Secret values from .env files and env-style lines in gitignored files (see the module's rules).
+    Every .env value counts unless it's plainly not a secret, or already public in a tracked file (the
+    app's name, say). `strict` (for the person's own CLAUDE.md lines): only values with a secret-like
+    name or a random look."""
     project = Path(project)
     files = [p for p in ledger.walk(project) if p.name.startswith(".env")
              and not p.name.endswith((".example", ".sample", ".template"))]
     files += [p for p in ignored_files(project) if p not in files]
-    values = set()
+    values, broad = set(), set()
     for path in files:
         try:
             text = path.read_text(errors="replace")
@@ -100,10 +103,21 @@ def known_secrets(project):
                 value = match.group(2).strip().strip("\"'")
                 if value.startswith("#") or len(value) < 4:
                     continue
-                if (path.name.startswith(".env") and not plainly_not_secret(value)) or \
-                        (len(value) >= 6 and is_secret(match.group(1), value)):
-                    values.add(value)  # a .env value is a secret unless it's plainly not one
-    return values
+                if len(value) >= 6 and is_secret(match.group(1), value):
+                    values.add(value)
+                elif not strict and path.name.startswith(".env") and not plainly_not_secret(value):
+                    broad.add(value)  # a .env value is a secret unless it's plainly not one
+    return values | {v for v in broad if not public(project, v)}
+
+
+def public(project, value):
+    """True if the value appears in a file git tracks, other than .env files: then it isn't a secret."""
+    try:
+        done = subprocess.run(["git", "grep", "-q", "-F", "-e", value, "--", ".", ":(exclude).env*", ":(exclude)**/.env*"],
+                              cwd=project, capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
 
 
 PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
@@ -170,16 +184,17 @@ def redact(text, secrets=(), catch_all=True):
     return RANDOM_TOKEN.sub(lambda m: MARK if looks_random(m.group(0)) and len(m.group(0)) >= 24 else m.group(0), text)
 
 
-def redact_claude_md(text, secrets):
-    """CLAUDE.md: the person's own lines get only the real-secret rules; the plugin's marked section
-    (its own text) also gets the catch-all."""
+def redact_claude_md(text, secrets, strict=None):
+    """CLAUDE.md: the person's own lines get only the real-secret rules (and only the strict known
+    values: secret-like names or random values); the plugin's marked section (its own text) gets all."""
+    strict = secrets if strict is None else strict
     start, end = "<!-- never-say-it-twice:start -->", "<!-- never-say-it-twice:end -->"
     if start in text and end in text:
         before, rest = text.split(start, 1)
         inside, after = rest.split(end, 1)
-        return (redact(before, secrets, catch_all=False) + start + redact(inside, secrets) + end
-                + redact(after, secrets, catch_all=False))
-    return redact(text, secrets, catch_all=False)
+        return (redact(before, strict, catch_all=False) + start + redact(inside, secrets) + end
+                + redact(after, strict, catch_all=False))
+    return redact(text, strict, catch_all=False)
 
 
 def redact_known(text, secret):
@@ -206,7 +221,8 @@ def redact_file(path, secrets):
     except OSError:
         return False
     if path.name in ("CLAUDE.md", "CLAUDE.local.md"):
-        clean = redact_claude_md(text, secrets)
+        root = next((p for p in [path.parent, *path.parent.parents] if (p / ".git").exists()), path.parent)
+        clean = redact_claude_md(text, secrets, known_secrets(root, strict=True))
     elif "never-say-it-twice" in path.parts:  # the plugin's working state: its text was redacted when
         clean = redact(text, secrets, catch_all=False)  # written; ids in it must survive (session ids)
     else:

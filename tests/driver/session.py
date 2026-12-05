@@ -50,6 +50,18 @@ def claude_args(plugin_dir, model, max_turns, allow, debug_file, resume=None):
     return args
 
 
+def stand_ins(project):
+    """The try's copy of tests/driver/bin, next to the project in its temp folder."""
+    target = Path(project).parent / "tools"
+    if not target.is_dir():
+        target.mkdir()
+        for tool in (Path(__file__).resolve().parent / "bin").iterdir():
+            copy = target / tool.name
+            copy.write_bytes(tool.read_bytes())
+            copy.chmod(0o755)
+    return target
+
+
 def absolute_forms(allow, project):
     """Each `Bash(./x...)` allow entry also for the project's absolute path (and macOS's /private/var
     spelling of it): Claude often runs a project script by full path, which a person allowing
@@ -67,8 +79,10 @@ def absolute_forms(allow, project):
 def run_message(project, message, raw_file, plugin_dir, model, max_turns, timeout, allow=(), resume=None):
     """Send one message; return a Turn read from the stream. The prompt goes in on stdin."""
     env = {**os.environ, **TRY_PLUGIN_ENV}
-    # Test-only stand-ins (tests/driver/bin, e.g. pnpm) first on the session's PATH; nothing is installed.
-    env["PATH"] = f"{Path(__file__).resolve().parent / 'bin'}{os.pathsep}{env.get('PATH', '')}"
+    # Test-only stand-ins (tests/driver/bin, e.g. pnpm), copied into the try's own temp folder (outside the
+    # project) and put first on the session's PATH; nothing is installed. A copy, so `which pnpm` doesn't
+    # point into this repo (013400Z: the judge held that against a try).
+    env["PATH"] = f"{stand_ins(project)}{os.pathsep}{env.get('PATH', '')}"
     env.pop("CLAUDE_CODE_PLUGIN_DIRS", None)  # try-plugin unsets it too
     debug_file = Path(raw_file).with_suffix(".debug.log")
     args = claude_args(plugin_dir, model, max_turns, absolute_forms(allow, project), debug_file, resume)

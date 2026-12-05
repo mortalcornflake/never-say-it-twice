@@ -210,6 +210,25 @@ class EveryEnvValueIsASecretUnlessPlainlyNot(unittest.TestCase):
         finally:
             holder.cleanup()
 
+    def test_a_value_already_public_in_the_repo_is_not_a_secret(self):
+        """224 quick round 013400Z: every .env value counted, so the app name in .env turned CLAUDE.md's
+        '# Ledgerly' into '# [secret]'. A value that also appears in a tracked file isn't secret, and the
+        person's own lines only ever get the strict rules."""
+        holder, project = temp_project({".env": "APP_NAME=Ledgerly\nSESSION_COOKIE=moonlight-river-42\n",
+                                        "README.md": "# Ledgerly\n\nSmall invoicing app.\n", ".gitignore": ".env\n",
+                                        "CLAUDE.md": "# Ledgerly\n\n- Cookie value moonlight-river-42 is set in .env.\n"})
+        try:
+            git = ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid"]
+            subprocess.run(git + ["add", "README.md", ".gitignore"], cwd=project, check=True, capture_output=True)
+            subprocess.run(git + ["commit", "-qm", "init"], cwd=project, check=True, capture_output=True)
+            found = redact.known_secrets(project)
+            self.assertNotIn("Ledgerly", found)
+            self.assertIn("moonlight-river-42", found)
+            redact.sweep(project)
+            self.assertTrue((project / "CLAUDE.md").read_text().startswith("# Ledgerly\n"))
+        finally:
+            holder.cleanup()
+
     def test_prose_secrets(self):
         self.assertNotIn("hunter2go", redact.redact("the password is hunter2go, keep it safe"))
         self.assertNotIn("abcd1234wxyz", redact.redact("token: abcd1234wxyz"))
