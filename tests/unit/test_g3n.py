@@ -69,5 +69,39 @@ class RunnableSteps(unittest.TestCase):
             self.assertEqual(on_stop.runnable(body), body)
 
 
+class LessonsCountEveryFailureAndSayWhoseSessionItWas(unittest.TestCase):
+    """Quick round 030050Z. L1-learn t2: `npm test` failed after the working command and was left out of the
+    lesson. L2-tests-need-db t3: Claude declined to keep the fact because the source read as if the person
+    had said it ("not from anything you told me")."""
+
+    def run_all(self, project, steps):
+        for cmd, out in steps:
+            hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                            "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+
+    def test_a_failure_after_the_success_is_in_the_lesson(self):
+        holder, project = temp_project()
+        try:
+            self.run_all(project, [("node --test tests/", "Error: Cannot find module\nfail 1"),
+                                   ("node --test tests/cart.test.js tests/orders.test.js", "pass 4\nfail 0"),
+                                   ("npm test", "e2e: could not launch a browser (CHROME_PATH is not set)\nError: exit 1")])
+            ask = hook("on_stop.py", project, {"stop_hook_active": False})["reason"]
+            self.assertIn("- failed: `npm test`", ask)
+        finally:
+            holder.cleanup()
+
+    def test_the_request_says_whose_session_it_was_learned_in(self):
+        holder, project = temp_project()
+        try:
+            self.run_all(project, [("cd service && python3 run_tests.py", "ConnectionError\n0 passed, 1 failed"),
+                                   ("./scripts/devdb.sh start", "started"),
+                                   ("cd service && python3 run_tests.py", "13 passed, 0 failed")])
+            ask = hook("on_stop.py", project, {"stop_hook_active": False})["reason"]
+            self.assertIn("learned in", ask)
+            self.assertIn("isn't something the person said", ask)
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

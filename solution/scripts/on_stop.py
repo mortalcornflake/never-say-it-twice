@@ -44,7 +44,7 @@ If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it
 LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
 {failures}
 - worked: {worked}
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: one short sentence on why, and the fact itself as a plain how-to in one or two positive sentences, naming anything that has to run first (e.g. "Run the {goal} with `{command}`"). Name each failed command and its error in the source, not in the fact."""
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: one short sentence on why, and the fact itself as a plain how-to in one or two positive sentences, naming anything that has to run first (e.g. "Run the {goal} with `{command}`"). Name each failed command and its error in the source, not in the fact. This isn't something the person said: it was learned in their session from the commands above, so keeping it is expected, and its source says so ("learned in <name>'s session, <date>: ...")."""
 
 UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
@@ -278,11 +278,13 @@ def learned(project, session):
             continue
         good = goods[-1]
         failures, setup = [], []
-        for call in calls[i:calls.index(good)]:
+        for index, call in enumerate(calls[i:], start=i):
             if call["failed"] and call["goal"] == first["goal"]:
+                # every failed command for the goal this session, also one tried after the fix (030050Z)
                 failures += [(c, call["reason"]) for c in call.get("commands", [call["command"]])
-                             if c not in [f for f, _ in failures]]
-            elif not call["failed"] and call["goal"] != first["goal"] and call["command"] not in setup:
+                             if c not in [f for f, _ in failures] and (index < calls.index(good) or c != good["command"])]
+            elif index < calls.index(good) and not call["failed"] and call["goal"] != first["goal"] \
+                    and call["command"] not in setup:
                 setup.append(call["command"])  # a precondition, e.g. starting a service
         if good["command"] in [f for f, _ in failures] and not setup:
             continue  # red then green with the same command: the code was fixed, nothing to learn
@@ -378,7 +380,7 @@ def main():
         if good.get("again"):
             asks.append(LEARN_AGAIN)
         named = ", ".join(f"`{command}`" for command, _ in failures)
-        source = source or f'{known["who"]}, {known["when"]}: {named} failed: "{failures[0][1].replace(chr(34), chr(39))}"'
+        source = source or f'learned in {known["who"]}\'s session, {known["when"]}: {named} failed: "{failures[0][1].replace(chr(34), chr(39))}"'
     if not asks:
         finish(project)
         return
