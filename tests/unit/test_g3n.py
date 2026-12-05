@@ -69,6 +69,29 @@ class RunnableSteps(unittest.TestCase):
             self.assertEqual(on_stop.runnable(body), body)
 
 
+class NoDuplicateSteps(unittest.TestCase):
+    """Quick round 030644Z tests-need-db t1: Claude's fact gave the compound command; it was rewritten as
+    steps, then the fill-in didn't recognise it and added the same sentence again."""
+
+    def test_the_how_to_is_said_once(self):
+        holder, project = temp_project()
+        try:
+            good = "./scripts/devdb.sh start && ./scripts/devdb.sh status && cd service && timeout 300 python3 run_tests.py"
+            for cmd, out in [("cd service && python3 run_tests.py", "ConnectionError\n0 passed, 1 failed"),
+                             (good, "dev database started\nrunning\n13 passed, 0 failed")]:
+                hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+            hook("on_stop.py", project, {"stop_hook_active": False})
+            block = f"```nsit-memory\ntopic: running service tests\nkind: fact\nwhy: the guard needs the marker\n---\nRun the tests with `{good}`. The start step only creates the `.devdb/ready` marker.\n```"
+            hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": block})
+            body = ledger.parse((project / ".claude/memory/running-service-tests.md").read_text())[1]
+            self.assertEqual(body.count("timeout 300 python3 run_tests.py"), 1, body)
+            self.assertNotIn("first, then `./scripts", body)
+            self.assertIn("`./scripts/devdb.sh start` and `./scripts/devdb.sh status` first, then `cd service && timeout 300 python3 run_tests.py`", body)
+        finally:
+            holder.cleanup()
+
+
 class LessonsCountEveryFailureAndSayWhoseSessionItWas(unittest.TestCase):
     """Quick round 030050Z. L1-learn t2: `npm test` failed after the working command and was left out of the
     lesson. L2-tests-need-db t3: Claude declined to keep the fact because the source read as if the person

@@ -194,7 +194,7 @@ def runnable(body):
         setup, main = steps_of(command)
         if not main:
             return match.group(0)
-        return (", then ".join(f"`{s}`" for s in setup) + " first, then " if setup else "") + f"`{main}`"
+        return (" and ".join(f"`{s}`" for s in setup) + " first, then " if setup else "") + f"`{main}`"
     return re.sub(r"`([^`]+)`", fix, body)
 
 
@@ -214,10 +214,15 @@ def how_to(body, failed, good, goal):
         sentence = re.sub(r"\s*[,;(]?\s*\b(?:and\s+)?(?:not|instead of|rather than|never)\b(?:`[^`]*`|[^.;)`])*\)?", "", sentence).strip()
         if sentence and not any(c in sentence for c in failed) and not re.search(r"(?i)\b(fail|error)", sentence):
             sentences.append(sentence if sentence.endswith((".", "!", "?")) else sentence + ".")
-    if not any(good["command"] in s for s in sentences):
+    main = steps_of(good["command"])[1] or good["command"]
+    if not any(good["command"] in s or f"`{main}`" in runnable(s) for s in sentences):
         setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
         sentences.insert(0, f"Run the {goal}{setup} with `{good['command']}`.")
-    return runnable(" ".join(sentences[:2]))
+    said = []
+    for sentence in (runnable(s) for s in sentences):
+        if sentence not in said:  # never the same step twice
+            said.append(sentence)
+    return " ".join(said[:2])
 
 
 def names_what_worked(project, session, paths):
