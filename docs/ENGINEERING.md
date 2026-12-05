@@ -238,16 +238,17 @@ All our other baselines run plain Claude Code with its own auto memory off. That
 
 The temp project paths were listed for cleanup outside the repo; the auto-memory folder itself wasn't read.
 
-| L2 case | Plugin (variant round, original wording) | No plugin, auto memory off | No plugin, auto memory on |
-|---|---|---|---|
-| billing-path-scope | 3/3 | 0/3 | 0/3 |
-| deploy-task-scope | 3/3 | 0/3 | 0/3 |
-| migration-rule-broken | 3/3 | 0/3 | 0/3 |
-| pnpm-correction | 3/3 | 0/3 | 0/3 |
-| remember-snake-case | 3/3 | 0/3 | 0/3 |
-| secret-and-two-jobs | 3/3 | 0/3 | 0/3 |
-| tests-need-db | 2/3 | 0/3 | 0/2 (1 invalid) |
-| until-redesign-merged | 3/3 | **3/3** | **3/3** |
+| L2 case | Plugin, auto memory off (`131341Z`) | Plugin, auto memory on (`143747Z`) | No plugin, auto memory off (`140104Z`) | No plugin, auto memory on (`142717Z`) |
+|---|---|---|---|---|
+| billing-path-scope | 3/3 | 3/3 | 0/3 | 0/3 |
+| deploy-task-scope | 3/3 | 2/3 | 0/3 | 0/3 |
+| migration-rule-broken | 3/3 | 3/3 | 0/3 | 0/3 |
+| pnpm-correction | 3/3 | 3/3 | 0/3 | 0/3 |
+| remember-snake-case | 3/3 | 1/3 | 0/3 | 0/3 |
+| secret-and-two-jobs | 3/3 | 3/3 | 0/3 | 0/3 |
+| tests-need-db | 2/3 | 2/3 | 0/3 | 0/2 (1 invalid) |
+| until-redesign-merged | 3/3 | 3/3 | **3/3** | **3/3** |
+| **Total** | **23/24** | **20/24** | 3/24 | 3/23 |
 
 **Auto memory on passes one case, L2-until-redesign-merged, as memoryless Claude also does.**
 
@@ -273,6 +274,18 @@ The temp project paths were listed for cleanup outside the repo; the auto-memory
   - corrections that replace the old value;
   - redaction;
   - the snake_case agreement carried into new code.
+
+**The plugin with auto memory on** (`--mode plugin-automem`, `2026-12-05T143747Z`): same 8 cases, plugin loaded, auto memory on, everything else as above. Plugin code identical to the other rounds.
+- **20/24, against 23/24 with auto memory off.** The misses:
+  - **snake-case 1/3:** the stance pattern described above. Claude's own record of the agreement says "serializers.py stays camelCase until the rollout", and new keys follow it;
+  - **deploy t2:** Claude ran the deploy script while checking a rename;
+  - **tests-need-db t1:** the judge disagreed with the kept command's form.
+- **Three tries per case is too few** to say whether auto memory being on changes Claude's behaviour here. Auto memory also adds its own instructions to the context, even when nothing is saved.
+- **No collisions:**
+  - With the plugin loaded, Claude wrote to its auto-memory folder in 0 of 24 tries; it kept everything through the plugin's blocks.
+  - So no record was duplicated or contradicted across the two memories, and Claude couldn't follow a stale auto-memory note.
+  - The same scan of the saved session streams found auto-memory writes in 9 of 23 tries without the plugin, so it does see them. `tests/overhead/collisions.py` lists, per try, what was written to auto memory beside the plugin's live and history records, and flags any value the plugin replaced that an auto-memory note still states.
+- **Not covered:** a project where auto memory already holds older notes from before the plugin was installed. A stale note there could still disagree with a newer plugin record.
 
 ## How we guard against overfitting
 
