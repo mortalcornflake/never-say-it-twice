@@ -135,7 +135,9 @@ def save_record(project, block, known):
     if not meta or not body:
         return None
     source = meta.get("source", "")
-    if known.get("who", "") not in source or known.get("when", "") not in source:
+    if re.match(r"\s*CLAUDE\.md,?\s*line\s*\d+", source, re.I):
+        meta["source"] = f"{source.strip()} (recorded {known.get('when')})"  # the person's own line (design rule 21)
+    elif known.get("who", "") not in source or known.get("when", "") not in source:
         meta["source"] = f'{known.get("who")}, {known.get("when")}: "{known.get("words", "")}"'
     for key, default in (("kind", "decision"), ("applies", "everywhere"), ("until", "none"),
                          ("status", "active"), ("broken", "0")):
@@ -150,13 +152,19 @@ def save_record(project, block, known):
     while path.exists():
         path, n = folder / f"{topic}-{n}.md", n + 1
         same_topic += [path] if path.exists() else []
-    replaces = meta.pop("replaces", "").strip().removesuffix(".md")
+    replaces = meta.get("replaces", "").strip()
+    if re.search(r"CLAUDE\.md", replaces, re.I):
+        replaces = ""  # the person's own line: kept on the record; the Stop hook asks for the Edit
+    else:
+        meta.pop("replaces", None)
+        replaces = replaces.removesuffix(".md")
     if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
         active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
         replaces = active[-1].stem if active else ""
     meta["until"] = absolute_until(meta.get("until", "none"))  # "until Friday" -> 2026-12-11
     meta.setdefault("noted_at", head(project))  # the commit it was made at: what changed since is checkable
-    order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "status", "broken", "noted_at"]
+    order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "steps", "narrows", "replaces",
+             "status", "broken", "noted_at"]
     keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
     old = folder / f"{Path(replaces).name}.md" if replaces else None

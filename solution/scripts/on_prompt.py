@@ -124,15 +124,6 @@ def task_reminders(project, prompt):
             if ledger.is_active(r) and set(ledger.task_words(r)) & stems]
 
 
-def exact_replacement(own, prompt, secrets):
-    """The person's line with the correction applied, for Claude to put in with Edit; None if it isn't
-    clear-cut, or if the line holds a secret (the plugin never writes a secret, or [secret], into it)."""
-    if not own:
-        return None
-    new = contradict.replacement(own[1].strip(), prompt)
-    return new if new and redact.redact(own[1], secrets) == own[1] else None
-
-
 def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
@@ -140,20 +131,11 @@ def main():
     fired, cues, reason = spot(prompt)
     ledger.log(project, "spot.jsonl", {"time": time.strftime("%Y-%m-%dT%H:%M:%S"), "fired": fired,
                                        "cues": cues, "reason": reason, "length": len(prompt)})
-    names = protect.overrule(prompt)  # the person overrules a rule (or all) for this message, in clear words
-    if names is not None:
-        ledger.save_state(project, "overrule.json", {"session": data.get("session_id"), "names": names})
-    else:
-        ledger.clear_state(project, "overrule.json")
     # Every message is kept (redacted) for the session, so a block Claude writes on its own (the standing
-    # instruction) still has the person's words: source, and what a correction replaces.
+    # instruction) still has the person's words for its source.
     secrets = redact.known_secrets(project)
-    own = contradict.contradicted_line(protect.person_lines(project), prompt)
     message = {"session": data.get("session_id"), "since": time.time(), "who": ledger.who(project),
-               "when": ledger.today(), "words": redact.redact(prompt, secrets)[:MAX_WORDS],
-               "own_line": [own[0], redact.redact(own[1], secrets)] if own else None,
-               "own_hash": contradict.line_hash(own[1]) if own else None,
-               "own_new": exact_replacement(own, prompt, secrets)}
+               "when": ledger.today(), "words": redact.redact(prompt, secrets)[:MAX_WORDS]}
     ledger.save_state(project, "message.json", message)
     notes = []
     recent = ledger.load_state(project, "recent.json") or {}
@@ -165,9 +147,13 @@ def main():
                      f"If so, end your reply with an updated nsit-memory block that includes it, with replaces: {update}.")
     else:
         update = None
+    own = contradict.contradicted_line(protect.person_lines(project), prompt)
+    if own:  # a nudge only (design rule 20): Claude decides, and says so with replaces:
+        fired = True
+        notes.append(f"never-say-it-twice: this may correct line {own[0]} of the person's CLAUDE.md "
+                     f"(\"{redact.redact(own[1].strip(), secrets)[:160]}\"). If it does, add `replaces: CLAUDE.md line {own[0]}` "
+                     f"to the record; if it only makes an exception to that line, add `narrows:` with the line.")
     if fired:
-        # The person's CLAUDE.md line a correction contradicts was found above, before Claude may edit it,
-        # so the record can name it either way (see on_stop.py). Everything stored is redacted.
         ledger.save_state(project, "pending.json", {**message, "asked": False, "update": update})
         if not update:
             notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "

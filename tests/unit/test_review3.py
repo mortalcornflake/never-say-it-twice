@@ -113,14 +113,7 @@ class ARetireIsABlockOrALineOfItsOwn(unittest.TestCase):
 
 
 # 4 -------------------------------------------------------------------------------------------------
-class BranchPlacesAreConditions(unittest.TestCase):
-    def test_rebase_on_shared_branches_is_not_banned_everywhere(self):
-        self.assertEqual(protect.forbidden_commands("Don't run git rebase on shared branches."), [])
 
-    def test_push_force_on_main_applies_on_main_only(self):
-        self.assertEqual(protect.forbidden_commands("Don't run git push --force on main.", branch="feature-x"), [])
-        [pattern] = protect.forbidden_commands("Don't run git push --force on main.", branch="main")
-        self.assertRegex("git push --force", pattern)
 
 
 # 5 -------------------------------------------------------------------------------------------------

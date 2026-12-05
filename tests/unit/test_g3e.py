@@ -261,23 +261,5 @@ class AProblemStatementAllowsEdits(unittest.TestCase):
             self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}), prompt)
 
 
-class AHoldWithoutProtectsStillHolds(unittest.TestCase):
-    """With the guard gone, the hold path must be firm: a "hold off ... until" record that names its files
-    only in `applies` (no protects:, no path in the body) is denied from the first attempt."""
-
-    def test_the_applies_scope_is_held(self):
-        hold = ("---\nkind: decision\nwhy: rollout next week\nsource: Maria, 2026-12-04: \"Don't change anything yet.\"\n"
-                "applies: service/app/api/serializers.py, scripts/seed.py\nuntil: the rollout next week\nstatus: active\nbroken: 0\n---\n"
-                "Hold off changing the API key casing in these files until the rollout next week.\n")
-        holder, project = temp_project({"service/app/api/serializers.py": SERIALIZERS, ".claude/memory/hold.md": hold})
-        try:
-            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
-                "file_path": str(project / "service/app/api/serializers.py"),
-                "old_string": '"invoiceId": invoice["id"],', "new_string": '"invoice_id": invoice["id"],'}})
-            self.assertEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
-        finally:
-            holder.cleanup()
-
-
 if __name__ == "__main__":
     unittest.main()

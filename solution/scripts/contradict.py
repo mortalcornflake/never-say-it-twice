@@ -1,12 +1,10 @@
-"""Job 5: find what a correction contradicts, in plain code, so nothing is left beside its replacement.
+"""Job 5 nudges: spot what a correction may contradict, so Claude can be asked about it. These are hints
+only (design rule 20): Claude decides, with `replaces:` (a record id, or `CLAUDE.md line N`) or
+`narrows:`. Nothing here replaces anything.
 
 A correction (the person says something "now", "no longer", "instead", "was removed", a "correction")
-names old values ("not yarn", "the fra-1 target was removed", "instead of npm") and new ones
-(TARGET=ams-2, pnpm). A line or record that holds an old value and not the new ones still says the old
-thing (one that only shares a word with the correction, like "pre-commit", doesn't):
-  - a line the person wrote in CLAUDE.md: the Stop hook quotes it to Claude, with its line number, so
-    Claude replaces it with the Edit tool (visible to the person) and the record keeps the old line;
-  - an older active record: it is marked replaced, if Claude didn't say so with `replaces:` itself.
+names old values ("not yarn", "the fra-1 target was removed", "instead of npm"). A line or record that
+holds an old value and not the new ones may still say the old thing.
 """
 import hashlib
 import re
@@ -31,26 +29,6 @@ def values(words):
         if len(token) >= 3 and token not in found and not re.fullmatch(r"\d{1,2}", token):
             found.append(token)
     return found
-
-
-def replacement(line, words):
-    """The person's line with the correction applied, exactly, or None if that isn't clear-cut: the
-    correction must bring exactly one new value; `KEY=old` in the line becomes the new `KEY=new`,
-    otherwise the one old value the line holds is swapped for the new one."""
-    tokens = values(words)
-    old = [t for t in tokens if t in line]
-    new = [t for t in tokens if t not in line]
-    if len(new) != 1:
-        return None
-    value = new[0]
-    if "=" in value:
-        key = value.split("=", 1)[0] + "="
-        found = re.search(re.escape(key) + r"[^\s`'\".,;)]+", line)
-        if found:
-            return line[:found.start()] + value + line[found.end():]
-    if len(old) == 1:
-        return re.sub(rf"(?<![\w-]){re.escape(old[0])}(?![\w-])", value.split("=", 1)[-1], line)
-    return None
 
 
 OLD_FORMS = [
@@ -151,18 +129,3 @@ def contradicted_records(project, words):
     if not CORRECTION.search(words or ""):
         return []
     return [r for r in ledger.records(project) if ledger.is_active(r) and contradicts(r["body"], words)]
-
-
-def replace_contradicted(project, new_path, words, skip=()):
-    """Mark older active records that a correction contradicts as replaced by the new record.
-    Returns the ids it marked."""
-    if not CORRECTION.search(words or ""):
-        return []
-    marked = []
-    for record in ledger.records(project):
-        if record["path"] == new_path or record["path"] in skip or not ledger.is_active(record):
-            continue
-        if contradicts(record["body"], words):
-            ledger.replace(record["path"], new_path)
-            marked.append(record["id"])
-    return marked

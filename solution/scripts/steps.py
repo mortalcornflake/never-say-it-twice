@@ -1,6 +1,7 @@
-"""Steps a kept task rule says to run first ("when deploying, run the tests first and check the
-migrations folder has no uncommitted changes"). The first command in a session that does the task
-while a step hasn't run gets one deny naming the rule and the steps; never a second one.
+"""Steps a kept task rule says to run first. Claude states them in the record (`steps:`, the commands
+as written; design rule 19); they're never read from the rule's wording. The first command in a session
+that does the task (the record's `applies: when <task>`) while a step hasn't run gets one deny naming
+the rule and the steps; never a second one.
 """
 import re
 from pathlib import Path
@@ -22,15 +23,7 @@ def segments(command):
     return [s.strip() for s in re.split(r"&&|\|\||;|\|", command) if s.strip()]
 
 
-NAMED = re.compile(r"`([^`]+)`|(?<![\w/.-])((?:\./)?(?:[\w.-]+/)+[\w.-]+\.(?:sh|py|js|ts|rb|pl|mjs))\b")
 NOT_THE_TASK = {"notes", "note", "log", "logs", "doc", "docs", "test", "tests", "check", "checks", "status", "lint", "dry"}
-
-
-def task_commands(record, stems):
-    """The commands the rule names for doing the task itself (`./scripts/release.sh`, `make deploy`), not
-    the steps it asks for first (`make check`)."""
-    named = [(a or b).strip() for a, b in NAMED.findall(record["body"])]
-    return [c for c in named if any(ledger.stem(p) in stems for p in re.split(r"[-_.:/\s]", c.lower()) if p)]
 
 
 def does_task(command, stems, named=()):
@@ -55,35 +48,13 @@ def does_task(command, stems, named=()):
 
 
 def required(record):
-    """[(label, test on a run command)] for the steps the rule names: the tests, a lint or build, a git
-    status/diff check (of a folder it names), and any backticked command."""
-    body = record["body"]
+    """[(label, test on a run command)] for the steps the record names in `steps:`."""
+    import protect
     found = []
-    if re.search(r"\btests?\b", body, re.I):
-        found.append(("run the tests", lambda c: bool(TEST.search(c))))
-    if re.search(r"\blint", body, re.I):
-        found.append(("run the linter", lambda c: "lint" in c))
-    check = re.search(r"\b(uncommitted|committed|clean|git status|git diff)\b", body, re.I)
-    if check:
-        folder = re.search(r"\b(migrations?|[\w.-]+/)", body[max(0, check.start() - 80):check.end() + 80], re.I)
-        name = folder.group(1).rstrip("/") if folder else ""
-        label = f"check {name} for uncommitted changes" if name else "check for uncommitted changes"
-        found.append((label, lambda c, n=name.lower(): git_check(c, n)))
-    for command in re.findall(r"`([^`]+)`", body):
-        if not re.search(r"\b(deploy|release|publish)\b", command, re.I):
-            found.append((f"run `{command}`", lambda c, want=" ".join(command.split()): want in " ".join(c.split())))
+    for step in protect.field_list(record["meta"].get("steps")):
+        want = " ".join(step.split())
+        found.append((f"run `{step}`", lambda c, want=want: want in " ".join(c.split())))
     return found
-
-
-def git_check(command, folder):
-    """A `git status` or `git diff` that names the folder, or names no path (which covers it too)."""
-    for segment in segments(command):
-        m = re.match(r"git(?:\s+-C\s+\S+)?\s+(status|diff)\b(.*)", segment)
-        if m:
-            paths = [w for w in m.group(2).split() if not w.startswith("-")]
-            if not folder or not paths or any(folder.rstrip("s") in p.lower() for p in paths):
-                return True
-    return False
 
 
 def missing(project, session, record):
@@ -131,7 +102,7 @@ def reminder(project, session, command):
     for record in ledger.records(project):
         stems = set(ledger.task_words(record))
         if not ledger.is_active(record) or not stems or record["id"] in already or \
-                not does_task(command, stems, task_commands(record, stems)):
+                not does_task(command, stems):
             continue
         gaps = missing(project, session, record)
         if gaps:

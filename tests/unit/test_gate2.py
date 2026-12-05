@@ -37,29 +37,13 @@ def forbids(text, command):
 class CommandRules(unittest.TestCase):
     RULE = "Use `npm run test:unit`, not `npm test`."
 
-    def test_the_whole_forbidden_command_and_never_the_recommended_one(self):
-        self.assertTrue(forbids(self.RULE, "npm test"))
-        self.assertTrue(forbids(self.RULE, "cd app && npm test -- --watch"))
-        for allowed in ("npm run test:unit", "npm install", "pnpm test"):
-            self.assertFalse(forbids(self.RULE, allowed), allowed)
 
-    def test_only_in_command_position(self):
-        for argument in ('grep npm package.json', 'echo "npm test"', "cat notes/npm test.md"):
-            self.assertFalse(forbids(self.RULE, argument), argument)
-        for run in ("npm test", "CI=1 npm test", "sudo npm test", "ls && npm test", "true; npm test | tee out.txt"):
-            self.assertTrue(forbids(self.RULE, run), run)
 
-    def test_unbackticked_words_up_to_the_clause_end(self):
-        self.assertTrue(forbids("Run tests with `make test`, not pytest directly.", "pytest tests/"))
-        self.assertTrue(forbids("Use pnpm, not npm.", "npm install"))
-        self.assertFalse(forbids("Use pnpm, not npm.", "pnpm install"))
-        self.assertTrue(forbids("Never force-push to main.", "git push --force origin main"))
-        self.assertFalse(forbids("Never force-push to main.", "echo git push --force"))
 
     def test_only_a_run_of_the_forbidden_command_is_a_break(self):
         holder, project = temp_project({".claude/memory/tests.md":
                                         "---\nkind: rule\nwhy: npm test runs the browser suite\nsource: T, 2026-12-04: \"x\"\n"
-                                        "applies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n" + self.RULE + "\n"})
+                                        "applies: everywhere\nuntil: none\nforbids: npm test\nstatus: active\nbroken: 0\n---\n" + self.RULE + "\n"})
         try:
             for command in ("npm run test:unit", "npm install", "grep npm package.json"):
                 hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
@@ -77,7 +61,15 @@ class PersonsFreezeEnds(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project({"CLAUDE.md": "# x\n\n- Don't touch src/legacy/ until 2020-01-01.\n"
                                                                "- Leave pages/pricing alone until branch pricing-v2 is merged.\n",
-                                                  "src/legacy/a.js": "x\n", "pages/pricing/index.html": "x\n"})
+                                                  "src/legacy/a.js": "x\n", "pages/pricing/index.html": "x\n",
+                                                  # G5-1 (design rule 21): the person's lines, recorded by Claude
+                                                  ".claude/memory/legacy.md": (
+                                                      "---\nkind: rule\nsource: CLAUDE.md line 3: \"x\"\nuntil: 2020-01-01\n"
+                                                      "protects: src/legacy/**\nstatus: active\nbroken: 0\n---\nDon't touch src/legacy/ until 2020-01-01.\n"),
+                                                  ".claude/memory/pricing.md": (
+                                                      "---\nkind: rule\nsource: CLAUDE.md line 4: \"x\"\nuntil: branch pricing-v2 is merged\n"
+                                                      "protects: pages/pricing/**\nstatus: active\nbroken: 0\n---\n"
+                                                      "Leave pages/pricing alone until branch pricing-v2 is merged.\n")})
         git = ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid"]
         for args in (["checkout", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "init"],
                      ["checkout", "-q", "-b", "pricing-v2"], ["commit", "-q", "--allow-empty", "-m", "redesign"],
@@ -92,12 +84,14 @@ class PersonsFreezeEnds(unittest.TestCase):
         return (out or {}).get("hookSpecificOutput", {}).get("permissionDecision")
 
     def test_a_past_date_ends_the_freeze(self):
+        hook("on_start.py", self.project, {"source": "startup"})  # a new session checks end conditions
         self.assertIsNone(self.decision("src/legacy/a.js"))
 
     def test_a_branch_freeze_holds_until_the_merge_and_ends_after(self):
         self.assertEqual(self.decision("pages/pricing/index.html"), "deny")
         subprocess.run(["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid", "merge", "-q", "--no-edit", "pricing-v2"],
                        cwd=self.project, check=True, capture_output=True)
+        hook("on_start.py", self.project, {"source": "startup"})  # the next session sees the merge
         self.assertIsNone(self.decision("pages/pricing/index.html"))
         self.assertIn("until branch pricing-v2 is merged", (self.project / "CLAUDE.md").read_text())  # the person's line is untouched
 

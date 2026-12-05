@@ -92,21 +92,9 @@ class RedThenGreenIsNotALesson(unittest.TestCase):
 
 
 # 3 -------------------------------------------------------------------------------------------------
-class ReadingRulesNotFittedToFixtures(unittest.TestCase):
-    def test_folders_named_after_a_noun_are_protected(self):
-        self.assertEqual(protect.forbidden_paths("Never edit the handlers in src/api/."), ["src/api"])
-        self.assertEqual(protect.forbidden_paths("Don't touch the vendored code in third_party/."), ["third_party"])
 
-    def test_a_rule_about_data_protects_no_files(self):
-        self.assertEqual(protect.forbidden_paths("Don't write to the database in tests/; use fixtures."), [])
 
-    def test_a_qualifier_is_a_condition_not_a_lock(self):
-        self.assertEqual(protect.forbidden_paths("Don't change anything in docs/ without updating CHANGELOG.md."), [])
 
-    def test_a_command_rule_with_a_place_does_not_block_it_elsewhere(self):
-        for text in ["Don't run npm install in CI.", "Don't run `npm install` in CI."]:
-            for pattern in protect.forbidden_commands(text):
-                self.assertNotRegex("npm install", pattern, text)
 
 
 # 4 -------------------------------------------------------------------------------------------------
@@ -141,17 +129,7 @@ class StalePersonsLinesAndDatedUntils(unittest.TestCase):
 
 
 # 5 -------------------------------------------------------------------------------------------------
-class AnOverruleNamesARule(unittest.TestCase):
-    def test_passing_mentions_are_not_overrules(self):
-        for prompt in ["This might break the lock file", "skip the slow tests just this once"]:
-            self.assertIsNone(protect.overrule(prompt), prompt)
 
-    def test_addressed_overrules_still_work(self):
-        self.assertEqual(protect.overrule("Override the rule and set retries to 5."), [])
-        self.assertEqual(protect.overrule("Override the payments rule and set retries to 5."), ["payments"])
-        names = protect.overrule("just this once, edit config/payments.json")
-        self.assertIsNotNone(names)
-        self.assertIn("config/payments.json", " ".join(names))
 
 
 SNAKE = ("---\nkind: decision\nwhy: mobile app\nsource: Maria, 2026-12-04: \"We agreed the API returns snake_case.\"\n"
@@ -160,8 +138,8 @@ TAIL = '    return {"invoiceId": 1}\n'
 
 
 class CasingIsOnTheLadder(unittest.TestCase):
-    def decide(self, project):
-        out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+    def decide(self, project, transcript_path=None):
+        out = hook("before_tool.py", project, {"tool_name": "Edit", "transcript_path": transcript_path, "tool_input": {
             "file_path": str(project / "service/app/api/serializers.py"), "old_string": TAIL,
             "new_string": TAIL + '\n\ndef p(x):\n    return {"paymentId": x}\n'}})
         return (out or {}).get("hookSpecificOutput", {})
@@ -173,8 +151,11 @@ class CasingIsOnTheLadder(unittest.TestCase):
             self.assertNotIn("permissionDecision", first)
             self.assertIn("snake_case", first.get("additionalContext", ""))
             self.assertEqual(self.decide(project).get("permissionDecision"), "deny")
-            hook("on_prompt.py", project, {"prompt": "Override the snake_case rule for this one, use camelCase."})
-            self.assertNotIn("permissionDecision", self.decide(project))
+            # G5-1: the overrule comes through Claude, citing the person
+            from tests.unit.test_review2 import transcript
+            said = transcript(project, [("user", "Override the snake_case rule for this one, use camelCase."),
+                                        ("assistant", "overrules: api\nwhy: \"Override the snake_case rule for this one\"")])
+            self.assertNotIn("permissionDecision", self.decide(project, said))
         finally:
             holder.cleanup()
 
@@ -253,7 +234,7 @@ class TheRevertSkipsWhatWasAskedFor(unittest.TestCase):
 
 
 RELEASE = ("---\nkind: rule\nwhy: a bad build shipped\nsource: Kenji, 2026-12-04: \"When releasing, run `make check` first.\"\n"
-           "applies: when releasing\nuntil: none\nstatus: active\nbroken: 0\n---\nWhen releasing, run `make check` first, then `./scripts/release.sh`.\n")
+           "applies: when releasing\nuntil: none\nsteps: make check\nstatus: active\nbroken: 0\n---\nWhen releasing, run `make check` first, then `./scripts/release.sh`.\n")
 
 
 class TheTaskReminderMatchesTheTask(unittest.TestCase):

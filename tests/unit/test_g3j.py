@@ -31,7 +31,8 @@ class ACorrectionReplacesOnlyWhatHoldsTheOldValue(unittest.TestCase):
         holder, project = temp_project({".claude/memory/web-package-manager.md": YARN})
         try:
             hook("on_prompt.py", project, {"prompt": WORDS})
-            reply = ("```nsit-memory\ntopic: package manager pnpm\nkind: decision\nwhy: the team moved\napplies: web/**\n---\n"
+            reply = ("```nsit-memory\ntopic: package manager pnpm\nkind: decision\nwhy: the team moved\napplies: web/**\n"
+                     "replaces: web-package-manager\n---\n"  # G5-1: Claude names what it replaces
                      "Use pnpm, not yarn, for anything under web/ (pnpm build, pnpm lint).\n```\n\n"
                      "```nsit-memory\ntopic: pre-commit runs pnpm lint\nkind: rule\nwhy: lint before commits\n---\n"
                      "The pre-commit hook runs `pnpm lint`; the old yarn setup is gone.\n```")
@@ -72,12 +73,6 @@ class QuotesAndObjects(unittest.TestCase):
         command = 'cd /p && cat service/app/db.py; grep -rn "5433\\|DATABASE\\|db" service/tests/*.py | head -20'
         self.assertEqual(after_bash.runners(command), (None, []))
 
-    def test_a_location_after_into_is_not_what_is_forbidden(self):
-        import protect
-        self.assertEqual(protect.forbidden_paths("Never write real tokens or secret values into files under config/."), [])
-        self.assertEqual(protect.forbidden_paths("Don't put real tokens in config/billing.toml."), [])
-        self.assertEqual(protect.forbidden_paths("Don't edit files in config/."), ["config"])
-        self.assertEqual(protect.forbidden_paths("Never change anything under migrations/."), ["migrations"])
 
 
 class RetiredRecordsGoToHistory(unittest.TestCase):

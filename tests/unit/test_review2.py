@@ -120,22 +120,7 @@ class TheBodyIsNeverRewritten(unittest.TestCase):
 
 
 # 3 -------------------------------------------------------------------------------------------------
-class OnlyADirectObjectIsProtected(unittest.TestCase):
-    def test_paths(self):
-        cases = {
-            "Never edit the files in src/gen/.": ["src/gen"],
-            "Never edit src/gen/.": ["src/gen"],
-            "Don't touch migrations in migrations/.": ["migrations"],
-            "Never write to stdout in src/lib/.": [],
-            "Never change TODO comments in src/.": [],
-        }
-        for text, expected in cases.items():
-            self.assertEqual(protect.forbidden_paths(text), expected, text)
 
-    def test_commands(self):
-        self.assertEqual(protect.forbidden_commands("Don't run npm test without the db."), [])
-        [pattern] = protect.forbidden_commands("Don't run git push --force on main.", branch="main")  # G3-U: on main only
-        self.assertRegex("git push --force", pattern)
 
 
 # 4 -------------------------------------------------------------------------------------------------
@@ -167,11 +152,6 @@ class MoreSecrets(unittest.TestCase):
 
 # 6 -------------------------------------------------------------------------------------------------
 class SmallerOnes(unittest.TestCase):
-    def test_just_this_once_needs_a_rule_or_a_path(self):
-        self.assertIsNone(protect.overrule("ok, just this once, please do it"))
-        self.assertIsNone(protect.overrule("Change it, just this once."))
-        self.assertIn("config/payments.json", " ".join(protect.overrule("just this once, please, edit config/payments.json") or []))
-        self.assertIsNotNone(protect.overrule("just this once, ignore the payments rule"))
 
     def test_a_frozen_file_is_denied_before_the_casing_check(self):
         snake = FREEZE.format(until="the rollout").replace("web/src/dashboard.js", "service/app/api/serializers.py") \
@@ -183,7 +163,7 @@ class SmallerOnes(unittest.TestCase):
                 "file_path": str(project / "service/app/api/serializers.py"),
                 "old_string": '"invoiceId": 1', "new_string": '"invoiceId": 1, "totalCents": 2'}})
             self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
-            self.assertIn("frozen", out["hookSpecificOutput"]["permissionDecisionReason"])
+            self.assertIn("held by a kept rule until", out["hookSpecificOutput"]["permissionDecisionReason"])
         finally:
             holder.cleanup()
 

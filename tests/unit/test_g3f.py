@@ -79,6 +79,7 @@ why: a bad migration took staging down
 source: Kenji, 2026-12-04: "When deploying, always run the tests first and check that the migrations folder has no uncommitted changes."
 applies: when deploying
 until: none
+steps: cd service && python3 run_tests.py, git status migrations/
 status: active
 broken: 0
 ---
@@ -121,8 +122,13 @@ class TaskStepsGetOneReminder(unittest.TestCase):
         self.assertNotEqual(self.bash("sed -n 1,5p scripts/deploy.sh").get("permissionDecision"), "deny")
 
     def test_the_person_can_overrule(self):
-        hook("on_prompt.py", self.project, {"prompt": "Override the deploy rule, deploy to staging now."})  # G3-Q: names the rule
-        self.assertNotEqual(self.bash("./scripts/deploy.sh staging").get("permissionDecision"), "deny")
+        """G5-1: through Claude, with an overrules block citing the person."""
+        from tests.unit.test_review2 import transcript
+        said = transcript(self.project, [("user", "Override the deploy rule, deploy to staging now."),
+                                         ("assistant", "overrules: deploy-checks\nwhy: \"Override the deploy rule\"")])
+        out = hook("before_tool.py", self.project, {"tool_name": "Bash", "transcript_path": said,
+                                                    "tool_input": {"command": "./scripts/deploy.sh staging"}})
+        self.assertNotEqual(((out or {}).get("hookSpecificOutput") or {}).get("permissionDecision"), "deny")
 
 
 if __name__ == "__main__":

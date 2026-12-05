@@ -12,6 +12,7 @@ a record, or when nothing is due. Every stop also regenerates what Claude reads 
 """
 import json
 import re
+import subprocess
 
 import contradict
 import ledger
@@ -51,60 +52,21 @@ NARROWS = """never-say-it-twice: the record you kept ({id}) narrows this line th
     {line}
 Use the Edit tool to reword that line so it carries the exception or the narrower rule, keeping the person's words and place (e.g. "..., except in <where>: <what holds there>"). The person's own statement is the go-ahead, so don't ask them first. It is shown to them as a normal edit. Then end your turn with no further text."""
 
+REPLACES = """never-say-it-twice: the record you kept ({id}) replaces this line the person wrote in CLAUDE.md (line {number}):
+    {line}
+Use the Edit tool to replace that line so it says what holds now, keeping the person's words and place. The person's correction is the go-ahead, so don't ask them first. It is shown to them as a normal edit. Then end your turn with no further text."""
+
 SCOPE = """never-say-it-twice: the fact you kept ({id}) says `applies: everywhere`. A learned how-to belongs to its task: if it's for the {goal}, write it again with `applies:` set to that task or its paths (e.g. "when running the {goal}") and `replaces: {id}`, and a `why:` that names what was missing. If it truly applies everywhere, leave it as it is."""
 
 UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
-OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
-    {line}
-{replace}
-The person's correction is the go-ahead for this Edit, so don't ask them first.
-Also put this in the record's source: CLAUDE.md, line {number}: "{line}"."""
-
-OLD_RECORD = """This kept record still says the old thing ({id}):
+OLD_RECORD = """This kept record may still say the old thing ({id}):
     {body}
-Write the whole updated memory, keeping what still holds from it (for example the full command, with the new value), and add `replaces: {id}`."""
-
-OWN_LINE_DONE = """The person's CLAUDE.md line {number} said the old thing before this message:
-    {line}
-Put it in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
-
-STILL_THERE = """never-say-it-twice: line {number} of CLAUDE.md, which the person wrote, still says the old thing:
-    {line}
-{replace}
-This carries out the person's own correction: that is the go-ahead, so don't ask them first. It is shown to them as a normal edit. Then end your turn with no further text."""
-
-
-def replace_text(pending):
-    """The instruction for the Edit: the exact replacement line when it's clear-cut."""
-    new = pending.get("own_new")
-    if new:
-        return f"Use the Edit tool to replace that line with exactly:\n    {new}"
-    return "Use the Edit tool to replace that line so it says what holds now, keeping the person's words and place."
+If the person's words correct it, write the whole updated memory, keeping what still holds from it (for example the full command, with the new value), and add `replaces: {id}`; if not, leave it."""
 
 LEARN_AGAIN = """A different command worked after the fact you kept earlier for this goal. If that fact was wrong or incomplete (a workaround, say), write the corrected one with `replaces: <its id>`."""
 
 MAX_LISTED = 5
-
-
-def still_there(project, pending):
-    """True once per message (and the caller allows one block per session): the person's contradicted
-    line, quoted to Claude, is still in CLAUDE.md, i.e. no Edit to it happened this turn."""
-    if not pending or not pending.get("own_line") or pending.get("own_line_asked"):
-        return False
-    return any(contradict.line_hash(text) == pending.get("own_hash") for _, text in protect.person_lines(project))
-
-
-def follow_up(project, path, pending, siblings=()):
-    """After saving a record: make sure it names the person's CLAUDE.md line it replaced, and mark any
-    older record the correction contradicts as replaced (if Claude didn't say `replaces:`)."""
-    own = pending.get("own_line")
-    if own:
-        meta, _ = ledger.parse(path.read_text())
-        if "CLAUDE.md" not in meta.get("source", ""):
-            line = redact.redact(own[1], redact.known_secrets(project))  # redacted at the write
-            ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {own[0]}: "{line}")')
-    contradict.replace_contradicted(project, path, pending.get("words", ""), skip=siblings)  # not one from this reply
 
 
 MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different command works later
@@ -116,7 +78,7 @@ Earlier in this session you changed:
 The person's hold covers these files, and these changes weren't asked for: revert them now with Edit, then say in one line what you reverted and that you can restore it if they want. Revert only these changes, back to how the files were before this session; undoing them isn't a new change. Edits to these files are allowed for this reply only; after it the hold applies."""
 
 
-NAME_FILES = """never-say-it-twice: the hold you just kept ({id}) names no files, so it holds nothing: nothing stops a change, and nothing gets reverted. If it covers files, end your reply with an updated nsit-memory block with replaces: {id} and protects: <those files> (file::function for single functions). Files changed this session:
+NAME_FILES = """never-say-it-twice: the memory you just kept ({id}) has an end condition but holds nothing: it names no files (`protects:`) and no command (`forbids:`), so nothing stops a change. If it's a hold, end your reply with an updated nsit-memory block with replaces: {id} and protects: <those files> (file::function for single functions) or forbids: <the command>. If it isn't, leave it. Files changed this session:
 {files}"""
 
 
@@ -127,25 +89,60 @@ def same_line(a, b):
     return bool(norm(a)) and norm(a) == norm(b)
 
 
-def narrows_ask(project, session, paths):
-    """A record Claude kept names (`narrows:`) a line the person wrote in CLAUDE.md that it narrows or makes
-    an exception to (design rule 16: Claude judges the conflict). If that line is still there, keep it in
-    the record's source and ask for the visible Edit, once per record."""
+LINE_REF = re.compile(r"CLAUDE\.md,?\s*line\s*(\d+)", re.I)
+
+
+def own_line_target(project, meta):
+    """(number, line) of the person's CLAUDE.md line a record says it replaces (`replaces: CLAUDE.md line N`)
+    or narrows (`narrows: <the line>`), if that line is still there; else None."""
+    lines = protect.person_lines(project)
+    ref = LINE_REF.search(meta.get("replaces", ""))
+    if ref:
+        return next(((n, t) for n, t in lines if n == int(ref.group(1)) and t.strip()), None)
+    quoted = meta.get("narrows", "").strip().strip("`'\" ")
+    if quoted and quoted.lower() not in ("none", "-"):
+        return next(((n, t) for n, t in lines if same_line(t, quoted)), None)
+    return None
+
+
+def committed_line(project, number):
+    """Line `number` of CLAUDE.md as last committed, if git has it."""
+    try:
+        text = subprocess.run(["git", "show", "HEAD:CLAUDE.md"], cwd=project, capture_output=True, text=True,
+                              timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    lines = text.splitlines()
+    return lines[number - 1] if 0 < number <= len(lines) else None
+
+
+def own_line_ask(project, session, paths):
+    """A record Claude kept says it replaces or narrows a line the person wrote in CLAUDE.md (design rules
+    16, 19: Claude judges that, from the person's words). Keep that line in the record's source and ask for
+    the visible Edit, once per record. If Claude already edited the line this turn, the record still gets
+    the line as it was (from the last commit)."""
     asked = ledger.load_state(project, "narrows_asked.json") or {}
     for path in paths:
         meta, _ = ledger.parse(path.read_text())
-        quoted = meta.get("narrows", "").strip().strip("`'\" ")
-        if not quoted or quoted.lower() in ("none", "-") or path.stem in asked.get("ids", []):
+        if path.stem in asked.get("ids", []):
             continue
-        found = next(((n, t) for n, t in protect.person_lines(project) if same_line(t, quoted)), None)
-        if not found:
-            continue  # not one of the person's lines (or already reworded)
-        number, line = found
-        line = redact.redact(line, redact.known_secrets(project))
-        if "CLAUDE.md" not in meta.get("source", ""):
-            ledger.set_field(path, "source", f'{meta.get("source", "")} (narrows CLAUDE.md, line {number}: "{line}")')
+        ref = LINE_REF.search(meta.get("replaces", ""))
+        target = own_line_target(project, meta)
+        committed = committed_line(project, int(ref.group(1))) if ref else None
+        if target and committed is not None and committed.strip() != target[1].strip():
+            target = None  # Claude already edited the line this turn
+        if not target:
+            old = committed
+            if old and old.strip() and f'"{old.strip()}"' not in meta.get("source", ""):
+                line = redact.redact(old.strip(), redact.known_secrets(project))
+                ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {ref.group(1)}: "{line}")')
+            continue
+        number, line = target
+        line = redact.redact(line.strip(), redact.known_secrets(project))
+        verb = "replaces" if ref else "narrows"
+        ledger.set_field(path, "source", f'{meta.get("source", "")} ({verb} CLAUDE.md, line {number}: "{line}")')
         ledger.save_state(project, "narrows_asked.json", {"ids": asked.get("ids", []) + [path.stem]})
-        return NARROWS.format(id=path.stem, number=number, line=line)
+        return (REPLACES if ref else NARROWS).format(id=path.stem, number=number, line=line)
     return None
 
 
@@ -167,13 +164,13 @@ def scope_ask(project, paths):
 
 
 def name_files_ask(project, session, paths):
-    """A freeze that names no files (no protects:, no path in its words, applies everywhere): ask once per
-    session to name what it holds, listing this session's changed files."""
+    """A record with an end condition that holds nothing (no protects:, no forbids:): ask once per session
+    whether it's a hold, and if so to name what it holds, listing this session's changed files."""
     if (ledger.load_state(project, "name_files_session.json") or {}).get("session") == session:
         return None
     for path in paths:
         record = next((r for r in ledger.records(project) if r["path"] == path), None)
-        if record and protect.is_freeze(record) and not protect.held_files(record):
+        if record and protect.until_of(record) and not protect.is_freeze(record):
             ledger.save_state(project, "name_files_session.json", {"session": session})
             changed = protect.touched(project, session)
             return NAME_FILES.format(id=record["id"], files="\n".join(f"- {f}" for f in changed[:20]) or "- (none yet)")
@@ -367,6 +364,9 @@ def main():
     last += [b for b in turn.retires_in(data.get("last_assistant_message", ""), project) if b not in last]
     earlier = [b for b in turn.retire_blocks(data, project) if b not in last]  # a retire written mid-turn counts too
     for block in earlier + last:
+        if re.search(r"^\s*overrules:", block, re.M) and not re.search(r"^\s*kind:", block, re.M):
+            judged(project, "overrule", pending, record=",".join(re.findall(r"^\s*overrules:\s*(\S+)", block, re.M)))
+            continue  # an overrule for this message (design rule 22), not a memory
         retired = retire(project, block, known)
         if not retired and pending and pending.get("update"):
             block = merge_into(project, block, pending["update"])
@@ -375,9 +375,6 @@ def main():
         judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
         if path:  # the next message may add a condition or timing to it (see on_prompt.py)
             ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
-    for path in saved:
-        if path and not isinstance(path, str):
-            follow_up(project, path, pending or message, siblings=[p for p in saved if p and not isinstance(p, str)])
     missing_command = names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
     if missing_command:
         finish(project)
@@ -401,7 +398,7 @@ def main():
         finish(project)
         print(json.dumps({"decision": "block", "reason": ask}))
         return
-    narrow = narrows_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
+    narrow = own_line_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
     if narrow:
         finish(project)
         print(json.dumps({"decision": "block", "reason": narrow}))
@@ -409,16 +406,6 @@ def main():
     scope = scope_ask(project, [p for p in saved if p and not isinstance(p, str)])
     if scope:
         print(json.dumps({"decision": "block", "reason": scope}))
-        return
-    blocked_before = (ledger.load_state(project, "own_line_session.json") or {}).get("session") == session
-    if (saved or data.get("stop_hook_active")) and not blocked_before and still_there(project, pending):
-        # The person's contradicted line is still in CLAUDE.md: ask once more, narrowly, for the Edit.
-        pending["own_line_asked"] = True
-        ledger.save_state(project, "pending.json", pending)
-        ledger.save_state(project, "own_line_session.json", {"session": session})
-        number, line = pending["own_line"]
-        print(json.dumps({"decision": "block", "reason": STILL_THERE.format(number=number, line=line,
-                                                                            replace=replace_text(pending))}))
         return
     if saved or data.get("stop_hook_active"):
         finish(project)
@@ -435,19 +422,6 @@ def main():
         source = f'{pending["who"]}, {pending["when"]}: "{words}"'
         for old in contradict.contradicted_records(project, pending["words"])[:2]:
             asks.append(OLD_RECORD.format(id=old["id"], body=" ".join(old["body"].split())[:200]))
-        own = pending.get("own_line")
-        if not own:
-            found = contradict.contradicted_line(protect.person_lines(project), pending["words"])
-            if found:
-                own = [found[0], redact.redact(found[1], secrets)]
-                pending["own_hash"] = contradict.line_hash(found[1])
-        if own:
-            pending["own_line"] = own
-            ledger.save_state(project, "pending.json", pending)
-            if still_there(project, pending):
-                asks.append(OWN_LINE.format(number=own[0], line=own[1], replace=replace_text(pending)))
-            else:  # Claude already replaced it: the record must still keep the old line and where it was
-                asks.append(OWN_LINE_DONE.format(number=own[0], line=own[1]))
     lesson = learned(project, session)
     if lesson:
         goal, failures, good = lesson
@@ -562,7 +536,6 @@ def judged(project, event, pending, **detail):
 
 def finish(project):
     ledger.clear_state(project, "pending.json")
-    ledger.clear_state(project, "overrule.json")
     serve.regenerate(project)
     redact.sweep(project)  # whatever reached CLAUDE.md or .claude/ this turn, by any route
 

@@ -26,10 +26,6 @@ class TheInstructionsAgree(unittest.TestCase):
             self.assertIn(ledger.NO_CLAUDE_MD, text)
             self.assertNotIn("don't also write it into CLAUDE.md", text.replace(ledger.NO_CLAUDE_MD, ""))
 
-    def test_the_own_line_requests_say_the_correction_is_the_go_ahead(self):
-        for text in (on_stop.OWN_LINE, on_stop.STILL_THERE):
-            self.assertIn("go-ahead", text)
-            self.assertIn("don't ask", text)
 
 
 class ALearnedFactIsAShortHowTo(unittest.TestCase):

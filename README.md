@@ -36,7 +36,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 5. **Keep the instructions clean.** A correction replaces the record it contradicts instead of adding a second. Only records holding the value your correction names as old are replaced ("not yarn", "switched from yarn", "the fra-1 target was removed"). If the outdated line is one *you* wrote in `CLAUDE.md`, Claude is asked to replace that exact line with the normal Edit tool, so you see the change. The same happens when you state an exception to one of your general lines ("in workers/ we log with the logging module" against "every handler logs with print()"): Claude names the line the new record narrows, and is asked to reword it to carry the exception. The plugin never writes your lines itself. Replaced records move to `.claude/memory/history/`, so the old value lives only there.
    *Example:* "We're on pnpm now, not yarn." The yarn record goes to history, the pnpm record replaces it, and the unrelated "pre-commit under 10 seconds" rule stays.
 
-6. **Stop a rule being broken again.** A rule against editing certain files or running a command gives a reminder until it has been broken once, then blocks narrowly, naming the rule and who said it. Rules you wrote in `CLAUDE.md` count too. A hold with an end ("don't change anything yet, I'll sort the rollout next week") blocks from the first attempt until it ends. A hold can name a command too ("no production deploys until the new host is in"): running it, by any path or through `bash`, is blocked from the first attempt while the hold is open; reading the script isn't. New code beside held code is still allowed, and the hold says so. If Claude had already changed held files without being asked, it's asked once to revert them.
+6. **Stop a rule being broken again.** A rule against editing certain files or running a command gives a reminder until it has been broken once, then blocks narrowly, naming the rule and who said it. Claude states what a rule covers (`protects:` files, `forbids:` a command); the plugin enforces exactly that and never guesses it from wording. Rules you wrote in `CLAUDE.md` count too: Claude is asked once per project (and again when the file changes) to record them the same way. A hold with an end ("don't change anything yet, I'll sort the rollout next week") is stopped at the first attempt, with a nudge naming the hold; a retry in the same message goes through only when Claude cites your words. A hold can name a command too ("no production deploys until the new host is in"): running it, by any path or through `bash`, is blocked from the first attempt while the hold is open; reading the script isn't. New code beside held code is still allowed, and the hold says so. If Claude had already changed held files without being asked, it's asked once to revert them.
    *Example:* "Never edit config/payments.json by hand; edit config/payments.yaml instead." The first edit gets a reminder and counts as a break. The second is denied: "covered by a kept rule … (Tom, 2026-12-05) … edit config/payments.yaml instead".
 
 **Secrets** (`redact.py`): everything the plugin stores goes through a redaction filter, and a secret becomes `[secret]`.
@@ -50,7 +50,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 ## What can be overruled, and how
 
-- **For one message:** you can lift a rule's block by naming the rule or speaking to it: "override the payments rule", "I know about the rule", "just this once, edit config/payments.json". "Just this once" needs a rule word or a path. A passing "this might break the lock file" or "skip the slow tests just this once" overrules nothing. This covers blocks on the ladder, holds, the once-per-task step reminder, the known-failing-command reminder and naming conventions.
+- **For one message:** tell Claude, in any words. Claude judges that you mean it and writes a short `overrules: <rule>` block quoting you before it retries; the plugin doesn't read your wording itself. A hold can also be retried once Claude quotes your words from this message. This covers blocks on the ladder, holds, the once-per-task step reminder, the known-failing-command reminder and naming conventions.
 - **For good:** say the condition happened, and Claude retires the hold; or correct the rule, and Claude replaces it.
 - **Never overruled:** redaction, and the rule that the plugin never writes your own `CLAUDE.md` lines.
 
@@ -72,10 +72,9 @@ The working state in `.claude/never-say-it-twice/`:
 - **Files changed:** the files changed this session, and whether you'd asked for a change then (`touched.jsonl`).
 - **Holds this message:** holds that blocked an edit this message (`held_denied.json`), and files open for a revert (`reverting.json`).
 - **Markers:**
-  - once per session or record: `reminded.json`, `learn_reminded.json`, `narrows_asked.json`, `revert_session.json`, `name_files_session.json`, `own_line_session.json`;
-  - this message's overrule: `overrule.json`;
+  - once per session or record: `reminded.json`, `learn_reminded.json`, `narrows_asked.json`, `revert_session.json`, `name_files_session.json`;
+  - your CLAUDE.md rules already asked about (`claude_md_rules.json`);
   - stale CLAUDE.md lines already pointed out: `stale_lines_seen.json`.
-- **Break counts:** break counts for your own CLAUDE.md rules (`breaks.json`).
 - **Logs:** `spot.jsonl`, `judgements.jsonl`, `expire.jsonl` and `errors.jsonl`, which keep no message text.
 
 A record looks like this:
@@ -122,7 +121,7 @@ API responses use snake_case keys.
 
 ## Limits, honestly
 
-- **Wording is read by patterns in a few places:** who may overrule, which path a CLAUDE.md rule protects, what a correction names as old, and when a message gets a hold note. These are tested against many phrasings, and fresh reviews still found edge cases. When unsure, the plugin doesn't block, but an unusual phrasing can still be misread either way.
+- **Claude reads; the plugin enforces.** Whether something is a correction or an overrule, and which files, commands or steps a rule covers, is Claude's call, stated in the record. Word checks only nudge Claude ("this may be a correction"). So a memory is as precise as Claude makes it: a hold Claude keeps without naming files holds nothing, and Claude is asked once to name them.
 - **Claude decides some things:** what's worth keeping, when a hold's condition has happened, and whether to revert. In tests, Claude sometimes declined a revert the plugin asked for, or re-ran a command it had been told fails. The plugin asks firmly, but it never edits your project files itself.
 - **Holds Claude kept loosely:** a hold kept without an end date becomes a rule on the ladder (a reminder, then a block), not a freeze.
 - **Redaction errs on the side of blanking:** a non-secret `.env` value that isn't on the allow-list becomes `[secret]` wherever it appears in what the plugin stores.

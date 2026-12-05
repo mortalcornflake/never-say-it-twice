@@ -37,6 +37,13 @@ class AnUnmergedMigrationIsNotCovered(unittest.TestCase):
             "CLAUDE.md": "# ledgerly\n\n" + RULE_LINE,
             "migrations/003_add_invoices.sql": "CREATE INDEX idx_invoices_status ON invoices(status);\n"})
         commit(self.project)
+        # G5-1 (design rule 21): the person's line is recorded by Claude, with protects:; a folder rule covers
+        # what was in git when it was kept, so 004 (added later) isn't covered
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.project, capture_output=True, text=True).stdout.strip()
+        path = self.project / ".claude/memory/merged-migrations.md"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("---\nkind: rule\nsource: CLAUDE.md line 3: \"Don't edit a migration in migrations/ once it has been merged\"\n"
+                        f"until: none\nprotects: migrations/**\nstatus: active\nbroken: 0\nnoted_at: {head}\n---\n" + RULE_LINE[2:])
 
     def tearDown(self):
         self.holder.cleanup()
@@ -72,8 +79,8 @@ class AnUnmergedMigrationIsNotCovered(unittest.TestCase):
 
     def test_a_file_created_this_session_is_never_covered(self):
         record = ("---\nkind: rule\nwhy: generated\nsource: Kenji, 2026-12-05: \"x\"\napplies: everywhere\nuntil: none\n"
-                  "status: active\nbroken: 1\n---\nNever edit files in config/ by hand.\n")
-        (self.project / ".claude/memory").mkdir(parents=True)
+                  "protects: config/**\nstatus: active\nbroken: 1\n---\nNever edit files in config/ by hand.\n")
+        (self.project / ".claude/memory").mkdir(parents=True, exist_ok=True)
         (self.project / ".claude/memory/config-rule.md").write_text(record)
         made = self.project / "config/new.json"
         made.parent.mkdir()

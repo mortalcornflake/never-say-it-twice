@@ -49,19 +49,6 @@ def status(path):
 # ---- B5 --------------------------------------------------------------------------------------------
 
 class SharedWordsSurvive(unittest.TestCase):
-    def test_a_correction_replaces_only_records_holding_the_old_value(self):
-        holder, project = temp_project()
-        try:
-            budget = record(project, "pre-commit-budget", "Keep the pre-commit checks under 10 seconds.")
-            yarn = record(project, "web-yarn", "Use yarn for anything in web/ (yarn build, yarn lint).")
-            new = record(project, "web-pnpm", "Use pnpm for anything in web/.")
-            words = "we're on pnpm now, not yarn. The pre-commit hook should run pnpm lint too."
-            self.assertEqual(contradict.old_values(words), ["yarn"])
-            contradict.replace_contradicted(project, new, words)
-            self.assertEqual(status(budget), "active")
-            self.assertEqual(status(yarn.parent / "history" / yarn.name), "replaced by web-pnpm")
-        finally:
-            holder.cleanup()
 
     def test_old_values_in_the_usual_wordings(self):
         self.assertEqual(contradict.old_values("Correction: deploys now go to TARGET=ams-2. The fra-1 target was removed."), ["fra-1"])
@@ -161,7 +148,7 @@ class PlainWordsUntil(unittest.TestCase):
 
     def test_a_freeze_it_cannot_check_says_how_to_lift_it(self):
         record(self.project, "billing-freeze", "Leave config/billing.toml untouched until the sandbox account is approved.",
-               applies="config/billing.toml", until="the sandbox account is approved")
+               applies="config/billing.toml", until="the sandbox account is approved", extra="protects: config/billing.toml\n")
         out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "config/billing.toml")}})
         reason = out["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("can't check", reason)
@@ -188,7 +175,7 @@ class Standing(unittest.TestCase):
                 self.assertIn("Maria", text)
                 self.assertIn("small talk", text)
                 self.assertIn("not yet", text)  # the person's conditions and timing are kept with the memory
-                self.assertLess(len(text), 1750)  # G4-H: + forbids: and narrows: (was 1500)
+                self.assertLess(len(text), 1900)  # G5-1: the fields Claude states (G5-4 trims it)
         finally:
             holder.cleanup()
 
@@ -222,7 +209,7 @@ class TaskScope(unittest.TestCase):
     def setUp(self):
         self.holder, self.project = temp_project()
         record(self.project, "deploy-checks", "Run the tests first and check that migrations/ has no uncommitted changes.",
-               applies="when deploying")
+               applies="when deploying", extra="steps: python3 run_tests.py, git status migrations/\n")
 
     def tearDown(self):
         self.holder.cleanup()

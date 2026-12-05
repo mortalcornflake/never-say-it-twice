@@ -60,3 +60,20 @@ None of these uses wording from `tests/holdout/`. Each must work on any wording.
 18. **Command freezes.** A freeze or rule can name a command, not only files ("no production deploys until …" protects `deploy.sh production` and the like).
     - **How:** Claude fills `forbids:` in the record with the command as written. PreToolUse denies a matching command, in command position, from the first attempt while the hold is open, with the same retire path as file freezes. A command that only reads the script (`cat`, `ls`, `grep`) doesn't match.
     - *Why:* "don't deploy to production yet" is a freeze on an action. Serving it as context alone can't stop the first call, because PreToolUse context arrives after the call.
+
+## G5: code does the machinery, the model does the reading
+
+19. **Claude states what a memory covers; code stores, scopes, enforces and measures it.** Code no longer decides from the person's wording whether something is a correction or an overrule, or which paths, commands or steps a rule covers. Claude puts these in the record block as fields:
+    - `replaces: <record id>` or `replaces: CLAUDE.md line <N>`: this corrects that record or that line of the person's;
+    - `narrows: <the person's line>`: this makes an exception to that line;
+    - `protects: <files or file::name>`: edits to these are held;
+    - `forbids: <command as written>`: running this is held;
+    - `steps: <commands>`: for a task rule, what must run first;
+    - `overrules: <id>`: written in a short block when the person lifts a rule for this message, before the retry.
+
+    *Why:* every fault the reviews found in the end was code guessing intent from wording, and holdout 1 showed the guesses fitted our own cases. Reading is Claude's strength. Machinery (store, scope, match a path or command, count a break) is code's.
+20. **Word checks are nudges, never decisions.** A word check may add a line to Claude's context ("this may be a correction: if so, say what it replaces"), but it never replaces, protects, overrules or retires anything by itself.
+21. **The person's own CLAUDE.md rules are recorded by Claude, once.** Instead of parsing the person's lines, the standing instruction asks Claude, once per project and again when CLAUDE.md changes, to record any line that forbids editing files or running commands, with `protects:`/`forbids:` and `source: CLAUDE.md line N`. It rides on Claude's first reply, so it costs no extra turn.
+    *Why:* parsing free prose for what it protects was the most fragile code in the plugin.
+22. **A freeze's first deny is a nudge.** It names the hold and its condition, and says to retry if the person has asked for this change now. A second attempt in the same turn goes through when Claude cites the person's words: an `overrules:` block, or a quote of the person's message. Otherwise it's denied again. The ladder for repeat breaks of ordinary rules stays.
+    *Why:* a freeze that can't be lifted by the person who set it is worse than one that asks once.

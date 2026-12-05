@@ -70,3 +70,51 @@ def retires_in(text, project=None):
 
 
 CONDITIONAL = re.compile(r"\b(if|once|when|won't|wont|can|could|would|will|unless|after)\b", re.I)
+
+
+# ---- overrules (design rule 22): the person lifts a rule for this message, through Claude --------
+
+def prompt(data):
+    """The person's last message, from the transcript; "" if there's none."""
+    path = (data or {}).get("transcript_path")
+    if not path or not Path(path).is_file():
+        return ""
+    last = ""
+    for line in Path(path).read_text(errors="replace").splitlines():
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("type") == "user" and is_prompt(entry):
+            content = (entry.get("message") or {}).get("content")
+            last = content if isinstance(content, str) else " ".join(
+                b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
+    return last
+
+
+def overrules_in(text):
+    """Record ids an `overrules: <id>` names in this text: in a fenced block or on a line of its own."""
+    found = []
+    for block in ledger.blocks_in(text):
+        found += re.findall(r"^\s*overrules:\s*`?([\w.-]+?)`?(?:\.md)?\s*$", block, re.M)
+    for line in ledger.FENCE.sub("", text).splitlines():
+        match = re.match(r"\s*`?overrules:\s*`?([\w.-]+?)`?(?:\.md)?\s*$", line)
+        if match:
+            found.append(match.group(1))
+    return found
+
+
+def overrules(data):
+    """The record ids Claude has overruled in this turn, with the person's word."""
+    return {record_id for text in texts(data) for record_id in overrules_in(text)}
+
+
+QUOTE = re.compile(r"[\"“”']([^\"“”']{12,})[\"“”']")
+
+
+def quotes_person(data):
+    """True if Claude, this turn, quoted the person's own words from this message (12+ characters)."""
+    said = " ".join(prompt(data).lower().split())
+    if not said:
+        return False
+    return any(" ".join(q.lower().split()) in said for text in texts(data) for q in QUOTE.findall(text))

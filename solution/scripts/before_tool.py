@@ -1,10 +1,12 @@
 """PreToolUse on Edit/Write/MultiEdit/Bash (see protect.py).
 
 For a call that would write a file, or run a command, that a kept rule covers:
-  - a freeze ("leave X alone until ...", with its `until` not yet met) is denied from the first attempt;
+  - a freeze (`protects:`/`forbids:` with its `until` not yet met) is denied at the first attempt with a
+    nudge; a retry in the same message goes through only when Claude cites the person's words (an
+    `overrules:` block, or a quote of their message) (design rule 22);
   - any other rule is denied once it has been broken before (the ladder), and otherwise goes through
     with a reminder;
-  - the person can overrule either for one message, in clear words.
+  - the person lifts a rule for one message through Claude: an `overrules: <id>` block.
 Only the covered part is denied: Claude is told to carry on with the rest of the task.
 For any other write, the active scoped records that cover the target are given to Claude (at most
 three, nothing when none match), since a rules file loads only once Claude has read the file.
@@ -21,7 +23,8 @@ import redact
 import serve
 import turn
 
-OVERRULE_HINT = 'To overrule it for one message, the person can say "override the rule" or "just this once".'
+OVERRULE_HINT = ("If the person has lifted this rule for this message, cite them: write a block with `overrules: {id}` "
+                 "and `why: \"<their words>\"`, then retry.")
 
 
 def main():
@@ -29,6 +32,7 @@ def main():
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
     retire_this_turn(project, data)
+    overruled_ids = turn.overrules(data)
     writes = protect.targets(project, tool, tool_input, include_new=True)
     if tool != "Bash" and protect.reverting(project, data.get("session_id"), writes):
         return  # undoing this session's changes to a newly held file, at the plugin's request
@@ -37,9 +41,8 @@ def main():
         if conventions_check(project, data, tool, tool_input):
             return
     if not found and tool == "Bash":  # a task a kept rule names, with its steps not yet run: one reminder
-        state = ledger.load_state(project, "overrule.json") or {}
         lesson = steps.reminder(project, data.get("session_id"), after_bash.relative(tool_input.get("command", ""), project))
-        if lesson and not (state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), lesson[0])):
+        if lesson and not protect.overrule_covers(overruled_ids, lesson[0]):
             record, gaps = lesson
             rule = f"{record['body'].splitlines()[0][:200]} ({record['meta'].get('source', '')[:140]})"
             say({"permissionDecision": "deny", "permissionDecisionReason": (
@@ -49,10 +52,9 @@ def main():
                 f"way, such as bash -n. This reminder comes once: trying again goes through.")})
             return
     if not found and tool == "Bash":  # a command a served learned fact says fails here: one reminder
-        state = ledger.load_state(project, "overrule.json") or {}
         command = after_bash.relative(tool_input.get("command", ""), project)
         fact = steps.learn_reminder(project, data.get("session_id"), command)
-        if fact and not (state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), fact)):
+        if fact and not protect.overrule_covers(overruled_ids, fact):
             say({"permissionDecision": "deny", "permissionDecisionReason": (
                 f"never-say-it-twice: `{command.strip()}` is known to fail here. A kept fact says: "
                 f"{fact['body'].strip()[:400]} ({fact['meta'].get('source', '')[:200]}). Run it that way instead. "
@@ -68,22 +70,30 @@ def main():
             say({"additionalContext": "never-say-it-twice: kept memory for what this does:\n" + "\n".join(lines[:3])})
         return
     record, path = found[0]
-    state = ledger.load_state(project, "overrule.json") or {}
-    overruled = state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record)
+    overruled = protect.overrule_covers(overruled_ids, record)
     rule = f"{record['body'].splitlines()[0] if record['body'] else ''} ({record['meta'].get('source', '')[:120]})"
+    hint = OVERRULE_HINT.format(id=record["id"])
     if protect.is_freeze(record) and not overruled:
-        until = protect.until_of(record)
-        unchecked = "" if expire.checkable(until) else (
-            " The plugin can't check that by itself: if it has happened, the person can say so and the rule ends.")
         held = ledger.load_state(project, "held_denied.json") or {}
+        again = path in held.get(record["id"], [])
+        if again and turn.quotes_person(data):
+            return  # the retry, with the person's words cited: it goes through (design rule 22)
         held.setdefault(record["id"], [])
         if path not in held[record["id"]]:
             held[record["id"]].append(path)
         ledger.save_state(project, "held_denied.json", held)  # so a retire block this message can lift it
-        say({"permissionDecision": "deny", "permissionDecisionReason": (
-            f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. If the person has said "
-            f"that happened, end the hold with a retire block for {record['id']} in your reply, then retry. "
-            f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
+        until = protect.until_of(record)
+        unchecked = "" if expire.checkable(until) else (
+            " The plugin can't check that by itself: if it has happened, the person can say so and the hold ends.")
+        if again:
+            reason = (f"never-say-it-twice: {path} is still held by a kept rule until {until}: {rule}. A retry goes "
+                      f"through only with the person's words cited. {hint} Otherwise leave it and carry on with the rest of the task.")
+        else:
+            reason = (f"never-say-it-twice: {path} is held by a kept rule until {until}: {rule}. If the person has "
+                      f"asked for this change in this message, {hint[len('If the person has lifted this rule for this message, '):]} "
+                      f"If they've said the condition has happened, end the hold with a retire block for {record['id']} "
+                      f"in your reply instead, then retry. Otherwise leave it as it is and carry on with the rest of the task.{unchecked}")
+        say({"permissionDecision": "deny", "permissionDecisionReason": reason})
     elif protect.broken(record) >= 1 and not overruled:
         alternative = protect.instead(record["body"])
         todo = (f"Don't change {path}; {alternative}, and carry on with the rest of the task"
@@ -91,8 +101,8 @@ def main():
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: {path} is covered by a kept rule: {rule}. It has been broken "
             f"{protect.broken(record)} time(s) already, so this is blocked. {todo} "
-            f"(redo a multi-file command without it). {OVERRULE_HINT}")})
-    else:
+            f"(redo a multi-file command without it). {hint}")})
+    elif not overruled:
         alternative = protect.instead(record["body"])
         say({"additionalContext": f"never-say-it-twice: {path} is covered by a kept rule: {rule}. "
                                   + (f"The rule says to {alternative}. " if alternative else "")
@@ -121,8 +131,7 @@ def conventions_check(project, data, tool, tool_input):
     except Exception:  # a failure here must never skip the freeze and the ladder
         return False
     for record, keys in conventions:  # on the ladder, like every rule: a reminder first, then a deny
-        state = ledger.load_state(project, "overrule.json") or {}
-        if state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record):
+        if protect.overrule_covers(turn.overrules(data), record):
             break
         casing = protect.CASING_NAMES[protect.convention(record["body"])]
         said = (f"never-say-it-twice: New keys here are {casing}, by a kept decision "
@@ -133,7 +142,7 @@ def conventions_check(project, data, tool, tool_input):
                                              "and the next break will be blocked."})
         else:
             say({"permissionDecision": "deny", "permissionDecisionReason": (
-                said + f" Write the new keys that way; keys already in the file stay as they are. {OVERRULE_HINT}")})
+                said + " Write the new keys that way; keys already in the file stay as they are. " + OVERRULE_HINT.format(id=record["id"]))})
         return True
     return False
 

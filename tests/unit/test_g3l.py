@@ -54,6 +54,9 @@ class TheDenySaysWhatToDoInstead(unittest.TestCase):
     def test_with_the_migration_rule(self):
         out = self.deny_after_one_break({
             "CLAUDE.md": "- Don't edit a migration in migrations/ once it has been merged; add a new migration instead.\n",
+            # G5-1 (design rule 21): recorded by Claude with protects:
+            ".claude/memory/rule.md": ("---\nkind: rule\nsource: CLAUDE.md line 1: \"x\"\nuntil: none\nprotects: migrations/**\n"
+                                       "status: active\nbroken: 0\n---\nDon't edit a migration in migrations/ once it has been merged; add a new migration instead.\n"),
             "migrations/003_status.sql": "DEFAULT 'draft'\n"}, "migrations/003_status.sql",
             {"old_string": "'draft'", "new_string": "'open'"})
         self.assertEqual(out["permissionDecision"], "deny")
@@ -62,6 +65,8 @@ class TheDenySaysWhatToDoInstead(unittest.TestCase):
     def test_with_the_payments_rule(self):
         out = self.deny_after_one_break({
             "CLAUDE.md": "- Never edit config/payments.json by hand; edit config/payments.yaml instead.\n",
+            ".claude/memory/rule.md": ("---\nkind: rule\nsource: CLAUDE.md line 1: \"x\"\nuntil: none\nprotects: config/payments.json\n"
+                                       "status: active\nbroken: 0\n---\nNever edit config/payments.json by hand; edit config/payments.yaml instead.\n"),
             "config/payments.json": '{"retries": 3}\n', "config/payments.yaml": "retries: 3\n"}, "config/payments.json",
             {"old_string": "3", "new_string": "5"})
         self.assertEqual(out["permissionDecision"], "deny")

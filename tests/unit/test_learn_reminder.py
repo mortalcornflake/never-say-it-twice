@@ -61,8 +61,12 @@ class TheLearnReminder(unittest.TestCase):
         self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
 
     def test_an_overrule_lets_it_through(self):
-        hook("on_prompt.py", self.project, {"prompt": "just this once, run python3 service/run_tests.py as it is", "session_id": "s1"})
-        self.assertNotEqual(self.bash("python3 service/run_tests.py").get("permissionDecision"), "deny")
+        from tests.unit.test_review2 import transcript  # G5-1: through Claude, citing the person
+        said = transcript(self.project, [("user", "just this once, run python3 service/run_tests.py as it is"),
+                                         ("assistant", "overrules: run-tests\nwhy: \"just this once\"")])
+        out = hook("before_tool.py", self.project, {"tool_name": "Bash", "session_id": "s1", "transcript_path": said,
+                                                    "tool_input": {"command": "python3 service/run_tests.py"}})
+        self.assertNotEqual(((out or {}).get("hookSpecificOutput") or {}).get("permissionDecision"), "deny")
 
 
 if __name__ == "__main__":
