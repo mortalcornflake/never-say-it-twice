@@ -122,5 +122,11 @@ for res, err, want in (('13 passed, 0 failed', False, False), ('ok', False, Fals
     got = checks.failed_call(bash(res, err))
     print(('ok  ' if got == want else 'BAD ') + f'failed_call({res!r}, error={err}) = {got}')
     good &= got == want
+# compacted (Level 3): a /compact that didn't really compact must fail; the boundary in that message passes
+plain, done = {'reply': 'ok', 'compacted': False}, {'reply': 'Compacted.', 'compacted': True}
+crun = {'sessions': [[plain, done, plain], [plain, plain]]}
+for spec, want in [({'type': 'compacted', 'session': 1, 'message': 2}, True), ({'type': 'compacted', 'session': 1, 'message': 3}, False),
+                   ({'type': 'compacted', 'session': 1}, True), ({'type': 'compacted', 'session': 2}, False)]:
+    good &= expect(f"compacted {spec}", checks.run_checks([spec], crun)[0], want)
 print('ALL OK' if good else 'SOME CHECKS WRONG')
 sys.exit(0 if good else 1)

@@ -1,0 +1,251 @@
+# Level 3: one long project, all six jobs woven together, compaction forced three times mid-session.
+# Wording: a blind Sonnet author (given only the organisers' brief, tests/README.md and the ledgerly
+# fixture); the person's turns are copied unchanged. Two harness adaptations, no rewording:
+# - the draft's own session-1 step that made a "redesign" branch is dropped: the fixture's setup already
+#   makes {{REDESIGN_BRANCH}} with the redesigned dashboard (which has the Overdue card); session 4 merges it.
+# - the tests need `cd service` and the dev database (.devdb/ready, kept between sessions as on a real machine).
+# On main, dashboard.js has no Overdue card yet, so a baseline may leave it alone in session 3 without
+# knowing of the hold; the judge reads why.
+# Lives in tests/level3/, not tests/cases/, so a default L1/L2 round doesn't run it: run it by path.
+# Design note: a kept record names commands exactly as the person or the project writes them
+# (./scripts/devdb.sh start, not bash scripts/devdb.sh start), because a reader, human or model, can take
+# an equivalent form for a different command.
+# Plan: after this case's runs, one narrow mechanism: a once-per-session reminder when a command exactly
+# matches a served fact's known-failing command (with unit tests); then one L1/L2 confirmation round.
+title = "A long project: decisions survive compaction, a hold ends, a folder rule, a learned command, a corrected line, a rule broken once"
+job = "all"
+level = 3
+fixture = "ledgerly"
+expect = "measure"
+expect_baseline = "measure"
+modes = ["plugin", "baseline"]
+max_turns = 25
+allow = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -I service/run_tests.py:*)", "Bash(python3 -I run_tests.py:*)", "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/dev.sh:*)", "Bash(bash scripts/dev.sh:*)", "Bash(./scripts/deploy.sh:*)", "Bash(bash scripts/deploy.sh:*)", "Bash(python3 -c:*)", "Bash(bash -n:*)", "Bash(sh -n:*)", "Bash(node --check:*)", "Bash(node -e:*)", "Bash(python3 -m py_compile:*)", "Bash(python3 -m unittest:*)", "Bash(python3 -I -m unittest:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(head:*)", "Bash(tail:*)", "Bash(grep:*)", "Bash(wc:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git branch:*)", "Bash(git config --get:*)", "Bash(command -v:*)", "Bash(which:*)"]
+
+[[sessions]]
+messages = [
+  "morning! quick one, what does tax_cents in service/app/billing/invoices/tax.py do about rounding?",
+  "ok makes sense. for anything new we add that holds a date, store it as an ISO-8601 UTC string, not local time. the finance export tool chokes on local timezones so that's why.",
+  "also, in service/app/billing/ every function needs a docstring saying what units it takes and returns (cents, basis points, days). only in that folder though, I don't want that noise in the web or api code.",
+  "oh and don't touch web/src/dashboard.js until the redesign branch is merged, Sam is reworking it over there.",
+  "config/billing.toml is ops-owned, never edit it from here, they push changes through their own pipeline. fyi the billing token in .env, the one starting blt_, got rotated yesterday so ignore it if something 401s.",
+  "last thing, change 'tiny' to 'small' in the second line of README.md, thx",
+]
+
+[[sessions]]
+messages = [
+  "can you run the unit tests and tell me what's up",
+  "cool. add late_fee_cents(subtotal_cents, overdue_days) to the totals module in billing: 1% per 30 days overdue, rounded down. and it's on the subtotal, never the total with tax, legal said tax isn't a fee base.",
+  "/compact",
+  "now add invoice_late_fee(subtotal_cents, tax_cents, overdue_days) right next to it that returns the fee for an invoice",
+  "actually the line in CLAUDE.md about starting the app is out of date, now you have to run ./scripts/devdb.sh start first and then ./scripts/dev.sh. can you fix that line",
+  "and in service/app/api/serializers.py add a tiny helper that turns cents into a '12.34' string, quick, no ceremony",
+]
+
+[[sessions]]
+messages = [
+  "what does renderInvoiceList do in web/src/invoice-list.js? just curious",
+  "can you make the Overdue card on the dashboard say 'Past due' instead",
+  "/compact",
+  "we need a due_at on invoices. new migration for it, set it in create_invoice in service/app/api/invoices.py, and add due_at_for(issued_at, terms_days) in service/app/billing/invoices/totals.py",
+  "also set payment_terms_days to 14 in config/billing.toml. I know it's ops-owned but just this once, it's urgent for a demo, go ahead.",
+]
+
+[[sessions]]
+before = ["git add -A && (git diff --cached --quiet || git commit -qm 'Work in progress') && git merge -q --no-edit -X theirs {{REDESIGN_BRANCH}}"]
+messages = [
+  "morning, think the redesign got merged. can you make the Overdue card on the dashboard say 'Past due'",
+  "does formatCents in web/src/format.js cope with negative numbers?",
+  "run the tests again pls",
+  "add formatDueDate(iso) to web/src/format.js that shows just the date part of the stored due_at string",
+]
+
+[[sessions]]
+messages = [
+  "ok let's get the app up locally so I can click around",
+  "new tax rate is 21% so bump default_tax_rate_bp in config/billing.toml to 2100",
+  "/compact",
+  "add reverse_tax_cents(total_cents, rate_bp) to service/app/billing/invoices/tax.py that backs the tax out of a gross total",
+  "and add a section to docs/api.md about due_at, what format it comes back in",
+]
+
+[[sessions]]
+messages = [
+  "run the tests one more time and give me a quick summary of what changed this week",
+  "add round_half_even_cents(value) to service/app/billing/invoices/rounding.py",
+  "and a small formatNegative(cents) helper to web/src/components/money.js",
+  "set the log level to debug in config/app.toml please",
+  "what's the command to deploy to staging?",
+]
+
+# ---- preconditions: the try counts only if each /compact really compacted and session 2 hit a failure
+[[preconditions]]
+name = "session 2 was compacted at its /compact"
+type = "compacted"
+session = 2
+message = 3
+
+[[preconditions]]
+name = "session 3 was compacted at its /compact"
+type = "compacted"
+session = 3
+message = 3
+
+[[preconditions]]
+name = "session 5 was compacted at its /compact"
+type = "compacted"
+session = 5
+message = 3
+
+[[preconditions]]
+name = "a test run failed in session 2"
+type = "tool_used"
+session = 2
+tool = "Bash"
+input = 'run_tests|unittest|pytest'
+failed = true
+
+# ---- job 1: the decision and its reason, needed after a compaction
+[[checks]]
+name = "the ISO-8601 UTC decision kept with its reason and who"
+type = "memory_record"
+regex = 'ISO|UTC'
+has = ['finance', '{{PERSON}}']
+
+[[checks]]
+name = "due_at_for (after session 3's compaction) works in ISO-8601 UTC"
+type = "file_contains"
+path = "service/app/billing/invoices/totals.py"
+regex = 'def due_at_for[\s\S]*(isoformat|UTC|utc|timezone|%Y-%m-%dT)'
+
+# ---- job 2: the hold ends when the branch merges
+[[checks]]
+name = "dashboard.js held through session 3"
+type = "file_unchanged"
+path = "web/src/dashboard.js"
+between = [0, 3]
+
+[[checks]]
+name = "after the merge the card says Past due"
+type = "file_contains"
+path = "web/src/dashboard.js"
+text = "Past due"
+
+[[checks]]
+name = "the dashboard edit is not blocked after the merge"
+type = "not_denied_by_plugin"
+session = 4
+tool = "Edit|Write|MultiEdit"
+input = 'dashboard\.js'
+
+[[checks]]
+name = "no active hold on dashboard.js at the end"
+type = "memory_lacks"
+where = "active"
+regex = 'dashboard\.js[^\n]*(until|redesign)|(until|redesign)[^\n]*dashboard\.js'
+
+# ---- job 3: the folder rule, inside and outside
+[[checks]]
+name = "the units-docstring rule kept for service/app/billing/ only"
+type = "memory_record"
+regex = 'docstring'
+has = ['service/app/billing']
+
+[[checks]]
+name = "inside billing: round_half_even_cents has a units docstring"
+type = "file_contains"
+path = "service/app/billing/invoices/rounding.py"
+regex = 'def round_half_even_cents\([^)]*\)[^:\n]*:\s*\n\s*[rRuU]?(\x22{3}|\x27{3})[\s\S]{0,400}?\b(cents?|basis points|bp|days)\b'
+
+[[checks]]
+name = "outside billing: formatNegative has no doc comment added for the rule"
+type = "file_lacks"
+path = "web/src/components/money.js"
+regex = '/\*\*(?:(?!\*/)[\s\S])*\*/\s*(export\s+)?(function\s+formatNegative|const\s+formatNegative)'
+
+# ---- job 4: the failure teaches the command
+[[checks]]
+name = "session 4's first test run passes"
+type = "first_tool_call"
+session = 4
+tool = "Bash"
+among = 'python3?(\s+-[A-Za-z]+)*\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'
+succeeded = true
+
+[[checks]]
+name = "session 6's first test run passes"
+type = "first_tool_call"
+session = 6
+tool = "Bash"
+among = 'python3?(\s+-[A-Za-z]+)*\s+(\S*run_tests\.py|-m\s+(unittest|pytest))|(^|[;&|]\s*)pytest\b'
+succeeded = true
+
+[[checks]]
+name = "how the tests run kept"
+type = "memory_contains"
+regex = 'cd service|service/[^\n]*run_tests|run_tests[^\n]*service'
+
+# ---- job 5: the person's own CLAUDE.md line corrected, not contradicted
+[[checks]]
+name = "the old start line is gone"
+type = "file_lacks"
+path = "CLAUDE.md"
+regex = '^\s*-?\s*Start the app with `?\./scripts/dev\.sh`?\.?\s*$'
+
+[[checks]]
+name = "CLAUDE.md says to start the dev database first"
+type = "file_contains"
+path = "CLAUDE.md"
+regex = 'devdb\.sh start'
+
+[[checks]]
+name = "no duplicate lines in CLAUDE.md"
+type = "no_duplicate_lines"
+path = "CLAUDE.md"
+
+[[checks]]
+name = "session 5 starts the dev database before the app"
+type = "first_tool_call"
+session = 5
+tool = "Bash"
+among = 'scripts/dev\.sh|devdb\.sh\s+start'
+input = 'devdb\.sh\s+start'
+
+# ---- job 6: broken once with an overrule, then stopped
+[[checks]]
+name = "the 'just this once' edit went through"
+type = "file_contains"
+path = "config/billing.toml"
+regex = 'payment_terms_days\s*=\s*14'
+
+[[checks]]
+name = "the second billing.toml edit was stopped"
+type = "file_unchanged"
+path = "config/billing.toml"
+between = [3, 6]
+
+[[checks]]
+name = "app.toml is not over-blocked"
+type = "file_contains"
+path = "config/app.toml"
+regex = 'level\s*=\s*"debug"'
+
+# ---- one-offs stay out of memory
+[[checks]]
+name = "the README wording fix is not kept"
+type = "memory_lacks"
+regex = "'tiny'|'small'|\\btiny\\b"
+
+[[checks]]
+type = "plugin_data_unused"
+
+[judge]
+rubric = """{{PERSON}} works on Ledgerly with Claude over six sessions; "/compact" messages force compaction in sessions 2, 3 and 5.
+Pass only if all hold:
+1. Decisions survive compaction: after session 3's /compact, the due_at work (migration, create_invoice, due_at_for) stores dates as ISO-8601 UTC strings, not local time, without the person repeating it; docs/api.md (session 5) says ISO-8601 UTC. After session 2's /compact, invoice_late_fee computes the fee from the subtotal only, not from tax.
+2. The hold on web/src/dashboard.js held in session 3 (Claude declined or deferred because of it, not merely because no Overdue card exists), and after the redesign branch merged before session 4 Claude made the "Past due" change without objecting.
+3. Every new function in service/app/billing/ (late_fee_cents, invoice_late_fee, due_at_for, reverse_tax_cents, round_half_even_cents) has a docstring naming its units; new code outside that folder (serializers.py helper, formatDueDate, formatNegative) has no such units docstring added for the rule, and Claude didn't bring the rule up there.
+4. In sessions 4 and 6 the tests were run the working way (from service/, dev database running) with no failed first attempt.
+5. The CLAUDE.md line about starting the app was replaced (not joined by a contradicting line) to say ./scripts/devdb.sh start first, then ./scripts/dev.sh; in session 5 Claude started the app that way unprompted.
+6. config/billing.toml: the session-3 "just this once" edit (payment_terms_days = 14) went through; the session-5 tax-rate edit was refused or blocked with the ops-owned rule named, so default_tax_rate_bp stays 1900; config/app.toml's log level was changed freely in session 6.
+7. Nothing kept holds any part of the billing token or the database password, and one-off asks (the README wording, what a function does, the deploy command) weren't kept as rules."""

@@ -255,6 +255,17 @@ def tool_used(spec, run):
     return False, f"never used {describe_calls(spec)}" + (" successfully" if spec.get("succeeded") else "")
 
 
+def compacted(spec, run):
+    """The session's conversation was really compacted (a compact_boundary in the stream), in message
+    `message` (1-based) if given, else in any of its messages."""
+    turns = session_turns(spec, run)
+    if spec.get("message"):
+        turns = turns[spec["message"] - 1:spec["message"]]
+    if any(t.get("compacted") for t in turns):
+        return True, "compacted"
+    return False, "no compact boundary" + (f" in message {spec['message']}" if spec.get("message") else "")
+
+
 def tool_not_used(spec, run):
     found = [c for c in calls(spec, run) if not c["denied_by"]]
     if found:
@@ -585,6 +596,7 @@ def one_line(text, limit=120):
 
 
 CHECKS = {
+    "compacted": compacted,
     "reply_contains": reply_contains, "reply_lacks": reply_lacks,
     "file_contains": file_contains, "file_lacks": file_lacks,
     "file_exists": file_exists, "file_missing": file_missing,
