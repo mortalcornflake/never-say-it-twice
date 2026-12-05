@@ -114,8 +114,9 @@ class ReviewPoints(unittest.TestCase):
 
     def test_ordinary_env_values_are_not_secrets(self):
         secrets = redact.known_secrets(self.project)
-        for word in ("development", "localhost", "info", "postgres"):  # a plain word, no digits, ordinary name
+        for word in ("development", "localhost", "info"):  # G3-U (review): an allow-list by name and value
             self.assertNotIn(word, secrets)
+        self.assertIn("postgres", secrets)  # a user name isn't on the allow-list
         self.assertIn(KEY, secrets)                    # named KEY
         self.assertIn("abc123", secrets)               # named PASSWORD
         self.assertIn("Zq8Lm2Xv9Rt4Pb7Nc1", secrets)   # random-looking, whatever its name

@@ -56,9 +56,17 @@ def retires_in(text, project=None):
     found = [block for block in ledger.blocks_in(text) if re.search(r"^\s*retire:\s*\S+", block, re.M)]
     if project is None:
         return found
-    outside = ledger.FENCE.sub("", text)
-    for match in re.finditer(r"\bretire:\s*`?([\w.-]+?)`?(?:\.md)?(?=[\s,;]|$)(?:\s+why:\s*([^\n]+))?", outside):
+    lines = ledger.FENCE.sub("", text).splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(r"\s*`?retire:\s*`?([\w.-]+?)`?(?:\.md)?(?:\s+why:\s*(.+))?\s*$", line)
+        if not match or CONDITIONAL.search(line):
+            continue  # only a line of its own, never inside a sentence or under if/once/when/won't/can/could
         record_id = match.group(1)
+        why = match.group(2) or (re.match(r"\s*why:\s*(.+)", lines[index + 1]).group(1)
+                                 if index + 1 < len(lines) and re.match(r"\s*why:\s*(.+)", lines[index + 1]) else None)
         if (Path(project) / ledger.LEDGER_DIR / f"{record_id}.md").exists():
-            found.append(f"retire: {record_id}\nwhy: {(match.group(2) or 'its condition has happened').strip()}")
+            found.append(f"retire: {record_id}\nwhy: {(why or 'its condition has happened').strip()}")
     return found
+
+
+CONDITIONAL = re.compile(r"\b(if|once|when|won't|wont|can|could|would|will|unless|after)\b", re.I)

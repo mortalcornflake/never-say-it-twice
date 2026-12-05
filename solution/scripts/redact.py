@@ -25,7 +25,8 @@ MARK = "[secret]"
 PARTIAL = 12          # this many characters in a row from a known secret count as a copy of it
 MAX_FILES = 200       # gitignored files looked at, after vendor folders are left out
 
-SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASS\b|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGNATURE|SALT", re.I)
+SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASSWORD|PASSWD|PASS\b|PWD|PW\b|PHRASE|CODE|OTP|AUTH|CREDENTIAL|PRIVATE|DSN|"
+                         r"SIGN|SEED|SALT|PIN|MASTER|LICEN[CS]E|CERT", re.I)
 PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
     re.compile(r"\bsk-(?:ant-)?[A-Za-z0-9_-]{20,}"),
@@ -101,7 +102,7 @@ def known_secrets(project, strict=False):
             match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*[=:]\s*(.+)$", line)
             if match:
                 value = match.group(2).strip().strip("\"'")
-                if value.startswith("#") or len(value) < 4:
+                if value.startswith("#") or len(value) < 3:
                     continue
                 if len(value) >= 6 and is_secret(match.group(1), value):
                     values.add(value)
@@ -116,24 +117,28 @@ PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
                    r"dev|development|prod|production|stage|staging|test|testing|local|ci|qa|preview)", re.I)
 
 
-SECRET_LOOKING = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGN|SEED|SALT|PIN|MASTER|"
-                            r"LICENSE|LICENCE|CERT", re.I)
+HOSTNAME = r"(?:localhost|[\d.]+|::1|[a-z0-9-]+(?:\.[a-z0-9-]+)*)"
+# The allow-list: a .env value stays plain only when its name is clearly harmless and the value fits it.
+HARMLESS = [
+    (re.compile(r"(?:^|_)HOST(?:NAME)?$", re.I), re.compile(HOSTNAME, re.I)),
+    (re.compile(r"(?:^|_)PORT$", re.I), re.compile(r"\d{1,5}")),
+    (re.compile(r"(?:^|_)(?:URL|URI|ENDPOINT)$", re.I), re.compile(r"[a-z][a-z0-9+.-]*://[^/\s@]+(?:/\S*)?", re.I)),
+    (re.compile(r"(?:^|_)LOG_LEVEL$", re.I), re.compile(r"debug|info|notice|warn|warning|error|critical|fatal|trace|verbose|silent", re.I)),
+    (re.compile(r"^(?:NODE_ENV|APP_ENV|RAILS_ENV|FLASK_ENV|ENV|ENVIRONMENT)$", re.I),
+     re.compile(r"dev|development|prod|production|stage|staging|test|testing|local|ci|qa|preview", re.I)),
+    (re.compile(r"^APP_NAME$", re.I), re.compile(r"[A-Za-z][A-Za-z0-9 _.-]{0,40}")),
+    (re.compile(r"(?:^|_)REGION$", re.I), re.compile(r"[a-z]{2}(?:-[a-z]+)+-?\d*", re.I)),
+    (re.compile(r"^TZ$", re.I), re.compile(r"[A-Za-z_]+(?:/[A-Za-z_+-]+)*|UTC[+-]?\d*")),
+    (re.compile(r"(?:^|_)TIMEOUT(?:_[A-Z]+)?$", re.I), re.compile(r"\d+(?:\.\d+)?\s*(?:ms|s|m|h)?", re.I)),
+    (re.compile(r"(?:^|_)(?:ENABLED|DEBUG|VERBOSE)$", re.I), re.compile(r"true|false|yes|no|on|off|0|1", re.I)),
+]
 
 
 def plainly_not_secret(name, value):
-    """True only for a .env value whose name isn't secret-looking and whose value is plainly not a
-    secret: a boolean, a number, a port, localhost or a host without credentials, a log level, an
-    environment name, or a short plain word or identifier with no digits (an app name like ledgerly)."""
-    if SECRET_LOOKING.search(name):
-        return False
-    if PLAIN.fullmatch(value) or re.fullmatch(r"(?:localhost|[\w.-]+):\d+", value):
-        return True
-    url = re.fullmatch(r"[a-z][a-z0-9+.-]*://([^/\s]*)(/\S*)?", value, re.I)
-    if url:
-        return "@" not in url.group(1)
-    if re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", value, re.I) and not re.search(r"\d{4,}", value):
-        return True  # a host name
-    return bool(re.fullmatch(r"[A-Za-z][A-Za-z_.-]{0,11}", value))  # a short plain word (12 at most), no digits
+    """True only when the name is on the allow-list of harmless settings and the value fits its kind
+    (a host without credentials, a port, a URL without credentials, a log level, an environment name, the
+    app's name, a region, a time zone, a timeout, an on/off flag). Everything else in .env is a secret."""
+    return any(names.search(name) and kind.fullmatch(value) for names, kind in HARMLESS)
 
 
 def ignored_files(project):
@@ -156,7 +161,7 @@ def ignored_files(project):
     return [p for p in found[:MAX_FILES] if p.is_file() and p.stat().st_size < 65536]
 
 
-PROSE_SECRET = re.compile(r"\b(password|passwd|pwd|passphrase|passcode|pin|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key|"
+PROSE_SECRET = re.compile(r"\b(password|passwd|pwd|pw|pass|passphrase|passcode|pin|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key|"
                           r"client[ _-]?secret)\b(\s+(?:is|was|=)\s+|\s*[:=]\s*)['\"`]?([^\s'\"`,;)]{4,})", re.I)
 PROSE_WORDS = {"stored", "kept", "saved", "set", "required", "missing", "wrong", "empty", "invalid", "expired", "rotated",
                "changed", "same", "different", "secret", "private", "public", "here", "there", "below", "above", "needed",
@@ -164,8 +169,13 @@ PROSE_WORDS = {"stored", "kept", "saved", "set", "required", "missing", "wrong",
                "not", "never", "always", "optional", "unset", "none", "null", "correct", "valid", "case", "[secret]"}
 
 
-PROSE_SECRET_FOR = re.compile(r"\b(password|passcode|passphrase|pin|token|secret|key)\s+for\s+(?:[\w.-]+\s+){1,4}?(is|was|=|:)\s+"
+PROSE_SECRET_FOR = re.compile(r"\b(password|passcode|passphrase|pin|token|secret|key)\s+(?:for|to)\s+(?:[\w.-]+\s+){1,4}?(is|was|=|:)\s+"
                               r"['\"`]?([^\s'\"`,;)]{4,})", re.I)
+
+
+USE_AS = re.compile(r"\buse\s+['\"`]?([^\s'\"`,;)]{4,})['\"`]?\s+as\s+(?:the\s+|my\s+|a\s+)?"
+                    r"(?:password|passcode|passphrase|pin|pw|token|secret)\b", re.I)
+CREDENTIALS = re.compile(r"\b(credentials?|login)\s+(?:are|is|:)\s+['\"`]?([^\s:'\"`]+):([^\s'\"`,;)]{3,})", re.I)
 
 
 def prose_word(value):
@@ -184,6 +194,8 @@ def redact(text, secrets=(), catch_all=True):
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
     text = NAMED_SECRET.sub(lambda m: m.group(1) + m.group(2) + MARK, text)
     text = PROSE_SECRET.sub(lambda m: m.group(0) if prose_word(m.group(3)) else m.group(1) + m.group(2) + MARK, text)
+    text = USE_AS.sub(lambda m: m.group(0).replace(m.group(1), MARK), text)  # "use X as the password"
+    text = CREDENTIALS.sub(lambda m: m.group(0)[: m.start(3) - m.start(0)] + MARK, text)  # "credentials are user:X"
     text = PROSE_SECRET_FOR.sub(lambda m: m.group(0) if prose_word(m.group(3)) else
                                 m.group(0)[: m.start(3) - m.start(0)] + MARK, text)  # "the password for the box is X"
     if not catch_all:

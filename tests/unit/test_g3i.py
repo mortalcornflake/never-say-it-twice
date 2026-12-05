@@ -88,7 +88,8 @@ class AHoldNamedOnlyInTheBody(unittest.TestCase):
                 "Do not change the serializers, dashboard, tests, or seed script before the rollout next week;",
                 "Do not change the serializers in service/app/api/serializers.py yet;")
             line = serve.line_for(record_at(project, "hold", text))
-            self.assertIn("(adding new code beside the existing code is fine)", line)
+            # G3-U (review): the note only for holds naming specific files; this one holds a folder (applies)
+            self.assertNotIn("(adding new code beside the existing code is fine)", line)
         finally:
             holder.cleanup()
 

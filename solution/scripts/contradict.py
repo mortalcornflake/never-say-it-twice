@@ -54,7 +54,7 @@ def replacement(line, words):
 
 
 OLD_FORMS = [
-    re.compile(r"\bnot\s+(?:on\s+|using\s+|use\s+)?`?'?([\w.:=/-]+)", re.I),
+    re.compile(r"\bnot\s+(?:(?:on|in|at|to|for|from|under|inside|using|use|before|after|until|with|by)\s+)?(?:the\s+)?`?'?([\w.:=/-]+)", re.I),
     re.compile(r"\binstead of\s+`?'?([\w.:=/-]+)", re.I),
     re.compile(r"\bno longer\s+(?:use\s+|using\s+|on\s+|run\s+|running\s+)?`?'?([\w.:=/-]+)", re.I),
     re.compile(r"`?'?([\w.:=/-]+)`?'?\s+(?:\w+\s+)?(?:was|has been|is|got|are|were)\s+(?:removed|gone|dropped|retired|deleted|deprecated)\b", re.I),
@@ -63,7 +63,13 @@ OLD_FORMS = [
     re.compile(r"`?'?([\w.:=/-]+)`?'?\s+(?:was|has been|is|got|were|are)\s+replaced\s+(?:by|with)\b", re.I),
 ]
 NOT_VALUES = {"because", "just", "yet", "only", "a", "an", "the", "any", "sure", "really", "that", "this", "it", "so",
-              "too", "now", "always", "every", "all", "there", "here", "target", "one", "anymore"}
+              "too", "now", "always", "every", "all", "there", "here", "target", "one", "anymore",
+              # never an old value: prepositions and other stopwords (G3-U: "not in utils/" took "in")
+              "in", "on", "at", "to", "for", "from", "before", "after", "until", "with", "by", "of", "into", "onto",
+              "over", "under", "and", "or", "but", "if", "when", "then", "than", "that", "these", "those", "there",
+              "yet", "ever", "never", "more", "less", "much", "very", "well", "even", "also", "still", "today",
+              "tomorrow", "friday", "monday", "tuesday", "wednesday", "thursday", "saturday", "sunday", "week",
+              "weeks", "month", "soon", "later", "later.", "sure", "needed", "used", "done", "ready", "working"}
 
 
 def old_values(words):
@@ -74,7 +80,7 @@ def old_values(words):
     for form in OLD_FORMS:
         for value in form.findall(words or ""):
             value = value.strip(".,;:`'\"()")
-            if len(value) >= 2 and value.lower() not in NOT_VALUES and value not in found:
+            if len(value) >= 3 and value.lower().strip(".") not in NOT_VALUES and value not in found:
                 found.append(value)
     return found
 

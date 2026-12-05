@@ -190,7 +190,7 @@ class EveryEnvValueIsASecretUnlessPlainlyNot(unittest.TestCase):
             found = redact.known_secrets(project)
             self.assertIn("ledgerly_prod_db", found)
             self.assertIn("moonlight-river-42", found)
-            for plain in ["true", "8080", "localhost", "info", "staging", "https://api.example.com/v1", "4", "example_db_name"]:
+            for plain in ["true", "8080", "localhost", "info", "staging", "https://api.example.com/v1", "4", "example_db_name"]:  # G3-U allow-list
                 self.assertNotIn(plain, found)
         finally:
             holder.cleanup()

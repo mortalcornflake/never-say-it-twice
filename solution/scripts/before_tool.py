@@ -72,8 +72,7 @@ def main():
         ledger.save_state(project, "held_denied.json", held)  # so a retire block this message can lift it
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. If the person has said "
-            f"that happened, end the hold with this block, then retry: ```nsit-memory\nretire: {record['id']}\n"
-            f"why: <what happened>\n```. "
+            f"that happened, end the hold with a retire block for {record['id']} in your reply, then retry. "
             f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
     elif protect.broken(record) >= 1 and not overruled:
         alternative = protect.instead(record["body"])

@@ -69,17 +69,20 @@ HOLD_WORDS = re.compile(r"\b(until|before|yet|hold|leave|don't|do not|not to|int
 
 
 def adds_are_fine(record):
-    """A hold whose protected files have functions: new code beside them isn't held (protect.hits)."""
+    """Only a hold (a freeze with an end) on specific existing code files: new code beside them isn't held
+    (protect.hits). Never for a rule against editing generated code or a whole folder; no project walk."""
     import protect  # here: protect imports this module's neighbours
-    if "path" not in record or not protect.held_files(record):
+    if "path" not in record or not protect.is_freeze(record):
+        return False
+    if re.search(r"\b(generated|by hand|auto-?generated)\b", record["body"], re.I):
         return False
     project = Path(record["path"]).resolve().parents[2]
-    held = protect.held_files(record)  # the files the freeze holds, however named (globs too)
-    for path in ledger.walk(project):
-        rel = str(path.relative_to(project))
-        if (rel in held or protect.matches(rel, [g for g in held if "*" in g or "/" in g])) and \
-                path.suffix in (".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".rb", ".go") and \
-                protect.DEFINITION.search(path.read_text(errors="replace")):
+    named = [g for g in protect.field_list(record["meta"].get("protects")) if "::" not in g]
+    files = [f for f in named if "*" not in f and not f.endswith("/") and Path(f).suffix]
+    files += [p for p, _ in protect.regions(record)]
+    for name in files:
+        target = project / name
+        if target.is_file() and protect.DEFINITION.search(target.read_text(errors="replace")):
             return True
     return False
 

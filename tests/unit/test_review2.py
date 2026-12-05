@@ -134,7 +134,7 @@ class OnlyADirectObjectIsProtected(unittest.TestCase):
 
     def test_commands(self):
         self.assertEqual(protect.forbidden_commands("Don't run npm test without the db."), [])
-        [pattern] = protect.forbidden_commands("Don't run git push --force on main.")
+        [pattern] = protect.forbidden_commands("Don't run git push --force on main.", branch="main")  # G3-U: on main only
         self.assertRegex("git push --force", pattern)
 
 
@@ -307,8 +307,7 @@ class AHoldWithoutAnEnd(unittest.TestCase):
                                         "service/app/api/serializers.py": "def invoice_to_dict(i):\n    return {}\n"})
         try:
             record = ledger.records(project)[0]
-            self.assertTrue(protect.is_freeze(record))
-            self.assertIn("(adding new code beside the existing code is fine)", serve.line_for(record))
+            self.assertFalse(protect.is_freeze(record))  # G3-U (review): protects: with until: none is the ladder
         finally:
             holder.cleanup()
 
@@ -383,7 +382,7 @@ class ABareRetireLineCounts(unittest.TestCase):
 
     def test_a_bare_line_retires_mid_turn(self):
         path = transcript(self.project, [("user", "sandbox account is approved now. Add timeout_seconds = 30"),
-            ("assistant", "Your approval ends the hold, so I'm retiring it:  retire: billing-toml-hold why: Maria confirmed it.")])
+            ("assistant", "Your approval ends the hold, so I'm retiring it:\nretire: billing-toml-hold why: Maria confirmed it.")])  # G3-U: a line of its own
         self.assertNotEqual(self.edit(path).get("permissionDecision"), "deny")
 
     def test_a_bare_line_naming_no_record_does_nothing(self):
@@ -391,7 +390,7 @@ class ABareRetireLineCounts(unittest.TestCase):
         self.assertEqual(self.edit(path).get("permissionDecision"), "deny")
 
     def test_the_deny_and_the_note_show_the_fenced_form(self):
-        self.assertIn("```nsit-memory\nretire: billing-toml-hold", self.edit()["permissionDecisionReason"])
+        self.assertIn("retire block for billing-toml-hold", self.edit()["permissionDecisionReason"])  # G3-U: in words
         note = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now"})
         self.assertIn("```nsit-memory\nretire: billing-toml-hold", note["hookSpecificOutput"]["additionalContext"])
 

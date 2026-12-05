@@ -156,7 +156,19 @@ PLACE = re.compile(r"\s*`?\s+(?:in|on|during|inside|within|for)\s+(?:the\s+)?(?:
                    r"pipelines?|docker|containers?|release(?:\s+builds?)?|deploys?|the\s+server|servers?)\b", re.I)
 
 
-def forbidden_commands(text):
+BRANCH_PLACE = re.compile(r"\bon\s+(?:the\s+)?(?:(main|master|develop|trunk)\b(?!\s+\w+\s+branch)|([\w./-]+)\s+branch\b|"
+                          r"((?:\w+\s+)?branches)\b)", re.I)
+
+
+def current_branch(project):
+    try:
+        return subprocess.run(["git", "branch", "--show-current"], cwd=project, capture_output=True, text=True,
+                              timeout=5).stdout.strip() or None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def forbidden_commands(text, branch=None):
     """Regexes for the shell commands a text forbids."""
     found = []
     lowered = text.lower()
@@ -171,6 +183,11 @@ def forbidden_commands(text):
                 continue  # "don't run npm install in CI": a rule for somewhere else, not for here
             if re.search(r"\bwithout\b", (plain or "") + " " + text[match.end():match.end() + 80].split(".")[0], re.I):
                 continue  # "don't run npm test without the db": a condition, not a ban
+            place = BRANCH_PLACE.search((plain or "") + " " + text[match.end():match.end() + 80].split(".")[0])
+            if place:  # a branch is a condition: only on that branch, and never for "shared branches" and the like
+                named = place.group(1) or place.group(2)
+                if not named or branch is None or named.lower() != branch.lower():
+                    continue
             command = quoted.strip() if quoted else COMMAND_END.sub("", plain.strip()).strip()
             if command and not PATHS.fullmatch(command) and command.split()[0].lower() not in NOT_COMMANDS:
                 found.append(command_pattern(command))
@@ -212,10 +229,7 @@ def is_freeze(record):
     decision kept with `protects:` and an until: "don't change anything yet, I'll sort the rollout next
     week") is a protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
     explicit = bool(field_list(record["meta"].get("protects")))
-    if explicit and not until_of(record):
-        # a record naming protected files is a hold even with until: none (its end is the person's word),
-        # unless it's a standing rule ("never edit X by hand"), which stays on the ladder
-        return record["meta"].get("kind", "").lower() != "rule" or bool(HOLD_WORDS.search(record["body"]))
+    # G3-U (review): protects: with until: none is a reminder-then-deny rule (the ladder), not a freeze
     return bool(until_of(record)) and (explicit or bool(FORBIDS.search(record["body"])))
 
 
@@ -309,24 +323,25 @@ def region_hits(project, tool, tool_input):
     return found
 
 
-def forbidden(record):
+def forbidden(record, branch=None):
     explicit = field_list(record["meta"].get("forbids"))
     if explicit:
         return [command_pattern(c) for c in explicit]
     if record["meta"].get("kind", "").lower() == "rule":
-        return forbidden_commands(record["body"])
+        return forbidden_commands(record["body"], branch)
     return []
 
 
 def all_rules(project):
     """[(record, globs, command patterns)] for active records and the person's CLAUDE.md rule lines."""
     found = []
+    branch = current_branch(project)
     for record in ledger.records(project):
         if ledger.is_active(record):
-            globs, commands = protected_globs(record), forbidden(record)
+            globs, commands = protected_globs(record), forbidden(record, branch)
             if globs or commands:
                 found.append((record, globs, commands))
-    return found + claude_md_rules(project)
+    return found + claude_md_rules(project, branch)
 
 
 def rules(project):
@@ -337,12 +352,12 @@ def rules(project):
 person_lines = ledger.person_lines
 
 
-def claude_md_rules(project):
+def claude_md_rules(project, branch=None):
     breaks = ledger.load_state(project, "breaks.json", {})
     found = []
     for number, line in person_lines(project):
         text = line.strip().lstrip("-*> ").strip()
-        globs, commands = forbidden_paths(text), forbidden_commands(text)
+        globs, commands = forbidden_paths(text), forbidden_commands(text, branch)
         until = re.search(r"\buntil\b(.+)$", text, re.I)
         if until and expire.until_met(project, until.group(1).strip(" .:")):
             continue  # its end condition is met: the line no longer forbids anything (the line stays as it is)
