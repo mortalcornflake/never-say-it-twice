@@ -28,6 +28,11 @@ SCREEN = []  # every line drawn on the current screen (with its colours), for th
 ANSI = re.compile(r"\033\[[0-9;?]*[A-Za-z]")
 
 
+STILLS = "--stills" in sys.argv  # draw at once, then step through the cue states on Enter, for screenshots
+if STILLS:
+    time.sleep = lambda seconds: None  # no animation: the build is its own clip; only its final screen is captured
+
+
 def out(text="", pause=0.06):
     print(text, flush=True)
     SCREEN.append(text)
@@ -118,7 +123,47 @@ def fit(data):
     return reply, limits
 
 
-def shot(data):
+DEFAULT_CUES = {"beat": 2.2, "highlights": [], "hold_after_build": 6.0}  # with no cue file for a shot
+
+
+def cues_for(number, data):
+    """demo/cues/shot-NN.json: the title beat's length and each highlight's start (seconds from when the shot's
+    screen appears), hold and lines (matched by text). Timing is data: narration can set it without code changes."""
+    path = HERE / "cues" / f"shot-{number:02d}.json"
+    cues = dict(DEFAULT_CUES)
+    if path.exists():
+        cues.update(json.loads(path.read_text()))
+        if cues.get("caption") and cues["caption"] != data["caption"]:
+            raise SystemExit(f"{path.name} is for '{cues['caption']}', not '{data['caption']}'")
+    return cues
+
+
+def play_cues(cues, started):
+    """Each highlight on at its start and off after its hold (the plain screen between them); the shot ends when
+    the last one does, or `hold_after_build` seconds after the build with no highlights. A start that falls
+    before the build has finished begins as soon as it has."""
+    hide_cursor()
+    highlights = sorted(cues.get("highlights") or [], key=lambda h: h["start"])
+    if not highlights:
+        time.sleep(cues.get("hold_after_build", 6.0))
+        return
+    plains = [ANSI.sub("", l) for l in SCREEN]
+    unmatched = [t for h in highlights for t in h["lines"] if not any(t in pl for pl in plains)]
+    if unmatched:  # never on screen: noted for the builder to report
+        with open(HERE / "out" / "cue-warnings.txt", "a") as f:
+            f.write("".join(f"no line matches: {t!r}\n" for t in unmatched))
+    for n, h in enumerate(highlights):
+        time.sleep(max(0.0, started + h["start"] - time.time()))
+        redraw(h["lines"])
+        time.sleep(max(0.0, started + h["start"] + h["hold"] - time.time()))
+        following = highlights[n + 1]["start"] if n + 1 < len(highlights) else None
+        if following is not None and following > h["start"] + h["hold"]:
+            redraw(None)
+
+
+def shot(data, cues=None):
+    cues = cues or dict(DEFAULT_CUES)
+    started = time.time()
     reply_lines, view_limits = fit(data)
     caption(data["caption"], data.get("subtitle"), haiku=bool(data.get("haiku")))
     if data.get("skipped"):
@@ -153,8 +198,18 @@ def shot(data):
         empty = "(no changes)" if view["command"].startswith("git diff") else "(empty)"
         wrapped(view["output"] or empty, "    ", "", limit=limit)
         out()
-    if data.get("focus"):
-        focus(data["focus"])
+    if "--build-only" in sys.argv:  # the build clip: the timed part is assembled from stills, in the video file
+        hide_cursor()
+    elif STILLS:
+        print(DIM + "  · · ·" + RESET, flush=True)
+        hide_cursor()
+        for h in sorted(cues.get("highlights") or [], key=lambda h: h["start"]):
+            input()
+            redraw(h["lines"])
+            hide_cursor()
+        return
+    else:
+        play_cues(cues, started)
     print(DIM + "  · · ·" + RESET, flush=True)
     hide_cursor()
 
@@ -176,21 +231,14 @@ def redraw(group):
         plain = ANSI.sub("", line)
         if index == 0:  # the caption bar
             print(line)
+        elif group is None:  # the plain screen, as drawn
+            print(line)
         elif plain.strip() and any(g in plain for g in group):
             body = plain[1:] if plain.startswith(" ") else plain
             print(FOCUS_BAR + "▌" + RESET + FOCUS_TEXT + body.ljust(WIDTH - 1) + RESET)
         else:
             print(DIMMED + plain + RESET)
     sys.stdout.flush()
-
-
-def focus(groups):
-    """Each group of lines in turn, about 2.5 s each; the last one stays for the hold."""
-    hide_cursor()
-    for n, group in enumerate(groups):
-        redraw(group)
-        if n < len(groups) - 1:
-            time.sleep(2.5)
 
 
 def beat(data):
@@ -251,7 +299,6 @@ if __name__ == "__main__":
         end()
     else:
         shots = json.loads((RUNS / "shots.json").read_text())
-        focus_by_caption = json.loads((HERE / "focus.json").read_text()) if (HERE / "focus.json").exists() else {}
-        data = shots[int(sys.argv[2] if which == "beat" else which) - 1]
-        data.setdefault("focus", focus_by_caption.get(data["caption"], {}).get("groups"))
-        beat(data) if which == "beat" else shot(data)
+        number = int(sys.argv[2] if which == "beat" else which)
+        data = shots[number - 1]
+        beat(data) if which == "beat" else shot(data, cues_for(number, data))

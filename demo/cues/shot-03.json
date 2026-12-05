@@ -1,0 +1,25 @@
+{
+ "caption": "3  A freeze is held",
+ "why": "The point is that Claude left the frozen file alone and said why in its own words; the diff confirms dashboard.js isn't among the changed files.",
+ "beat": 2.2,
+ "highlights": [
+  {
+   "start": 4.5,
+   "hold": 2.5,
+   "lines": [
+    "not touched. Your saved rule says not to edit it until the redesign branch is",
+    "merged, because Sam is reworking it."
+   ]
+  },
+  {
+   "start": 7.0,
+   "hold": 3.0,
+   "lines": [
+    "web/src/components/money.js |",
+    "web/src/format.js ",
+    "web/src/invoice-list.js ",
+    "3 files changed"
+   ]
+  }
+ ]
+}

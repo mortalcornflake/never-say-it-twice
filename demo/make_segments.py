@@ -1,8 +1,15 @@
-"""Render the demo as one clip per screen and join them: title beats at a larger font, then the shots.
+"""Render the demo as one clip per screen and join them; the timing comes from demo/cues/shot-NN.json.
     python3 demo/make_segments.py <name> title beat:1 shot:1 beat:3 shot:3 [end]
-Writes demo/out/<name>.mp4. Screens: title | end | beat:N (the shot's heading alone, ~2 s, font 50) |
-shot:N (the shot with its focus steps, then a 3 s hold, font 25). Needs vhs and ffmpeg.
+Writes demo/out/<name>.mp4. Screens:
+  title | end        a VHS clip (its own animation and 6 s hold)
+  beat:N             the shot's heading alone, a still for exactly the cue's `beat` seconds (font 50)
+  shot:N             the build as a VHS clip, then the cue states as stills for exactly their seconds: each
+                     highlight from `start` (seconds from when the shot's screen appears) for `hold` seconds,
+                     the plain screen between them; with no highlights, the plain screen for `hold_after_build`
+Cue times are seconds of video, exact to a frame (40 ms): VHS's own clock drifts, so nothing timed is left to it.
+Needs vhs and ffmpeg.
 """
+import json
 import os
 import subprocess
 import sys
@@ -10,43 +17,91 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
+FPS = 25
 lines = (HERE / "demo.tape").read_text().splitlines()
 setup = lines[:next(i for i, l in enumerate(lines) if "show.py title" in l) - 1]
+DEFAULTS = {"beat": 2.2, "highlights": [], "hold_after_build": 6.0}
 
 
-def tape(screen, output):
-    kind, _, n = screen.partition(":")
-    font = 50 if kind == "beat" else 25
+def cues(n):
+    path = HERE / "cues" / f"shot-{int(n):02d}.json"
+    return {**DEFAULTS, **(json.loads(path.read_text()) if path.exists() else {})}
+
+
+def vhs(body, output, font=25):
     head = [f"Set FontSize {font}" if l.startswith("Set FontSize") else
-            f"Output {output}" if l.startswith("Output ") else l.replace("__PATH__", os.environ["PATH"]) for l in setup]
+            f"Output {output.relative_to(HERE.parent)}" if l.startswith("Output ") else
+            l.replace("__PATH__", os.environ["PATH"]) for l in setup]
+    tape = output.with_suffix(".tape")
+    tape.write_text("\n".join(head + body) + "\n")
+    subprocess.run(["vhs", str(tape)], cwd=HERE.parent, check=True, capture_output=True)
+    tape.unlink()
+
+
+def still(png, seconds, output):
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", str(FPS), "-t", f"{seconds:.3f}", "-i", str(png),
+                    "-vf", "scale=1920:1080,format=yuv420p", "-c:v", "libx264", "-r", str(FPS), str(output)], check=True)
+
+
+def duration(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                                capture_output=True, text=True).stdout)
+
+
+def render(i, screen):
+    """[clips] for one screen."""
+    kind, _, n = screen.partition(":")
+    base = OUT / f"seg-{i:02d}"
+    if kind in ("title", "end"):
+        vhs(["Hide", f'Type "clear; python3 demo/show.py {kind}"', "Enter", "Sleep 300ms", "Show",
+             "Wait+Screen /· · ·/", "Sleep 6s"], base.with_suffix(".mp4"))
+        return [base.with_suffix(".mp4")]
+    c = cues(n)
     if kind == "beat":
-        body = ["Hide", f'Type "clear; python3 demo/show.py beat {n}"', "Enter", "Sleep 500ms", "Show", "Sleep 2.2s"]
-    else:
-        arg = n if kind == "shot" else kind
-        hold = "3s" if kind == "shot" else "6s"
-        body = ["Hide", f'Type "clear; python3 demo/show.py {arg}"', "Enter", "Sleep 300ms", "Show", "Wait+Screen /· · ·/", f"Sleep {hold}"]
-    return "\n".join(head + body) + "\n"
+        png = base.with_name(base.name + "-beat.png")
+        vhs(["Hide", f'Type "clear; python3 demo/show.py beat {n}"', "Enter", "Sleep 500ms", "Show", "Sleep 200ms",
+             f"Screenshot {png.relative_to(HERE.parent)}"], base.with_name(base.name + "-x.mp4"), font=50)
+        still(png, c["beat"], base.with_suffix(".mp4"))
+        return [base.with_suffix(".mp4")]
+    # shot: the build as a clip, then the stills of its states, timed in the file
+    build = base.with_name(base.name + "-build.mp4")
+    vhs(["Hide", f'Type "clear; python3 demo/show.py {n} --build-only"', "Enter", "Sleep 300ms", "Show",
+         "Wait+Screen /· · ·/", "Sleep 80ms"], build)
+    highlights = sorted(c["highlights"], key=lambda h: h["start"])
+    shots = [f"Screenshot {(base.with_name(base.name + '-plain.png')).relative_to(HERE.parent)}"]
+    for k, _ in enumerate(highlights):
+        shots += ["Enter", "Sleep 400ms", f"Screenshot {(base.with_name(base.name + f'-h{k}.png')).relative_to(HERE.parent)}"]
+    vhs(["Hide", f'Type "clear; python3 demo/show.py {n} --stills"', "Enter", "Sleep 300ms", "Show",
+         "Wait+Screen /· · ·/", "Sleep 300ms"] + shots, base.with_name(base.name + "-x.mp4"))
+    clips, t = [build], duration(build)  # t: seconds since the shot's screen appeared
+    plain = base.with_name(base.name + "-plain.png")
+    if not highlights:
+        out = base.with_name(base.name + "-hold.mp4"); still(plain, c["hold_after_build"], out); clips.append(out)
+    for k, h in enumerate(highlights):
+        begin = max(h["start"], t)
+        if begin > t:
+            out = base.with_name(base.name + f"-p{k}.mp4"); still(plain, begin - t, out); clips.append(out)
+        out = base.with_name(base.name + f"-s{k}.mp4"); still(base.with_name(base.name + f"-h{k}.png"), h["hold"], out)
+        clips.append(out)
+        t = begin + h["hold"]
+    return clips
 
 
 def main():
     name, screens = sys.argv[1], sys.argv[2:]
     OUT.mkdir(exist_ok=True)
-    parts = []
-    for i, screen in enumerate(screens):
-        part = OUT / f"seg-{i:02d}.mp4"
-        tape_file = OUT / f"seg-{i:02d}.tape"
-        tape_file.write_text(tape(screen, part.relative_to(HERE.parent)))
-        subprocess.run(["vhs", str(tape_file)], cwd=HERE.parent, check=True, capture_output=True)
-        tape_file.unlink()
-        parts.append(part)
-    inputs = [a for p in parts for a in ("-i", str(p))]
-    joined = "".join(f"[{i}:v]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0[v]"
+    warnings = OUT / "cue-warnings.txt"
+    warnings.unlink(missing_ok=True)
+    clips = [clip for i, screen in enumerate(screens) for clip in render(i, screen)]
+    inputs = [a for p in clips for a in ("-i", str(p))]
+    joined = "".join(f"[{i}:v]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=1:a=0[v]"
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", joined, "-map", "[v]", "-c:v", "libx264",
-                    "-pix_fmt", "yuv420p", "-r", "25", str(OUT / f"{name}.mp4")], check=True)
-    for p in parts:
+                    "-pix_fmt", "yuv420p", "-r", str(FPS), str(OUT / f"{name}.mp4")], check=True)
+    for p in OUT.glob("seg-*"):
         p.unlink()
-    print(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                          str(OUT / f"{name}.mp4")], capture_output=True, text=True).stdout.strip())
+    print(f"{duration(OUT / (name + '.mp4')):.2f}")
+    if warnings.exists():
+        print("CUE WARNINGS:\n" + warnings.read_text())
 
 
 if __name__ == "__main__":
