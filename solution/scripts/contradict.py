@@ -58,7 +58,9 @@ def old_values(words):
     for form in OLD_FORMS:
         for value in form.findall(words or ""):
             value = value.strip(".,;:`'\"()")
-            if len(value) >= 3 and value.lower().strip(".") not in NOT_VALUES and value not in found:
+            # a word under 3 characters never counts ("in"), but a number of 2+ digits is a value (G6: "not 50")
+            if (len(value) >= 3 or (value.isdigit() and len(value) >= 2)) and value.lower().strip(".") not in NOT_VALUES \
+                    and value not in found:
                 found.append(value)
     return found
 

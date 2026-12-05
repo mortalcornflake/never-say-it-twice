@@ -332,8 +332,9 @@ class AConditionNeverDropsTheDecision(unittest.TestCase):
             hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": self.HOLD})
             active = [r for r in ledger.records(project) if ledger.is_active(r)]
             self.assertEqual(len(active), 1)
-            self.assertTrue(active[0]["body"].startswith("API responses use snake_case keys."), active[0]["body"])
-            self.assertIn("on hold until the rollout", active[0]["body"])
+            # G6 (design rule 28): a hold on existing code leads with the decision, in words from its fields
+            self.assertTrue(active[0]["body"].startswith("New code follows: API responses use snake_case keys."), active[0]["body"])
+            self.assertIn("stay as they are until the rollout", active[0]["body"])
             hits = protect.convention_hits(project, "Edit", {
                 "file_path": str(project / "service/app/api/serializers.py"), "old_string": 'return {"invoiceId": 1}\n',
                 "new_string": 'return {"invoiceId": 1}\n\n\ndef p(x):\n    return {"paymentId": x}\n'})

@@ -175,7 +175,7 @@ class Standing(unittest.TestCase):
                 self.assertIn("Maria", text)
                 self.assertIn("small talk", text)
                 self.assertIn("not yet", text)  # the person's conditions and timing are kept with the memory
-                self.assertLess(len(text), 1600)  # G5-4: trimmed from 1,871 to 1,527 (the fields Claude states)
+                self.assertLess(len(text), 1750)  # G6: + a thought is not a hold (was 1,527 after the G5-4 trim)
         finally:
             holder.cleanup()
 

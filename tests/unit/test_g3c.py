@@ -104,7 +104,8 @@ class ConditionAfterTheFact(unittest.TestCase):
             self.assertEqual(len(active), 1)
             merged = active[0]
             self.assertIn("The API returns snake_case.", merged["body"])
-            self.assertIn("Don't change the existing serializers yet.", merged["body"])
+            # G6 (design rule 28): the hold's text comes from its fields, after the decision
+            self.assertIn("The existing service/app/api/serializers.py::invoice_to_dict stay as they are until the rollout next week.", merged["body"])
             self.assertEqual(merged["meta"]["until"], "the rollout next week")
             self.assertIn("::invoice_to_dict", merged["meta"]["protects"])
         finally:

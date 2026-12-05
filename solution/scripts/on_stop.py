@@ -133,11 +133,14 @@ def own_line_ask(project, session, paths):
             target = None  # Claude already edited the line this turn
         if not target:
             old = committed
+            if old and old.strip():
+                ledger.retire_repeating(project, old, ref.group(1), skip=paths)  # design rule 25
             if old and old.strip() and f'"{old.strip()}"' not in meta.get("source", ""):
                 line = redact.redact(old.strip(), redact.known_secrets(project))
                 ledger.set_field(path, "source", f'{meta.get("source", "")} (replaces CLAUDE.md, line {ref.group(1)}: "{line}")')
             continue
         number, line = target
+        ledger.retire_repeating(project, line, number, skip=paths)  # design rule 25
         line = redact.redact(line.strip(), redact.known_secrets(project))
         verb = "replaces" if ref else "narrows"
         ledger.set_field(path, "source", f'{meta.get("source", "")} ({verb} CLAUDE.md, line {number}: "{line}")')
@@ -166,8 +169,8 @@ def correction_nudge(project, words, paths):
     """A nudge, once per message (design rule 20): the person's words look like a correction, and the record
     Claude kept names nothing it replaces, though a kept record or one of the person's CLAUDE.md lines may
     still say the old thing. Claude decides."""
-    pending = ledger.load_state(project, "pending.json") or {}
-    if not words or pending.get("correction_nudged") == words:
+    nudged = ledger.load_state(project, "correction_nudged.json") or {}  # its own file: never a stub pending.json
+    if not words or nudged.get("words") == words:
         return None
     metas = [ledger.parse(p.read_text())[0] for p in paths]
     if any(m.get("replaces") or m.get("narrows") for m in metas):
@@ -177,7 +180,7 @@ def correction_nudge(project, words, paths):
     line = contradict.contradicted_line(protect.person_lines(project), words)
     if not records and not line:
         return None
-    ledger.save_state(project, "pending.json", {**pending, "correction_nudged": words})
+    ledger.save_state(project, "correction_nudged.json", {"words": words})
     secrets = redact.known_secrets(project)
     told = [f'- the kept record {r["id"]}: "{redact.redact(" ".join(r["body"].split())[:160], secrets)}"' for r in records]
     if line:

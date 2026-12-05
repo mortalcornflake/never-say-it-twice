@@ -30,10 +30,40 @@ def main():
         rel = path.resolve().relative_to(project)
     except ValueError:
         return
+    if rel == Path("CLAUDE.md") and data.get("tool_name") in ("Edit", "MultiEdit"):
+        persons_line_changed(project, data.get("tool_input") or {})
     if rel.name in ("CLAUDE.md", "CLAUDE.local.md") or rel.parts[:1] == (".claude",):
         redact.redact_file(path, redact.known_secrets(project))  # changes only real secrets
         if rel.parts[:2] == ledger.LEDGER_DIR.parts:
             serve.regenerate(project)
+
+
+def persons_line_changed(project, tool_input):
+    """Claude edited the person's own CLAUDE.md lines (never the plugin's section): records that repeat a
+    command or setting from an old line give way to the person's line (design rule 25)."""
+    edits = tool_input.get("edits") or [tool_input]
+    lines = {t.strip(): n for n, t in ledger.person_lines(project)}
+    retired = []
+    for edit in edits:
+        old, new = edit.get("old_string") or "", edit.get("new_string") or ""
+        if old == new or ledger.START in old or ledger.END in old:
+            continue
+        new_lines = {l.strip() for l in new.splitlines()}
+        for line in old.splitlines():
+            if line.strip() and line.strip() not in new_lines and not served_line(project, line):
+                number = next((n for t, n in lines.items() if t in new_lines), None) or "?"
+                retired += ledger.retire_repeating(project, line, number)
+    if retired:
+        serve.regenerate(project)
+
+
+def served_line(project, line):
+    """True if the line is one the plugin serves in its own section (not the person's)."""
+    text = (project / "CLAUDE.md").read_text(errors="replace") if (project / "CLAUDE.md").exists() else ""
+    if ledger.START not in text or ledger.END not in text:
+        return False
+    inside = text.split(ledger.START, 1)[1].split(ledger.END, 1)[0]
+    return line.strip() in {l.strip() for l in inside.splitlines()}
 
 
 if __name__ == "__main__":

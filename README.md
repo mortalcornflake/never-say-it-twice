@@ -77,6 +77,7 @@ The working state in `.claude/never-say-it-twice/`:
 - **Holds this message:** holds that blocked an edit this message (`held_denied.json`), and files open for a revert (`reverting.json`).
 - **Markers:**
   - once per session or record: `reminded.json`, `learn_reminded.json`, `narrows_asked.json`, `revert_session.json`, `name_files_session.json`;
+  - a correction already nudged about this message (`correction_nudged.json`);
   - your own CLAUDE.md rules as Claude recorded them, with what they hold and their break counts (`person_rules.json`), and whether Claude was asked to record them (`claude_md_rules.json`);
   - a session in which a hook failed, so memory is off for the rest of it (`off.json`);
   - stale CLAUDE.md lines already pointed out: `stale_lines_seen.json`.

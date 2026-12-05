@@ -89,3 +89,20 @@ None of these uses wording from `tests/holdout/`. Each must work on any wording.
 24. **A hold never drops the lasting rule it would replace.** If a block with an `until` says it replaces a record with no end, and doesn't keep that record's decision (its first sentence), both are kept.
     *Why:* Claude sometimes wrote "don't change it until the rollout" as replacing "the API returns snake_case", and the decision was lost (regression 114228Z). It's checked from fields and the record's own first sentence, not the person's wording.
 
+
+## G6: four field-level mechanisms (after the unseen sets)
+
+None of these is a wording rule. Each acts on what's already recorded: Claude's fields, the replacement chain, the person's lines and git.
+
+25. **The person's line is the authority for what it covers.** When one of the person's CLAUDE.md lines is changed (Claude's Edit, or a record's `replaces: CLAUDE.md line N` or `narrows:`), any kept plugin record that repeats a command (a backticked span with a space) or a `KEY=value` from the old line is retired, replaced by that line.
+    *Why:* holdout-2's H3-unit-test-line. The person's note was corrected, but the plugin's own session-1 record of the old command stayed in force beside it.
+26. **A correction chain keeps only the latest value.** When a record replaces another, the earlier values on that topic are the old values the sources in the chain named ("not 25", "not 50"), back through history.
+    - **Removed:** from the new record's text, so it states only the latest value, never "not X".
+    - **Retired:** any other live record on the same topic (sharing two topic words, or its scope) that still holds one, replaced by the new record.
+    - **Numbers count:** a number of two digits or more counts as a value. The "under three characters" guard was for words like "in".
+
+    *Why:* the variant round's C-correction-chain. 25, then 50, then 100: the latest record said "100, not 50", and a separate 25 record stayed live.
+27. **A thought is not a hold.** The standing instruction says that something stated with no request in it ("no code for that yet, I just wanted it out of my head") is kept as a fact or a decision. A hold needs the person to ask for something to be left alone.
+    *Why:* the variant round's C-chatty-decision. An aside became a hold, and the code it described was then refused.
+28. **A hold on existing code keeps the decision first.** When a hold on existing code (`until` plus `protects:`) replaces a record whose chain holds a lasting decision, its text comes from the fields: "New code follows: <decision>. The existing <files> stay as they are until <condition>." The served line says the same, so new code never follows the old convention.
+    *Why:* the snake_case misread. Across two rewrites the decision fell out, and the live record said "serializers.py stays camelCase until then".

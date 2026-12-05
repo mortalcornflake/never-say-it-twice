@@ -273,6 +273,13 @@ def save_record(project, block, known):
     if replaces and absolute_until(meta.get("until", "none")).lower() not in ("none", "") and \
             old_meta.get("until", "none").strip().lower() in ("none", "") and decision and decision not in body:
         replaces = ""  # a hold never drops a lasting rule it would replace: both are kept (G5 regressions 114228Z, 124149Z: also a same-topic one)
+    held = [i for i in re.split(r"[,;]\s*", meta.get("protects", "")) if i.strip() and i.strip().lower() != "none"]
+    target = project / LEDGER_DIR / f"{Path(replaces).name}.md" if replaces else None
+    if held and meta.get("until", "none").strip().lower() not in ("none", "") and target and target.exists():
+        decision = decision_behind(project, *parse(target.read_text()))
+        if decision:  # design rule 28: a hold on existing code keeps the decision first
+            until = meta["until"].split(";")[0].strip().rstrip(".")
+            body = f"New code follows: {decision} The existing {', '.join(h.strip() for h in held)} stay as they are until {until}."
     meta["until"] = absolute_until(meta.get("until", "none"))  # "until Friday" -> 2026-12-11
     meta.setdefault("noted_at", head(project))  # the commit it was made at: what changed since is checkable
     order = ["kind", "why", "source", "applies", "until", "protects", "forbids", "steps", "narrows", "replaces",
@@ -282,6 +289,7 @@ def save_record(project, block, known):
     old = folder / f"{Path(replaces).name}.md" if replaces else None
     if old and old.exists() and old != path:
         replace(old, path)
+        keep_only_latest(project, path)
     return path
 
 
@@ -357,6 +365,90 @@ def to_history(path, mark):
     moved.write_text(mark + "\n" + path.read_text(errors="replace"))
     path.unlink()
     return moved
+
+
+LINE_COMMAND = re.compile(r"`([^`]*\s[^`]*)`|\b([A-Z][A-Z0-9_]*=[^\s`'\",;)]+)")
+
+
+def line_commands(line):
+    """The commands (backticked spans with a space) and KEY=value settings a line states (design rule 25)."""
+    return [" ".join((a or b).split()) for a, b in LINE_COMMAND.findall(line or "")]
+
+
+def retire_repeating(project, old_line, number, skip=()):
+    """The person's CLAUDE.md line `number` was changed from `old_line`: retire every live record that repeats
+    a command or setting from it, replaced by that line (design rule 25). Returns the ids retired."""
+    commands = [c for c in line_commands(old_line) if len(c) >= 6]
+    retired = []
+    for record in records(project):
+        text = " ".join(record["body"].split())
+        if is_active(record) and record["path"] not in skip and any(c in text for c in commands):
+            set_status(record["path"], f"replaced by CLAUDE.md line {number} (the person's line, changed)")
+            set_field(record["path"], "replaced_by", f"CLAUDE.md line {number}")
+            to_history(record["path"], REPLACED_MARK)
+            retired.append(record["id"])
+    return retired
+
+
+LOOSE = r"(?<![\w.]){}(?![\w.])"
+
+
+def topic_words(record_id, meta):
+    words = re.findall(r"[a-z]{4,}", (record_id + " " + meta.get("applies", "")).lower())
+    return {w for w in words if w not in ("when", "changing", "everywhere", "with", "that", "this", "from")}
+
+
+def keep_only_latest(project, new_path):
+    """Design rule 26: the new record replaced another; the values the chain's sources named as old come out
+    of its text, and any other live record on the topic still holding one is retired, replaced by it."""
+    import contradict  # here, not at the top: contradict imports ledger
+    meta, body = parse(new_path.read_text())
+    olds = set(contradict.old_values(meta.get("source", "")))
+    for old_meta, _ in chain(project, meta):
+        olds |= set(contradict.old_values(old_meta.get("source", "")))
+    if not olds:
+        return
+    clean = contradict.without_values(body, sorted(olds))
+    for v in olds:  # "100 rows, not 50." -> "100 rows." (the old value and its negation go together)
+        clean = re.sub(rf",?\s*\b(?:not|rather than|instead of|no longer)\s+(?:a\s+|the\s+|fixed\s+)*{re.escape(v)}(?![\w.])[^,.;]*",
+                       "", clean, flags=re.I)
+    sentences = re.split(r"(?<=[.!?])\s+", clean.strip())
+    kept = [x for x in sentences if not any(re.search(LOOSE.format(re.escape(v)), x, re.I) for v in olds)]
+    clean = " ".join(kept or sentences)
+    if clean != body.strip():
+        text = new_path.read_text()
+        new_path.write_text(text[: text.rindex(body)] + clean + "\n")
+    topic = topic_words(new_path.stem, meta)
+    for record in records(project):
+        if record["path"] == new_path or not is_active(record):
+            continue
+        same_topic = len(topic & topic_words(record["id"], record["meta"])) >= 2
+        if same_topic and any(re.search(LOOSE.format(re.escape(v)), record["body"], re.I) for v in olds):
+            set_status(record["path"], f"replaced by {new_path.stem} (an earlier value in the correction chain)")
+            to_history(record["path"], REPLACED_MARK)
+
+
+def decision_behind(project, meta, body):
+    """The first sentence of the lasting decision a record is, or descends from (via its chain), or ""."""
+    for m, b in [(meta, body)] + chain(project, meta):
+        if m.get("until", "none").strip().lower() in ("none", "") and b.strip():
+            return re.split(r"(?<=[.!?])\s+", b.strip(), maxsplit=1)[0]
+    return ""
+
+
+def chain(project, meta):
+    """[(meta, body)] of the records this one replaced, newest first, followed back through history."""
+    found, seen = [], set()
+    name = re.sub(r"\s*\(in .*\)$", "", meta.get("replaces", "")).strip().removesuffix(".md")
+    while name and name not in seen:
+        seen.add(name)
+        path = history_dir(project) / f"{Path(name).name}.md"
+        if not path.exists():
+            break
+        old_meta, old_body = read_history(path)
+        found.append((old_meta, old_body))
+        name = re.sub(r"\s*\(in .*\)$", "", old_meta.get("replaces", "")).strip().removesuffix(".md")
+    return found
 
 
 def retire_record(path, status):

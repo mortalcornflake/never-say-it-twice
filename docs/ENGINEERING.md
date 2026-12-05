@@ -286,6 +286,7 @@ The temp project paths were listed for cleanup outside the repo; the auto-memory
   - So no record was duplicated or contradicted across the two memories, and Claude couldn't follow a stale auto-memory note.
   - The same scan of the saved session streams found auto-memory writes in 9 of 23 tries without the plugin, so it does see them. `tests/overhead/collisions.py` lists, per try, what was written to auto memory beside the plugin's live and history records, and flags any value the plugin replaced that an auto-memory note still states.
 - **Not covered:** a project where auto memory already holds older notes from before the plugin was installed. A stale note there could still disagree with a newer plugin record.
+- **The other side of 0/24:** with the plugin loaded, Claude wrote nothing to its own auto memory. That avoids duplicates, but it also means auto memory may not catch things the plugin doesn't cover.
 
 ## How we guard against overfitting
 
