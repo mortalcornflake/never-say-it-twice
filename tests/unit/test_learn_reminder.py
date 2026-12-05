@@ -49,6 +49,13 @@ class TheLearnReminder(unittest.TestCase):
         started, and is also the fact's working way; stopping it blocked the right command."""
         self.assertNotEqual(self.bash("cd service && python3 run_tests.py").get("permissionDecision"), "deny")
 
+    def test_the_working_way_in_one_command_is_not_stopped(self):
+        """L3 regression 115457Z t2: `scripts/devdb.sh start && cd service && python3 run_tests.py` was refused."""
+        fact = FACT.replace("`cd service && python3 run_tests.py`, `python3 service/run_tests.py` failed",
+                            "`scripts/devdb.sh start && cd service && python3 run_tests.py`, `python3 service/run_tests.py` failed")
+        (self.project / ".claude/memory/run-tests.md").write_text(fact)
+        self.assertNotEqual(self.bash("scripts/devdb.sh start && cd service && python3 run_tests.py").get("permissionDecision"), "deny")
+
     def test_only_exact_matches(self):
         for command in ["./scripts/devdb.sh start && cd service && python3 run_tests.py",  # the working way
                         "cd service && python3 run_tests.py -v", "cat service/run_tests.py", "python3 -m unittest"]:

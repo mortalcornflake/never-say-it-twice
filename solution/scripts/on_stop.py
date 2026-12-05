@@ -146,16 +146,15 @@ def own_line_ask(project, session, paths):
     return None
 
 
-def count_earlier_breaks(project, session, paths):
+def count_earlier_breaks(project, session, records):
     """A record of the person's own CLAUDE.md rule (design rule 21) is saved at the end of the reply, but the
     rule held before the session: a protected file changed, or a forbidden command run, earlier in this
     session is one break."""
     import steps
     state = ledger.load_state(project, steps.RAN) or {}
     ran = state.get("commands", []) if state.get("session") == session else []
-    for path in paths:
-        record = next((r for r in ledger.records(project) if r["path"] == path), None)
-        if not record or not ledger.from_person_line(record) or protect.broken(record):
+    for record in records:
+        if protect.broken(record):
             continue
         globs, commands = protect.protected_globs(record), protect.forbidden(record)
         if any(protect.matches(f, globs) for f in protect.touched(project, session)) or \
@@ -201,7 +200,7 @@ def claude_md_rules_ask(project):
         return None
     digest = contradict.line_hash("\n".join(t for _, t in lines))
     state = ledger.load_state(project, "claude_md_rules.json") or {}
-    if state.get("asked") == digest or any(ledger.from_person_line(r) for r in ledger.records(project)):
+    if state.get("asked") == digest or ledger.person_rules(project):
         return None
     ledger.save_state(project, "claude_md_rules.json", {**state, "asked": digest})
     secrets = redact.known_secrets(project)
@@ -433,6 +432,14 @@ def main():
         if re.search(r"^\s*overrules:", block, re.M) and not re.search(r"^\s*kind:", block, re.M):
             judged(project, "overrule", pending, record=",".join(re.findall(r"^\s*overrules:\s*(\S+)", block, re.M)))
             continue  # an overrule for this message (design rule 22), not a memory
+        head = ledger.parse(block if block.lstrip().startswith("---") else "---\n" + block)[0]
+        if ledger.from_person_line({"meta": head}):  # the person's own CLAUDE.md rule: kept in state, enforced
+            rule = ledger.save_person_rule(project, redact.redact(block, secrets), known)
+            if rule:
+                count_earlier_breaks(project, session, [rule])
+                saved.append(rule["id"])
+                judged(project, "person rule", pending, record=rule["id"])
+            continue
         retired = retire(project, block, known)
         if not retired and pending and pending.get("update"):
             block = merge_into(project, block, pending["update"])
@@ -474,7 +481,6 @@ def main():
         print(json.dumps({"decision": "block", "reason": scope}))
         return
     new = [p for p in saved if p and not isinstance(p, str)]
-    count_earlier_breaks(project, session, new)
     nudge = correction_nudge(project, (pending or message).get("words", ""), new) if new else None
     if nudge:
         print(json.dumps({"decision": "block", "reason": nudge}))

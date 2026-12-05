@@ -74,6 +74,10 @@ None of these uses wording from `tests/holdout/`. Each must work on any wording.
     *Why:* every fault the reviews found in the end was code guessing intent from wording, and holdout 1 showed the guesses fitted our own cases. Reading is Claude's strength. Machinery (store, scope, match a path or command, count a break) is code's.
 20. **Word checks are nudges, never decisions.** A word check may add a line to Claude's context ("this may be a correction: if so, say what it replaces"), but it never replaces, protects, overrules or retires anything by itself.
 21. **The person's own CLAUDE.md rules are recorded by Claude, once.** Instead of parsing the person's lines, the standing instruction asks Claude, once per project and again when CLAUDE.md changes, to record any line that forbids editing files or running commands, with `protects:`/`forbids:` and `source: CLAUDE.md line N`. It rides on Claude's first reply, so it costs no extra turn.
+    - **Kept in the plugin's state** (`person_rules.json`), not the memory folder and not served: the person's line already says it, and a copy reads as a duplicate.
+    - **If Claude records none,** it gets one request after a reply, listing the lines that read like rules. A word check only picks which lines to show.
+    - **A protected file changed earlier in the same session** counts as the break, since the rule held before the session.
+
     *Why:* parsing free prose for what it protects was the most fragile code in the plugin.
 22. **A freeze's first deny is a nudge.** It names the hold and its condition, and says to retry if the person has asked for this change now. A second attempt in the same turn goes through when Claude cites the person's words: an `overrules:` block, or a quote of the person's message. Otherwise it's denied again. The ladder for repeat breaks of ordinary rules stays.
     *Why:* a freeze that can't be lifted by the person who set it is worse than one that asks once.
@@ -82,4 +86,6 @@ None of these uses wording from `tests/holdout/`. Each must work on any wording.
     - **A script error:** `ledger.safely` says so and logs the error type.
 
     *Why:* a memory that quietly stops working is worse than one that says it's off. A half-working memory (some hooks running, some failing) could enforce a rule without serving it, or keep without redacting.
+24. **A hold never drops the lasting rule it would replace.** If a block with an `until` says it replaces a record with no end, and doesn't keep that record's decision (its first sentence), both are kept.
+    *Why:* Claude sometimes wrote "don't change it until the rollout" as replacing "the API returns snake_case", and the decision was lost (regression 114228Z). It's checked from fields and the record's own first sentence, not the person's wording.
 

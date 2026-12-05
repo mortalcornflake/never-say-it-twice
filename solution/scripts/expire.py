@@ -140,4 +140,9 @@ def check(project):
         elif status:
             ledger.set_status(record["path"], status)
             changed.append((record["id"], status))
+    for rule in ledger.person_rules(project):
+        if ledger.is_active(rule):
+            reason = until_met(project, rule["meta"].get("until"), rule["meta"].get("noted_at"))
+            if reason:
+                ledger.update_person_rule(project, rule["id"], status=f"retired (until met: {reason}; checked {today})")
     return changed

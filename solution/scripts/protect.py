@@ -174,7 +174,7 @@ def forbidden(record):
 def all_rules(project):
     """[(record, globs, command patterns)] for active records that hold files or commands."""
     found = []
-    for record in ledger.records(project):
+    for record in ledger.records(project) + ledger.person_rules(project):
         if ledger.is_active(record):
             globs, commands = protected_globs(record), forbidden(record)
             if globs or commands:
@@ -483,3 +483,5 @@ def broken(record):
 def count_break(record):
     if record.get("path"):
         ledger.set_field(record["path"], "broken", str(broken(record) + 1))
+    elif record.get("person_rule"):
+        ledger.update_person_rule(Path(record["project"]), record["id"], broken=broken(record) + 1)

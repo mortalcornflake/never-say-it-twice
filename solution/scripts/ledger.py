@@ -159,6 +159,72 @@ def from_person_line(record):
     return bool(re.match(r"\s*CLAUDE\.md,?\s*line\s*\d+", record["meta"].get("source", ""), re.I))
 
 
+PERSON_RULES = "person_rules.json"
+
+
+def person_rules(project):
+    """Claude's records of rules the person wrote in their own CLAUDE.md (design rule 21). They're kept in the
+    plugin's state, not the memory folder: they exist to hold the rule, and the person's line already says it
+    (G5 regression 114228Z: a copy in .claude/memory read as a duplicate)."""
+    found = []
+    for rule in (load_state(project, PERSON_RULES) or {}).get("rules", []):
+        found.append({"id": rule["id"], "path": None, "person_rule": True, "meta": dict(rule["meta"]), "body": rule["body"],
+                      "project": str(project)})
+    return found
+
+
+def save_person_rule(project, block, known):
+    """Keep a record of the person's own CLAUDE.md line; returns it (as a record dict), or None."""
+    meta, body = parse(block if block.startswith("---") else "---\n" + block)
+    if not meta or not body:
+        return None
+    number = re.search(r"line\s*(\d+)", meta.get("source", ""), re.I)
+    record_id = f"claude-md-line-{number.group(1)}" if number else SLUG.sub("-", body[:30].lower()).strip("-")
+    meta["source"] = f'{meta["source"].strip()} (recorded {known.get("when")})'
+    for key, default in (("kind", "rule"), ("until", "none"), ("status", "active"), ("broken", "0")):
+        meta.setdefault(key, default)
+    meta["until"] = absolute_until(meta.get("until", "none"))
+    meta.setdefault("noted_at", head(project))
+    meta.pop("topic", None)
+    state = load_state(project, PERSON_RULES) or {}
+    rules = [r for r in state.get("rules", []) if r["id"] != record_id]
+    rules.append({"id": record_id, "meta": meta, "body": body.strip()})
+    save_state(project, PERSON_RULES, {"rules": rules})
+    return next(r for r in person_rules(project) if r["id"] == record_id)
+
+
+def update_person_rule(project, record_id, **fields):
+    state = load_state(project, PERSON_RULES) or {}
+    for rule in state.get("rules", []):
+        if rule["id"] == record_id:
+            rule["meta"].update({k: str(v) for k, v in fields.items()})
+    save_state(project, PERSON_RULES, state)
+
+
+def served_record(project, number):
+    """The record the plugin serves on line `number` of CLAUDE.md (inside its own section), or None."""
+    path = Path(project) / "CLAUDE.md"
+    try:
+        lines = path.read_text(errors="replace").splitlines()
+    except OSError:
+        return None
+    if not 0 < number <= len(lines):
+        return None
+    inside = False
+    for index, line in enumerate(lines, start=1):
+        if line.strip() == START:
+            inside = True
+        elif line.strip() == END:
+            inside = False
+        elif index == number and inside:
+            text = line.lower()
+            for record in records(project):
+                first = " ".join(record["body"].split())[:60].lower()
+                if is_active(record) and first and first in " ".join(text.split()):
+                    return record
+    return None
+
+
 def save_record(project, block, known):
     """Write one record from a reply block into the ledger. Hook code writes it, so no tool permission
     is needed (Claude Code asks before Claude edits anything under .claude/, even in acceptEdits).
@@ -187,12 +253,23 @@ def save_record(project, block, known):
     while path.exists():
         path, n = folder / f"{topic}-{n}.md", n + 1
         same_topic += [path] if path.exists() else []
-    replaces = meta.get("replaces", "").strip()
-    if re.search(r"CLAUDE\.md", replaces, re.I):
+    replaces = meta.get("replaces", "").strip().strip("`'\" ")
+    line_ref = re.search(r"CLAUDE\.md,?\s*line\s*(\d+)", replaces, re.I)
+    served = served_record(project, int(line_ref.group(1))) if line_ref else None
+    if served:  # a line of the plugin's own section: the record served there
+        meta.pop("replaces", None)
+        replaces = served["id"]
+    elif line_ref or re.search(r"CLAUDE\.md", replaces, re.I):
         replaces = ""  # the person's own line: kept on the record; the Stop hook asks for the Edit
     else:
         meta.pop("replaces", None)
-        replaces = replaces.removesuffix(".md")
+        replaces = replaces.removesuffix(".md").removeprefix("history/")
+    old_meta, old_body = parse((project / LEDGER_DIR / f"{Path(replaces).name}.md").read_text()) \
+        if replaces and (project / LEDGER_DIR / f"{Path(replaces).name}.md").exists() else ({}, "")
+    decision = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body.strip() else ""
+    if replaces and absolute_until(meta.get("until", "none")).lower() not in ("none", "") and \
+            old_meta.get("until", "none").strip().lower() in ("none", "") and decision and decision not in body:
+        replaces = ""  # a hold never drops a lasting rule it would replace: both are kept (G5 regression 114228Z)
     if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
         active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
         replaces = active[-1].stem if active else ""

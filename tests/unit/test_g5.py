@@ -114,7 +114,7 @@ class ThePersonsOwnRuleKeepsItsSource(unittest.TestCase):
             hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
                 "Hi.\n```nsit-memory\ntopic: prod config\nkind: rule\nsource: CLAUDE.md line 3: \"Never edit config/prod.toml by hand.\"\n"
                 "protects: config/prod.toml\n---\nNever edit config/prod.toml by hand.\n```")})
-            [record] = ledger.records(project)
+            [record] = ledger.person_rules(project)
             self.assertTrue(record["meta"]["source"].startswith("CLAUDE.md line 3"))
             self.assertEqual(record["meta"]["protects"], "config/prod.toml")
         finally:
@@ -148,8 +148,9 @@ class ThePersonsRulesRecordedOnce(unittest.TestCase):
         hook("after_edit.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "config/payments.json")},
                                              "tool_response": {}})
         hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Done.\n" + self.BLOCK})
-        [record] = ledger.records(self.project)
+        [record] = ledger.person_rules(self.project)  # kept in the plugin's state, not the memory folder
         self.assertEqual(record["meta"]["broken"], "1")
+        self.assertEqual(ledger.records(self.project), [])
 
     def test_the_record_of_the_persons_line_is_not_served_again(self):
         hook("on_prompt.py", self.project, {"prompt": "hi"})
@@ -173,6 +174,63 @@ class ACorrectionIsNudgedOnce(unittest.TestCase):
             self.assertIn("replaces:", out["reason"])
             active = {r["id"] for r in ledger.records(project) if ledger.is_active(r)}
             self.assertIn("deploy-command", active)  # nothing replaced by the plugin itself
+        finally:
+            holder.cleanup()
+
+
+class RegressionRound114228Z(unittest.TestCase):
+    def test_a_hold_that_drops_the_decision_does_not_replace_it(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "ok. We agreed the API returns snake_case. The mobile app expects it."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: api uses snake case\nkind: decision\nwhy: the mobile app\napplies: service/app/api/**\n---\n"
+                "API responses use snake_case keys.\n```")})
+            hook("on_prompt.py", project, {"prompt": "Don't change anything yet, I'll sort the rollout next week."})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: rollout hold\nkind: decision\nwhy: rollout\napplies: service/app/api/**\n"
+                "until: the rollout\nprotects: service/app/api/serializers.py\nreplaces: api-uses-snake-case\n---\n"
+                "Do not change the serializers to snake_case until the rollout.\n```")})
+            active = [r["body"] for r in ledger.records(project) if ledger.is_active(r)]
+            self.assertTrue(any("API responses use snake_case keys" in b for b in active), active)
+        finally:
+            holder.cleanup()
+
+    def test_replacing_a_line_of_the_plugins_section_replaces_the_record_served_there(self):
+        old = ("---\nkind: fact\nwhy: w\nsource: s\napplies: everywhere\nuntil: none\nstatus: active\nbroken: 0\n---\n"
+               "Deploys for this project use `make deploy TARGET=fra-1`.\n")
+        holder, project = temp_project({".claude/memory/deploy-command.md": old, "CLAUDE.md": "# x\n"})
+        try:
+            hook("on_start.py", project, {"source": "startup"})  # serves it into CLAUDE.md
+            lines = (project / "CLAUDE.md").read_text().splitlines()
+            number = next(i for i, l in enumerate(lines, 1) if "TARGET=fra-1" in l)
+            hook("on_prompt.py", project, {"prompt": "deploys now go to TARGET=ams-2"})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                f"```nsit-memory\ntopic: deploy target\nkind: fact\nwhy: moved\nreplaces: CLAUDE.md line {number}\n---\n"
+                "Deploys use `make deploy TARGET=ams-2`.\n```")})
+            active = {r["id"] for r in ledger.records(project) if ledger.is_active(r)}
+            self.assertNotIn("deploy-command", active)
+            self.assertNotIn("TARGET=fra-1", (project / "CLAUDE.md").read_text())
+        finally:
+            holder.cleanup()
+
+    def test_a_person_rule_ends_when_its_branch_merges(self):
+        import subprocess
+        holder, project = temp_project({"CLAUDE.md": "# x\n\n- Leave pages/ alone until branch v2 is merged.\n", "pages/a.html": "x\n"})
+        try:
+            git = ["git", "-c", "user.name=T", "-c", "user.email=t@t"]
+            for args in (["checkout", "-qb", "main"], ["add", "-A"], ["commit", "-qm", "i"], ["checkout", "-qb", "v2"],
+                         ["commit", "-q", "--allow-empty", "-m", "v2"], ["checkout", "-q", "main"]):
+                subprocess.run(git + args, cwd=project, check=True, capture_output=True)
+            hook("on_prompt.py", project, {"prompt": "hi"})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": (
+                "```nsit-memory\ntopic: pages hold\nkind: rule\nsource: CLAUDE.md line 3: \"Leave pages/ alone\"\n"
+                "until: branch v2 is merged\nprotects: pages/**\n---\nLeave pages/ alone until branch v2 is merged.\n```")})
+            edit = {"tool_name": "Edit", "tool_input": {"file_path": str(project / "pages/a.html")}}
+            self.assertEqual(hook("before_tool.py", project, edit)["hookSpecificOutput"]["permissionDecision"], "deny")
+            subprocess.run(git + ["merge", "-q", "--no-edit", "v2"], cwd=project, check=True, capture_output=True)
+            hook("on_start.py", project, {"source": "startup"})
+            self.assertIsNone(hook("before_tool.py", project, edit))
         finally:
             holder.cleanup()
 

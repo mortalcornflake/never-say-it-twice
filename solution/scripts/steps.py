@@ -128,6 +128,16 @@ def same(a, b):
     return " ".join(a.split()) == " ".join(b.split())
 
 
+def part_of_working_way(command, body):
+    """True if every part of the command (split on && and ;, without ./ or bash) is in the fact's how-to:
+    then it's the working way, which failed only before a setup step ran (L3 regressions 112902Z, 115457Z)."""
+    def norm(text):
+        return " ".join(re.sub(r"(?:^|\s)(?:bash|sh)\s+", " ", text.replace("./", "")).split())
+    working = norm(body)
+    parts = [norm(p) for p in re.split(r"&&|;", command) if p.strip()]
+    return bool(parts) and all(p in working for p in parts)
+
+
 def learn_reminder(project, session, command):
     """The active learned fact whose known-failing commands include exactly this command (the project's
     path already made relative), once per fact per session; None otherwise."""
@@ -136,8 +146,7 @@ def learn_reminder(project, session, command):
     for record in ledger.records(project):
         if not ledger.is_active(record) or record["id"] in already:
             continue
-        working = " ".join(record["body"].split())
-        if any(same(command, failing) and " ".join(failing.split()) not in working for failing in known_failing(record)):
+        if any(same(command, failing) and not part_of_working_way(failing, record["body"]) for failing in known_failing(record)):
             ledger.save_state(project, LEARN_REMINDED, {"session": session, "ids": already + [record["id"]]})
             return record
     return None
