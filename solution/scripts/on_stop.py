@@ -18,6 +18,7 @@ import ledger
 import protect
 import redact
 import serve
+import turn
 
 FORMAT = """Reply with one short line saying what you kept, then the record in a fenced block exactly like this (fill in each field plainly; don't use a tool for it, the plugin saves the block):
 
@@ -310,7 +311,9 @@ def main():
     known = pending or message or {"who": ledger.who(project), "when": ledger.today(), "words": ""}
     secrets = redact.known_secrets(project)
     saved = []
-    for block in ledger.blocks_in(data.get("last_assistant_message", "")):
+    last = ledger.blocks_in(data.get("last_assistant_message", ""))
+    earlier = [b for b in turn.retire_blocks(data) if b not in last]  # a retire written mid-turn counts too
+    for block in earlier + last:
         retired = retire(project, block, known)
         if not retired and pending and pending.get("update"):
             block = merge_into(project, block, pending["update"])

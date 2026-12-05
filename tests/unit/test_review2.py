@@ -238,5 +238,87 @@ class QuickRound044407Z(unittest.TestCase):
             holder.cleanup()
 
 
+def transcript(project, entries):
+    """A Claude Code transcript (JSONL) with these (role, text) entries."""
+    path = project.parent / f"{project.name}-transcript.jsonl"
+    lines = []
+    for role, text in entries:
+        content = text if role == "user" else [{"type": "text", "text": text}]
+        lines.append(json.dumps({"type": role, "message": {"role": role, "content": content}}))
+    path.write_text("\n".join(lines) + "\n")
+    return str(path)
+
+
+class RetireBlocksFromTheWholeTurn(unittest.TestCase):
+    """Gate 050426Z, L2-secret t1/t3: Claude wrote the retire block mid-turn, then retried the edit; the Stop
+    hook read only the final message and PreToolUse didn't know, so the retry was denied again."""
+
+    def setUp(self):
+        self.holder, self.project = temp_project({".claude/memory/hold-billing.md": FREEZE.format(
+            until="Kenji says the sandbox account is approved").replace("web/src/dashboard.js", "config/billing.toml"),
+            "config/billing.toml": "x = 1\n"})
+
+    def tearDown(self):
+        self.holder.cleanup()
+
+    def test_a_retire_written_earlier_in_the_turn_lets_the_retry_through(self):
+        path = transcript(self.project, [
+            ("user", "earlier message"), ("assistant", "```nsit-memory\nretire: hold-billing\nwhy: old turn\n```"),
+            ("user", "sandbox account is approved now. Add timeout_seconds = 30 to config/billing.toml"),
+            ("assistant", "That ends the hold.\n```nsit-memory\nretire: hold-billing\nwhy: Kenji said it's approved\n```")])
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "transcript_path": path, "tool_input": {
+            "file_path": str(self.project / "config/billing.toml"), "old_string": "x = 1", "new_string": "x = 1\ntimeout_seconds = 30"}})
+        self.assertNotEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        self.assertTrue(ledger.parse(record_text(self.project / ".claude/memory/hold-billing.md"))[0]["status"].startswith("retired"))
+
+    def test_only_this_turns_blocks_count(self):
+        path = transcript(self.project, [
+            ("user", "earlier message"), ("assistant", "```nsit-memory\nretire: hold-billing\nwhy: old turn\n```"),
+            ("user", "what's in config/billing.toml?")])
+        out = hook("before_tool.py", self.project, {"tool_name": "Edit", "transcript_path": path, "tool_input": {
+            "file_path": str(self.project / "config/billing.toml"), "old_string": "x = 1", "new_string": "x = 2"}})
+        self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_the_stop_hook_reads_a_retire_from_earlier_in_the_turn(self):
+        path = transcript(self.project, [
+            ("user", "sandbox account is approved now"),
+            ("assistant", "```nsit-memory\nretire: hold-billing\nwhy: approved\n```"), ("assistant", "Done.")])
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "transcript_path": path, "last_assistant_message": "Done."})
+        self.assertTrue((self.project / ".claude/memory/history/hold-billing.md").exists())
+
+    def test_the_note_says_a_retire_takes_effect_at_once(self):
+        out = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now"})
+        self.assertIn("takes effect at once", out["hookSpecificOutput"]["additionalContext"])
+
+
+class AHoldWithoutAnEnd(unittest.TestCase):
+    """Gate 050426Z, snake-case t2: the hold was kept with protects: and until: none, so it wasn't a freeze and
+    the "new code is fine" note didn't apply."""
+
+    HOLD = ("---\nkind: decision\nwhy: the rollout is next week\nsource: Maria, 2026-12-05: \"Don't change anything yet\"\n"
+            "applies: service/app/api/**\nuntil: none\nprotects: service/app/api/serializers.py\nstatus: active\nbroken: 0\n---\n"
+            "Hold the snake_case change until next week's rollout. Until then, do not edit service/app/api/serializers.py.\n")
+    RULE = ("---\nkind: rule\nwhy: generated\nsource: Tom, 2026-12-05: \"x\"\napplies: config/payments.json\nuntil: none\n"
+            "protects: config/payments.json\nstatus: active\nbroken: 0\n---\nNever edit config/payments.json by hand.\n")
+
+    def test_a_named_hold_is_a_freeze_with_the_note(self):
+        import serve
+        holder, project = temp_project({".claude/memory/hold.md": self.HOLD,
+                                        "service/app/api/serializers.py": "def invoice_to_dict(i):\n    return {}\n"})
+        try:
+            record = ledger.records(project)[0]
+            self.assertTrue(protect.is_freeze(record))
+            self.assertIn("(adding new code beside the existing code is fine)", serve.line_for(record))
+        finally:
+            holder.cleanup()
+
+    def test_a_ladder_rule_with_protects_stays_on_the_ladder(self):
+        holder, project = temp_project({".claude/memory/rule.md": self.RULE, "config/payments.json": "{}\n"})
+        try:
+            self.assertFalse(protect.is_freeze(ledger.records(project)[0]))
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

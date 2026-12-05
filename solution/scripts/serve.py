@@ -59,8 +59,8 @@ def line_for(record):
         why = shorten(why, room - len(text)) if room - len(text) >= 20 else ""  # the reason gives way
     if held:
         text = text.rstrip() + (f" (until {until})" if f"until {until}".lower() not in text.lower() else "")
-        if adds_are_fine(record):
-            text += " (adding new code beside the existing code is fine)"
+    if adds_are_fine(record):  # any record that protects a file with functions in it
+        text += " (adding new code beside the existing code is fine)"
     tail = "; ".join(part for part in (f"why: {why}" if why else "", where, source) if part)
     return f"- {text}" + (f" ({tail})" if tail else "")
 
@@ -71,7 +71,7 @@ HOLD_WORDS = re.compile(r"\b(until|before|yet|hold|leave|don't|do not|not to|int
 def adds_are_fine(record):
     """A hold whose protected files have functions: new code beside them isn't held (protect.hits)."""
     import protect  # here: protect imports this module's neighbours
-    if not protect.is_freeze(record) or "path" not in record:
+    if "path" not in record or not protect.held_files(record):
         return False
     project = Path(record["path"]).resolve().parents[2]
     held = protect.held_files(record)  # the files the freeze holds, however named (globs too)

@@ -212,7 +212,14 @@ def is_freeze(record):
     decision kept with `protects:` and an until: "don't change anything yet, I'll sort the rollout next
     week") is a protection, not a habit: it's denied from the first attempt, until job 2 retires it."""
     explicit = bool(field_list(record["meta"].get("protects")))
+    if explicit and not until_of(record):
+        # a record naming protected files is a hold even with until: none (its end is the person's word),
+        # unless it's a standing rule ("never edit X by hand"), which stays on the ladder
+        return record["meta"].get("kind", "").lower() != "rule" or bool(HOLD_WORDS.search(record["body"]))
     return bool(until_of(record)) and (explicit or bool(FORBIDS.search(record["body"])))
+
+
+HOLD_WORDS = re.compile(r"\b(hold|yet|until|for now|wait|not now|rollout)\b", re.I)
 
 
 def regions(record):

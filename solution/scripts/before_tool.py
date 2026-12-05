@@ -17,7 +17,9 @@ import ledger
 import after_bash
 import protect
 import steps
+import redact
 import serve
+import turn
 
 OVERRULE_HINT = 'To overrule it for one message, the person can say "override the rule" or "just this once".'
 
@@ -26,6 +28,7 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
+    retire_this_turn(project, data)
     writes = protect.targets(project, tool, tool_input, include_new=True)
     if tool != "Bash" and protect.reverting(project, data.get("session_id"), writes):
         return  # undoing this session's changes to a newly held file, at the plugin's request
@@ -83,6 +86,21 @@ def main():
         say({"additionalContext": f"never-say-it-twice: {path} is covered by a kept rule: {rule}. "
                                   + (f"The rule says to {alternative}. " if alternative else "")
                                   + "Going ahead counts as breaking the rule; the next break will be blocked."})
+
+
+def retire_this_turn(project, data):
+    """A retire block Claude wrote earlier in this turn takes effect at once, so its retry goes through."""
+    retired = False
+    for block in turn.retire_blocks(data):
+        match = re.search(r"^\s*retire:\s*(\S+)", block, re.M)
+        path = project / ledger.LEDGER_DIR / f"{match.group(1).strip('`' + chr(39) + chr(34)).removesuffix('.md')}.md"
+        if path.exists():
+            why = re.search(r"^\s*why:\s*(.+)$", block, re.M)
+            reason = redact.redact(why.group(1).strip() if why else "its condition has happened", redact.known_secrets(project))
+            ledger.retire_record(path, f"retired ({reason}; {ledger.who(project)}, {ledger.today()})")
+            retired = True
+    if retired:
+        serve.regenerate(project)
 
 
 def conventions_check(project, data, tool, tool_input):

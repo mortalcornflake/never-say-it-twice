@@ -95,7 +95,7 @@ def hold_notes(project, prompt):
         words = condition_words(project, record, until)
         if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
             notes.append(f"This may end the hold {record['id']} (until {until}). If the person says it has happened, "
-                         f"end it with a retire block; if not, leave it.")
+                         f"end it with a retire block (it takes effect at once, for the rest of this turn); if not, leave it.")
     return notes
 
 
