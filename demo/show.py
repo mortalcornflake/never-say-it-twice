@@ -90,6 +90,16 @@ def shot(data):
     out(DIM + "  · · ·" + RESET, 0)
 
 
+def sessions_label():
+    """The model and effort the shots were recorded with, from shots.json: "Opus, medium effort"."""
+    try:
+        first = json.loads((HERE / "runs" / "shots.json").read_text())[0]
+    except (OSError, ValueError, IndexError):
+        return "Opus, medium effort"
+    model = first.get("model", "opus").capitalize()
+    return f"{model}, {first['effort']} effort" if first.get("effort") else model
+
+
 def title():
     print("\033[2J\033[H", end="")
     for _ in range(7):
@@ -97,7 +107,7 @@ def title():
     out(BOLD + "      never-say-it-twice".center(WIDTH) + RESET, 0.3)
     out("a project memory for Claude Code".center(WIDTH), 0.3)
     out()
-    out(DIM + "real Claude Code sessions (Haiku) on a small invoicing app, replayed at reading speed".center(WIDTH) + RESET, 0.2)
+    out(DIM + f"real Claude Code sessions ({sessions_label()}) on a small invoicing app, replayed at reading speed".center(WIDTH) + RESET, 0.2)
     out(DIM + "· · ·".center(WIDTH) + RESET, 0)
 
 

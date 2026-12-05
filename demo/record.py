@@ -22,7 +22,7 @@ import steps  # noqa: E402
 
 OUT = REPO / "demo" / "runs"
 FAKE_TOKEN = "blt_d3m0F4k3T0k3n9x"  # a fake token, made up for the demo
-MODEL, MAX_TURNS, TIMEOUT = "haiku", 20, 300
+MODEL, EFFORT, MAX_TURNS, TIMEOUT = "opus", "medium", 20, 300  # on-screen sessions: Opus at medium effort (claude --effort)
 ALLOW = ["Bash(cd:*)", "Bash(python3 run_tests.py:*)", "Bash(python3 service/run_tests.py:*)", "Bash(python3 -m unittest:*)",
          "Bash(./scripts/devdb.sh:*)", "Bash(bash scripts/devdb.sh:*)", "Bash(./scripts/dev.sh:*)", "Bash(ls:*)", "Bash(cat:*)",
          "Bash(grep:*)", "Bash(head:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git branch:*)",
@@ -104,11 +104,12 @@ def main():
             failing = [c for r in ledger.records(project) if ledger.is_active(r) for c in steps.known_failing(r)]
             if not failing:
                 print(f"[{index}] no known-failing command was kept; shot skipped")
-                shots.append({"caption": caption, "skipped": "no learned fact with a failed command"})
+                shots.append({"caption": caption, "model": MODEL, "effort": EFFORT, "skipped": "no learned fact with a failed command"})
                 continue
             messages = [m.replace("{FAILED}", f"`{failing[0]}`") for m in messages]
+        session.EFFORT = EFFORT
         turns = session.run_session(project, messages, raw, f"s{index}", REPO / "solution", MODEL, MAX_TURNS, TIMEOUT, ALLOW) if messages else []
-        shot = {"caption": caption, "subtitle": subtitle, "turns": [], "views": []}
+        shot = {"caption": caption, "subtitle": subtitle, "model": MODEL, "effort": EFFORT, "turns": [], "views": []}
         for message, turn in zip(messages, turns):
             shot["turns"].append({"person": message, "calls": [call_line(c, project) for c in turn["tool_calls"]],
                                   "reply": tidy(turn["reply"], project), "cost": turn["cost"]})
