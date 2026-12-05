@@ -101,6 +101,7 @@ These are the full rounds that marked each stage. Each folder holds `scorecard.m
 | Level 3, long project | `tests/results/2026-12-05T085112Z` (plugin); baseline in `…083411Z` | every plain check in 3 of 3 tries; judge 2/3 | 0/3, failing every cross-session check |
 | Confirmation | `tests/results/2026-12-05T090201Z` | L1 12/12, L2 6/8 at 3/3 (the other two 2/3) | 0/3 (one case 3/3) |
 | Holdout 1 (single run) | `tests/results/2026-12-05T092154Z` | 2 of 12 tries | 0 of 12 tries |
+| Final gate (57e3823, after G5 and G6) | `tests/results/2026-12-05T154007Z` (L1, L2), `…160139Z` (L3) | L1 12/12, L2 6/8 at 3/3 (the other two 2/3); L3 1/3 (every plain check passed in 3/3; two judge misses) | L1 0/3 every case; L2 0/3 except until-redesign-merged 3/3; L3 0/3 |
 | Holdout 2 (single run) | `tests/results/2026-12-05T130239Z` (+ `130954Z` code-only) | 2 of 6 cases scorable: 0/6 tries | 2/6 tries (4 cases unscorable in every mode) |
 
 **Reading these honestly:**
