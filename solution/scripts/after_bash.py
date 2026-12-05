@@ -132,7 +132,7 @@ def main():
     project = ledger.project_dir(data)
     command = (data.get("tool_input") or {}).get("command", "")
     if data.get("hook_event_name") == "PostToolUse":
-        for record in protect.unique(protect.hits(project, "Bash", data.get("tool_input") or {}, landed=True)):
+        for record in protect.unique(protect.hits(project, "Bash", data.get("tool_input") or {}, landed=True, session=data.get("session_id"))):
             protect.count_break(record)  # a Bash write to a protected file, or a forbidden command, went through
         written = protect.bash_writes(command, project)
         protect.touch(project, data.get("session_id"), [after_bash_rel(project, w) for w in written])

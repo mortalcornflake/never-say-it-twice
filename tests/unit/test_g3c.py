@@ -157,6 +157,9 @@ class NewFilesInAProtectedFolder(unittest.TestCase):
         self.holder, self.project = temp_project({
             "CLAUDE.md": "# x\n\n- Don't edit a migration in migrations/ once it has been merged; add a new migration instead.\n",
             "migrations/003_status.sql": "x\n"})
+        git = ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid"]  # 003 is merged: in git
+        subprocess.run(git + ["add", "-A"], cwd=self.project, check=True, capture_output=True)
+        subprocess.run(git + ["commit", "-qm", "init"], cwd=self.project, check=True, capture_output=True)
         self.breaks = self.project / ".claude/never-say-it-twice/breaks.json"
 
     def tearDown(self):

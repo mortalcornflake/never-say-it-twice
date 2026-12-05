@@ -39,7 +39,7 @@ def main():
             f"by a kept decision ({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: "
             f"{', '.join(keys[:6])}. Write the new keys that way; keys already in the file stay as they are.")})
         return
-    found = protect.hits(project, tool, tool_input)
+    found = protect.hits(project, tool, tool_input, session=data.get("session_id"))
     if not found and tool == "Bash":  # a task a kept rule names, with its steps not yet run: one reminder
         state = ledger.load_state(project, "overrule.json") or {}
         lesson = steps.reminder(project, data.get("session_id"), after_bash.relative(tool_input.get("command", ""), project))

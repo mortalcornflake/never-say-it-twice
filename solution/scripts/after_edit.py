@@ -20,10 +20,10 @@ def main():
         return
     created = (data.get("tool_response") or {}).get("type") == "create" if isinstance(data.get("tool_response"), dict) else False
     files = protect.targets(project, data.get("tool_name"), data.get("tool_input") or {}, include_new=True)
-    protect.touch(project, data.get("session_id"), files)
+    protect.touch(project, data.get("session_id"), files, created=created)
     if protect.reverting(project, data.get("session_id"), files):
         files = None  # undoing this session's changes at the plugin's request isn't a break
-    for record in [] if created or files is None else protect.unique(protect.hits(project, data.get("tool_name"), data.get("tool_input") or {}, landed=True)):
+    for record in [] if created or files is None else protect.unique(protect.hits(project, data.get("tool_name"), data.get("tool_input") or {}, landed=True, session=data.get("session_id"))):
         protect.count_break(record)  # the edit landed: on the ladder, that's a break (a new file isn't one)
     path = Path(path) if Path(path).is_absolute() else project / path
     try:

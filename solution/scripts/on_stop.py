@@ -44,7 +44,7 @@ If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it
 LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
 {failures}
 - worked: {worked}
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source."""
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source, and name each of these failures in the fact: what failed and why."""
 
 UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
@@ -108,6 +108,24 @@ Earlier in this session you changed:
 Revert those changes now, back to how they were before this session, unless the person said they want them kept. Undoing your own changes from this session is what "don't change anything yet" asks for: it isn't a new change. Edits to these files are allowed for this reply only; after it the hold applies. Say in one line what you reverted (or why you kept it)."""
 
 
+NAME_FILES = """never-say-it-twice: the hold you just kept ({id}) names no files, so it holds nothing: nothing stops a change, and nothing gets reverted. If it covers files, end your reply with an updated nsit-memory block with replaces: {id} and protects: <those files> (file::function for single functions). Files changed this session:
+{files}"""
+
+
+def name_files_ask(project, session, paths):
+    """A freeze that names no files (no protects:, no path in its words, applies everywhere): ask once per
+    session to name what it holds, listing this session's changed files."""
+    if (ledger.load_state(project, "name_files_session.json") or {}).get("session") == session:
+        return None
+    for path in paths:
+        record = next((r for r in ledger.records(project) if r["path"] == path), None)
+        if record and protect.is_freeze(record) and not protect.held_files(record):
+            ledger.save_state(project, "name_files_session.json", {"session": session})
+            changed = protect.touched(project, session)
+            return NAME_FILES.format(id=record["id"], files="\n".join(f"- {f}" for f in changed[:20]) or "- (none yet)")
+    return None
+
+
 def revert_ask(project, session, paths):
     """When a hold is kept and files it protects were changed earlier in this session: ask once (per
     session) to revert them, listing the files."""
@@ -129,22 +147,41 @@ def revert_ask(project, session, paths):
 
 def names_what_worked(project, session, paths):
     """A fact saved while a lesson is open (commands failed, then one worked for the same goal) must name
-    the command that worked: the hook knows it, so it's added when the fact leaves it out."""
+    the command that worked and each distinct failure: the hook knows them, so it adds what the fact
+    leaves out. The lesson is the one just asked about, or one not yet asked about."""
+    state = ledger.load_state(project, "bash.json") or {}
     lesson = learned(project, session)
-    if not lesson or not paths:
+    if lesson:
+        goal, failures, good = lesson
+    elif state.get("session") == session and state.get("lesson"):
+        goal, failures, good = state["lesson"]["goal"], state["lesson"]["failures"], state["lesson"]["good"]
+    else:
         return
-    goal, failures, good = lesson
+    if not paths:
+        return
     words = {goal} | {w for c, _ in failures for w in re.findall(r"[a-z][a-z0-9_]{3,}", c.lower())} - {"python3", "service", "node"}
     for path in paths:
         text = path.read_text()
         meta, _ = ledger.parse(text)
         if meta.get("kind", "") != "fact" or not any(w in text.lower() for w in words):
             continue
+        added = []
         if good["command"] not in text:
             setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
-            path.write_text(text.rstrip("\n") + f"\nWorked{setup}: `{good['command']}`.\n")
-        state = ledger.load_state(project, "bash.json")
-        state["reported"] = state.get("reported", []) + [good["command"]]
+            added.append(f"Worked{setup}: `{good['command']}`.")
+        seen = set()
+        for command, reason in failures:
+            if command in seen or command == good["command"]:
+                continue
+            seen.add(command)
+            if command not in text:
+                first = (reason or "").split(";")[0].strip()[:120]
+                added.append(f"Failed: `{command}`" + (f" ({first})." if first else "."))
+        if added:
+            path.write_text(text.rstrip("\n") + "\n" + "\n".join(added[:5]) + "\n")
+        state = ledger.load_state(project, "bash.json") or {}
+        state["reported"] = list(dict.fromkeys(state.get("reported", []) + [good["command"]]))
+        state.pop("lesson", None)
         ledger.save_state(project, "bash.json", state)
         return
 
@@ -206,7 +243,8 @@ def main():
         if path and not isinstance(path, str):
             follow_up(project, path, pending or message, siblings=[p for p in saved if p and not isinstance(p, str)])
     names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
-    ask = revert_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
+    ask = name_files_ask(project, session, [p for p in saved if p and not isinstance(p, str)]) or \
+        revert_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
     if ask:
         finish(project)
         print(json.dumps({"decision": "block", "reason": ask}))
@@ -255,6 +293,7 @@ def main():
         state = ledger.load_state(project, "bash.json")
         state["asks"] = state.get("asks", 1 if state.get("asked") else 0) + 1
         state["reported"] = state.get("reported", []) + [good["command"]]
+        state["lesson"] = {"goal": goal, "failures": failures, "good": good}  # checked against the fact Claude writes
         state["asked"] = True
         ledger.save_state(project, "bash.json", state)
         lines = "\n".join(f'- failed: `{command}`: "{reason.replace(chr(34), chr(39))}"' for command, reason in failures)

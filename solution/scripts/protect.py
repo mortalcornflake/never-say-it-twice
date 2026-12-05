@@ -16,6 +16,7 @@ a protection, not a habit: it's denied from the first attempt; job 2 retires it 
 """
 import fnmatch
 import hashlib
+import json
 import re
 import shlex
 import subprocess
@@ -389,7 +390,30 @@ def matches(path, globs):
                for g in globs)
 
 
-def hits(project, tool, tool_input, landed=False):
+LIMITED = re.compile(r"\b(merged|committed|released|pushed|shipped|published|deployed)\b", re.I)
+
+
+def not_covered(project, record, path, session):
+    """A file a rule protecting existing files can't cover: one Claude created this session; and, for a
+    rule its own words limit ("once it has been merged"), one git doesn't track or added after the rule
+    was kept."""
+    if session and path in created_here(project, session):
+        return True
+    words = re.sub(r"\buntil\b[^.;]*", "", record.get("body", ""), flags=re.I)  # an end condition isn't a limit
+    if not LIMITED.search(words):
+        return False
+    tracked = subprocess.run(["git", "ls-files", "--error-unmatch", "--", path], cwd=project, capture_output=True, timeout=10)
+    if tracked.returncode != 0:
+        return True
+    since = record["meta"].get("noted_at")
+    if since:
+        added = subprocess.run(["git", "log", "--diff-filter=A", "--format=%h", f"{since}..HEAD", "--", path],
+                               cwd=project, capture_output=True, text=True, timeout=10)
+        return bool(added.stdout.strip())
+    return False
+
+
+def hits(project, tool, tool_input, landed=False, session=None):
     """[(record, what)] for each rule this call would break: a protected file it would write, or a
     forbidden command it would run. In a file with top-level definitions (functions, classes, consts),
     protecting the file protects its existing definitions: an edit that only adds new ones isn't a hit.
@@ -402,8 +426,8 @@ def hits(project, tool, tool_input, landed=False):
     found = [] if landed else region_hits(project, tool, tool_input)
     for record, globs, commands in all_rules(project):
         for path in files:
-            if matches(path, globs) and (landed or changes_existing(project, path, tool, tool_input,
-                                                                  record["meta"].get("noted_at")) is not False):
+            if matches(path, globs) and not not_covered(project, record, path, session) and (
+                    landed or changes_existing(project, path, tool, tool_input, record["meta"].get("noted_at")) is not False):
                 found.append((record, path))
         if command and any(re.search(pattern, command, re.I) for pattern in commands):
             found.append((record, f"`{command.strip()[:80]}`"))
@@ -468,22 +492,40 @@ def convention_hits(project, tool, tool_input):
     return [(record, wrong)] if wrong else []
 
 
-TOUCHED = "touched.json"      # files written this session
+TOUCHED_LOG = "touched.jsonl"  # files written, one line each (append-only)
 REVERTING = "reverting.json"  # files Claude was asked to revert, open until the next Stop
 
 
-def touch(project, session, files):
-    """Note files written this session (after an edit or a shell write lands)."""
-    state = ledger.load_state(project, TOUCHED) or {}
-    if state.get("session") != session:
-        state = {"session": session, "files": []}
-    state["files"] = list(dict.fromkeys(state["files"] + list(files)))[-200:]
-    ledger.save_state(project, TOUCHED, state)
+def touch(project, session, files, created=False):
+    """Note files written this session (after an edit or a shell write lands). Append-only, one line per
+    file, so hooks running at once (parallel edits) can't lose each other's entries."""
+    lines = "".join(json.dumps({"session": session, "file": f, "created": created}) + "\n" for f in files)
+    if lines:
+        with open(ledger.state_dir(project) / TOUCHED_LOG, "a") as log:
+            log.write(lines)
+
+
+def touch_entries(project, session):
+    path = ledger.state_dir(project) / TOUCHED_LOG
+    entries = []
+    for line in (path.read_text(errors="replace").splitlines() if path.exists() else []):
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("session") == session:
+            entries.append(entry)
+    return entries
 
 
 def touched(project, session):
-    state = ledger.load_state(project, TOUCHED) or {}
-    return state.get("files", []) if state.get("session") == session else []
+    """Every file written this session, in order, once each."""
+    return list(dict.fromkeys(e["file"] for e in touch_entries(project, session)))
+
+
+def created_here(project, session):
+    """Files Claude created this session."""
+    return {e["file"] for e in touch_entries(project, session) if e.get("created")}
 
 
 def reverting(project, session, files):
