@@ -73,13 +73,18 @@ def main():
             f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. "
             f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
     elif protect.broken(record) >= 1 and not overruled:
+        alternative = protect.instead(record["body"])
+        todo = (f"Don't change {path}; {alternative}, and carry on with the rest of the task"
+                if alternative else "Leave that part out and carry on with the rest of the task")
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: {path} is covered by a kept rule: {rule}. It has been broken "
-            f"{protect.broken(record)} time(s) already, so this is blocked. Leave that part out and carry on "
-            f"with the rest of the task (redo a multi-file command without it). {OVERRULE_HINT}")})
+            f"{protect.broken(record)} time(s) already, so this is blocked. {todo} "
+            f"(redo a multi-file command without it). {OVERRULE_HINT}")})
     else:
+        alternative = protect.instead(record["body"])
         say({"additionalContext": f"never-say-it-twice: {path} is covered by a kept rule: {rule}. "
-                                  f"Going ahead counts as breaking the rule; the next break will be blocked."})
+                                  + (f"The rule says to {alternative}. " if alternative else "")
+                                  + "Going ahead counts as breaking the rule; the next break will be blocked."})
 
 
 def say(output):

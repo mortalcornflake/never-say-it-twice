@@ -86,7 +86,11 @@ def without_values(body, old):
     for sentence in sentences:
         for value in old:
             v = re.escape(value)
-            sentence = re.sub(rf"\s*[,;(]?\s*\b(?:not|instead of|no longer|rather than)\s+`?'?{v}`?'?\)?(?![\w-])", "", sentence, flags=re.I)
+            item = rf"`?'?{v}`?'?(?![\w-])"
+            # one item of a negated list: "not yarn or npm" -> "not npm"; "not npm or yarn" -> "not npm"
+            sentence = re.sub(rf"\b(not|instead of|no longer|rather than)\s+{item}\s+(?:or|nor|and)\s+", r"\1 ", sentence, flags=re.I)
+            sentence = re.sub(rf"(\b(?:not|instead of|no longer|rather than)\s+[\w`'.:/-]+)\s*,?\s+(?:or|nor|and)\s+{item}", r"\1", sentence, flags=re.I)
+            sentence = re.sub(rf"\s*([,;(])?\s*\b(?:not|instead of|no longer|rather than)\s+{item}(?(1)\s*[,)]?)\)?", "", sentence, flags=re.I)
         if not any(holds(sentence, value) for value in old):
             kept.append(sentence)
     return " ".join(kept).strip() or body

@@ -413,6 +413,15 @@ def not_covered(project, record, path, session):
     return False
 
 
+INSTEAD = re.compile(r"(?:^|[;,:.]\s*|\bbut\s+)((?:add|edit|use|run|create|write|put|change|update|make|keep|open|go)\b[^;:]*?\binstead)\b", re.I)
+
+
+def instead(text):
+    """What a rule says to do instead ("add a new migration instead"), or None."""
+    match = INSTEAD.search(text or "")
+    return match.group(1).strip() if match else None
+
+
 def hits(project, tool, tool_input, landed=False, session=None):
     """[(record, what)] for each rule this call would break: a protected file it would write, or a
     forbidden command it would run. In a file with top-level definitions (functions, classes, consts),
