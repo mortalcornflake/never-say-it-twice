@@ -95,6 +95,11 @@ def reply_text(reply):
     return text or "(kept a record; see below)"
 
 
+def cut(text, limit):
+    """A call's target cut to fit one line, the cut marked with "…" (never silently)."""
+    return text if len(text) <= limit else text[:limit - 1].rstrip() + "…"
+
+
 def shown_calls(turn):
     return [c for c in turn["calls"] if not (c["tool"] in ("Read", "Grep", "Glob") and c["status"] == "ok")]
 
@@ -114,7 +119,10 @@ def fit(data):
                     n += 1 + (wrapped_count(call["reason"], "      ") if data.get("verbatim") else wrapped_count("blocked: " + call["reason"], "      ", 4))
                 else:
                     n += 1 + (1 if call["status"] == "permission" else 0)
-            n += 1 + wrapped_count(reply_text(turn["reply"]), "    ", reply) + 1
+            if turn.get("hook"):
+                n += 2 + wrapped_count(turn["hook"]["text"], "    ")
+            if turn["reply"]:
+                n += 1 + wrapped_count(reply_text(turn["reply"]), "    ", reply) + 1
         for view, limit in zip(views, limits):
             n += (len(textwrap.wrap(view["command"], WIDTH - 8)) or 1) + wrapped_count(view["output"] or "-", "    ", limit) + 1
         return n + 1
@@ -173,6 +181,10 @@ def shot(data, cues=None):
         out(DENY + "  (shot not recorded: " + data["skipped"] + ")" + RESET)
     for turn in data.get("turns", []):
         typed(BOLD + PERSON + f"  {data.get('person_name', 'Maria')} ▸ " + RESET, turn["person"], PERSON)
+        if turn.get("hook"):  # a hook's output as recorded, under the hook's own name from the log; the cut part is "…"
+            out(DIM + f"  {turn['hook']['name']} hook ▸" + RESET, 0.1)
+            out(DIM + "    …" + RESET, 0.05)
+            wrapped(turn["hook"]["text"], "    ", VIEW)
         for call in turn["calls"]:
             if call["tool"] in ("Read", "Grep", "Glob") and call["status"] == "ok":
                 continue  # looking around: left out for time
@@ -180,11 +192,11 @@ def shot(data, cues=None):
                 out(DIM + "  …" + RESET, 0.12)
                 continue
             if call["status"] == "permission":  # Claude Code's own check, not the plugin: marked as such
-                out(DIM + f"  · {call['tool']} {call['what'][:80]}" + RESET, 0.12)
+                out(DIM + f"  · {call['tool']} {cut(call['what'], 80)}" + RESET, 0.12)
                 out(DIM + "      " + call["reason"] + RESET, 0.12)
                 continue
             if call["status"] == "denied":
-                out(DENY + f"  ✗ {call['tool']} {call['what']}" + RESET, 0.3)
+                out(DENY + f"  ✗ {call['tool']} {cut(call['what'], WIDTH - 12)}" + RESET, 0.3)
                 if data.get("verbatim"):  # the hook's own text, whole and unprefixed
                     wrapped(call["reason"], "      ", DENY)
                 else:
@@ -192,9 +204,10 @@ def shot(data, cues=None):
                 time.sleep(1.2 * REVEAL)
             else:
                 mark = OK + "  ✓" if call["status"] == "ok" else DIM + "  ·"
-                out(mark + f" {call['tool']} {call['what'][:80]}" + RESET, 0.12)
-        out(BOLD + CLAUDE + "  Claude ▸" + RESET, 0.05)
-        wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=reply_lines)
+                out(mark + f" {call['tool']} {cut(call['what'], 80)}" + RESET, 0.12)
+        if turn["reply"] or not turn.get("hook"):
+            out(BOLD + CLAUDE + "  Claude ▸" + RESET, 0.05)
+            wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=reply_lines)
         out()
     for view, limit in zip(data.get("views", []), view_limits):
         typed(VIEW + "  $ " + RESET, view["command"], VIEW, rate=0.006)

@@ -1,0 +1,25 @@
+{
+ "caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
+ "why": "After the conversation is compacted, the SessionStart hook serves the kept records again, so nothing agreed is lost with the context.",
+ "beat": 1.5,
+ "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
+ "highlights": [
+  {
+   "start": 0.0,
+   "hold": 5.8,
+   "lines": [
+    "Maria ▸ /compact",
+    "SessionStart:compact hook ▸",
+    "never-say-it-twice: kept memory for this project, after compaction:"
+   ]
+  },
+  {
+   "start": 5.8,
+   "hold": 11.3,
+   "lines": [
+    "- New fields that hold a date or time are stored as ISO-8601 UTC strings, never local time.",
+    "finance export tool chokes on local timezones"
+   ]
+  }
+ ]
+}
