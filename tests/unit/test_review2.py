@@ -320,5 +320,18 @@ class AHoldWithoutAnEnd(unittest.TestCase):
             holder.cleanup()
 
 
+class OneMemoryPerBlock(unittest.TestCase):
+    """Quick round 062119Z, L2-secret t3: Claude kept "never put tokens in config/" and the billing.toml hold
+    in one record, then couldn't retire the hold without ending the standing rule. The instructions ask
+    for one memory per block, with a hold apart from rules that never end."""
+
+    def test_the_instructions_say_so(self):
+        import on_start
+        import on_stop
+        for text in (on_start.STANDING, on_stop.FORMAT):
+            self.assertIn(ledger.ONE_PER_BLOCK, text)
+        self.assertIn("own block", ledger.ONE_PER_BLOCK)
+
+
 if __name__ == "__main__":
     unittest.main()

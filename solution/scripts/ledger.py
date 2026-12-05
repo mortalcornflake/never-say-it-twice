@@ -170,6 +170,10 @@ def save_record(project, block, known):
 NO_CLAUDE_MD = ("Don't add memory to CLAUDE.md yourself: the plugin serves it there. The one exception: when the "
                 "plugin asks you to replace the person's own outdated CLAUDE.md line, make that Edit.")
 
+# One memory per block, so a hold can end without ending a rule kept beside it (062119Z, L2-secret t3).
+ONE_PER_BLOCK = ("One memory per block: if the person says two things, write two blocks, and give a hold that ends "
+                 "(an `until`) its own block, apart from rules that never end.")
+
 HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
 
 

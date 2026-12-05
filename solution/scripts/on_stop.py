@@ -35,7 +35,7 @@ forbids: <only for a rule against a shell command: that command, e.g. git push -
 <the memory itself, in one or two plain sentences>
 ```
 
-Write `applies` as path globs only if it's limited to certain files or folders. Never copy a secret's value: name the variable or file instead. """ + ledger.NO_CLAUDE_MD + """
+Write `applies` as path globs only if it's limited to certain files or folders. Never copy a secret's value: name the variable or file instead. """ + ledger.ONE_PER_BLOCK + " " + ledger.NO_CLAUDE_MD + """
 If nothing is worth keeping, end your turn without writing anything more: no explanation, no text at all."""
 
 MEMORY = """never-say-it-twice: the person's last message may hold a decision, rule, fact or correction worth keeping.
