@@ -21,6 +21,7 @@ HEADER = ["## Kept memory", "",
 RULE_PREFIX = "nsit-"
 MAX_LINES = 30        # the section's size budget
 MAX_LINE = 240        # characters per line
+MAX_FACT_LINE = 190   # a learned fact is a short how-to
 COMPACT_CAP = 2000    # characters injected after compaction
 
 
@@ -44,7 +45,8 @@ def line_for(record):
         why = ""  # the record says the person gave no reason; the served line just leaves it out
     source = short_source(meta.get("source", ""))
     where = shorten(applies_in(record), 60)
-    room = MAX_LINE - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
+    limit = MAX_FACT_LINE if meta.get("kind", "").lower() == "fact" else MAX_LINE  # a how-to stays short
+    room = limit - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
     text = text if held else shorten(text, max(60, room * 2 // 3))  # a hold is never cut off
     why = shorten(why, max(30, room - len(text)))
     if held:

@@ -138,7 +138,7 @@ class TheFactNamesEachFailure(unittest.TestCase):
             run("cd service && python3 run_tests.py", "13 passed, 0 failed")
             ask = hook("on_stop.py", project, {"stop_hook_active": False})["reason"]
             self.assertIn("python3 service/run_tests.py", ask)
-            self.assertIn("name each", ask)
+            self.assertIn("name each", ask.lower())  # G3-M: each failure, in the source
             block = ("```nsit-memory\ntopic: running tests\nkind: fact\nwhy: the tests need the dev database\n---\n"
                      "Start the dev database with `./scripts/devdb.sh start`, then `cd service && python3 run_tests.py`.\n```")
             hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": block})

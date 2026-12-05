@@ -34,7 +34,7 @@ forbids: <only for a rule against a shell command: that command, e.g. git push -
 <the memory itself, in one or two plain sentences>
 ```
 
-Write `applies` as path globs only if it's limited to certain files or folders. Never copy a secret's value: name the variable or file instead. Don't also write it into CLAUDE.md: the plugin serves the record there.
+Write `applies` as path globs only if it's limited to certain files or folders. Never copy a secret's value: name the variable or file instead. """ + ledger.NO_CLAUDE_MD + """
 If nothing is worth keeping, end your turn without writing anything more: no explanation, no text at all."""
 
 MEMORY = """never-say-it-twice: the person's last message may hold a decision, rule, fact or correction worth keeping.
@@ -44,13 +44,14 @@ If it contradicts a line the person wrote in CLAUDE.md (outside the never-say-it
 LEARN = """never-say-it-twice: commands failed and another one worked for the same goal ({goal}), first failure first:
 {failures}
 - worked: {worked}
-If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: why the failing commands don't work here, and the fact itself (e.g. "Run the {goal} with `{command}`, not `{failed}`", naming anything that has to run first). Name every failed command in the source, and name each of these failures in the fact: what failed and why."""
+If that's a lasting fact about how this project works, keep it as a record with kind: fact, why: one short sentence on why, and the fact itself as a plain how-to in one or two positive sentences, naming anything that has to run first (e.g. "Run the {goal} with `{command}`"). Name each failed command and its error in the source, not in the fact."""
 
 UPDATE = """It may add a condition or timing to the record just kept ({id}). If so, write the whole updated memory with the condition in it (e.g. "new code uses X; the existing code stays as it is until Y"), and add `replaces: {id}`. If existing code must stay as it is until then, add `protects:` (files, or file::function) and `until:`."""
 
 OWN_LINE = """This line the person wrote in CLAUDE.md (line {number}) still says the old thing:
     {line}
 {replace}
+The person's correction is the go-ahead for this Edit, so don't ask them first.
 Also put this in the record's source: CLAUDE.md, line {number}: "{line}"."""
 
 OLD_RECORD = """This kept record still says the old thing ({id}):
@@ -64,7 +65,7 @@ Put it in the record's source as well: CLAUDE.md, line {number}: "{line}"."""
 STILL_THERE = """never-say-it-twice: line {number} of CLAUDE.md, which the person wrote, still says the old thing:
     {line}
 {replace}
-This carries out the person's own correction; it is shown to them as a normal edit. Then end your turn with no further text."""
+This carries out the person's own correction: that is the go-ahead, so don't ask them first. It is shown to them as a normal edit. Then end your turn with no further text."""
 
 
 def replace_text(pending):
@@ -145,6 +146,20 @@ def revert_ask(project, session, paths):
     return None
 
 
+def how_to(body, failed, good, goal):
+    """A learned fact's body as the plain how-to: no sentence about a failed command, no "not X"
+    phrase, at most two sentences, and the command that worked stated positively."""
+    sentences = []
+    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(body.split())):
+        sentence = re.sub(r"\s*[,;(]?\s*\b(?:and\s+)?(?:not|instead of|rather than|never)\b[^.;)]*\)?", "", sentence).strip()
+        if sentence and not any(c in sentence for c in failed) and not re.search(r"(?i)\b(fail|error)", sentence):
+            sentences.append(sentence if sentence.endswith((".", "!", "?")) else sentence + ".")
+    if not any(good["command"] in s for s in sentences):
+        setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
+        sentences.insert(0, f"Run the {goal}{setup} with `{good['command']}`.")
+    return " ".join(sentences[:2])
+
+
 def names_what_worked(project, session, paths):
     """A fact saved while a lesson is open (commands failed, then one worked for the same goal) must name
     the command that worked and each distinct failure: the hook knows them, so it adds what the fact
@@ -162,23 +177,19 @@ def names_what_worked(project, session, paths):
     words = {goal} | {w for c, _ in failures for w in re.findall(r"[a-z][a-z0-9_]{3,}", c.lower())} - {"python3", "service", "node"}
     for path in paths:
         text = path.read_text()
-        meta, _ = ledger.parse(text)
+        meta, body = ledger.parse(text)
         if meta.get("kind", "") != "fact" or not any(w in text.lower() for w in words):
             continue
-        added = []
-        if good["command"] not in text:
-            setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
-            added.append(f"Worked{setup}: `{good['command']}`.")
-        seen = set()
-        for command, reason in failures:
-            if command in seen or command == good["command"]:
-                continue
-            seen.add(command)
-            if command not in text:
-                first = (reason or "").split(";")[0].strip()[:120]
-                added.append(f"Failed: `{command}`" + (f" ({first})." if first else "."))
-        if added:
-            path.write_text(text.rstrip("\n") + "\n" + "\n".join(added[:5]) + "\n")
+        failed = list(dict.fromkeys(c for c, _ in failures if c != good["command"]))
+        clean = how_to(body, failed, good, goal)
+        if clean != body:
+            text = text[: text.rindex(body)] + clean + "\n"
+            path.write_text(text)
+        source = meta.get("source", "")
+        missing = [(c, r) for c, r in failures if c in failed and c not in source]
+        if missing:  # the failures it was learned from belong in the source, not the how-to
+            notes = ", ".join(f"`{c}`" + (f" ({(r or '').split(';')[0].strip()[:80]})" if r else "") for c, r in missing[:4])
+            ledger.set_field(path, "source", f"{source}; failed first: {notes}")
         state = ledger.load_state(project, "bash.json") or {}
         state["reported"] = list(dict.fromkeys(state.get("reported", []) + [good["command"]]))
         state.pop("lesson", None)

@@ -165,6 +165,11 @@ def save_record(project, block, known):
     return path
 
 
+# One wording for both the standing instruction and the record format, so they can't disagree with the
+# plugin's request to replace the person's own outdated CLAUDE.md line (020625Z L1-clean-own-line t2).
+NO_CLAUDE_MD = ("Don't add memory to CLAUDE.md yourself: the plugin serves it there. The one exception: when the "
+                "plugin asks you to replace the person's own outdated CLAUDE.md line, make that Edit.")
+
 HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
 
 
