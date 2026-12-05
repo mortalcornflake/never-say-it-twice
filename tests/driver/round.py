@@ -110,7 +110,7 @@ def run_try_once(case, mode, number, seed, options, raw):
             turns = session.run_session(
                 project, fill_all(spec["messages"], values), raw, f"s{index}", plugin_dir,
                 options["model"], spec.get("max_turns", case["max_turns"]), options["timeout"],
-                case["allow"], automem=(mode == "baseline-automem"))
+                case["allow"], automem=mode.endswith("-automem"))
             run["sessions"].append(turns)
             run["snapshots"].append(checks.snapshot(project))
             record["cost"] += sum(t["cost"] for t in turns)
@@ -196,7 +196,8 @@ def run_round(case_paths, options):
     cases = [load_case(p) for p in case_paths]
     jobs = []
     for case in cases:
-        modes = case["modes"] + (["baseline-automem"] if "baseline" in case["modes"] else [])
+        modes = case["modes"] + (["baseline-automem"] if "baseline" in case["modes"] else []) \
+            + (["plugin-automem"] if "plugin" in case["modes"] else [])
         for mode in modes:
             # A case with its own stub plugin (a driver self-test) runs whatever modes were asked for.
             if mode not in options["modes"] and not case.get("plugin"):

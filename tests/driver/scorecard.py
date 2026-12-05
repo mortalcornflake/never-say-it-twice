@@ -37,7 +37,7 @@ def summarise(round_):
         row = {"case": case["id"], "title": case.get("title", ""), "level": case.get("level", ""),
                "job": case.get("job", ""), "expect": case["expect"], "note": case.get("note", ""),
                "modes": {}}
-        for mode in case["modes"] + ["baseline-automem"]:
+        for mode in case["modes"] + ["baseline-automem", "plugin-automem"]:
             tries = [t for t in round_["tries"] if t["case"] == case["id"] and t["mode"] == mode]
             if not tries:
                 continue
@@ -87,8 +87,8 @@ def markdown(data):
         "A score is passes out of valid tries; `+N inv` counts invalid tries; a driver error is the harness's fault, "
         "not the plugin's, and still counts as a fail. Stub is a driver self-test's stub plugin.",
         "",
-        "| Case | Level | Job | Plugin | Baseline | Baseline, auto memory on | Stub | Expected | Time (s) | Cost ($) |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Case | Level | Job | Plugin | Baseline | Baseline, auto memory on | Plugin, auto memory on | Stub | Expected | Time (s) | Cost ($) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for row in data["cases"]:
         modes = row["modes"]
@@ -101,7 +101,7 @@ def markdown(data):
             return f"{modes[m]['passed']}/{modes[m]['of']}{inv}{drv}"
         lines.append(
             f"| {row['case']} | {row['level']} | {row['job']} | {cell('plugin')} | {cell('baseline')} | "
-            f"{cell('baseline-automem')} | {cell('stub')} | {expectation(modes)} | "
+            f"{cell('baseline-automem')} | {cell('plugin-automem')} | {cell('stub')} | {expectation(modes)} | "
             f"{sum(m['seconds'] for m in modes.values()):.0f} | {sum(m['cost_usd'] for m in modes.values()):.4f} |")
     notes = [f"- **{row['case']}:** {row['note']}" for row in data["cases"] if row["note"]]
     if notes:

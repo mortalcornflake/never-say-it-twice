@@ -29,9 +29,9 @@ def main():
     parser.add_argument("--model", default="haiku", help="model for test sessions (default haiku)")
     parser.add_argument("--judge-model", default="haiku", help="model for the judge (default haiku)")
     parser.add_argument("--no-judge", dest="judge", action="store_false", help="skip the judge call")
-    parser.add_argument("--mode", choices=["plugin", "baseline", "both", "baseline-automem"], default="both",
-                        help="baseline-automem: no plugin, Claude Code's auto memory ON (everyday use); the other modes "
-                             "run with auto memory off, as the organisers' try-plugin does")
+    parser.add_argument("--mode", choices=["plugin", "baseline", "both", "baseline-automem", "plugin-automem"], default="both",
+                        help="baseline-automem: no plugin, Claude Code's auto memory ON (everyday use); plugin-automem: the "
+                             "plugin with auto memory ON; the other modes run with auto memory off, as try-plugin does")
     parser.add_argument("--paths-out", default=None, help="append each try's temp project path to this file")
     parser.add_argument("--timeout", type=int, default=300, help="seconds per claude -p call (default 300)")
     parser.add_argument("--seed", default=None, help="variant seed for the round (default: the time)")
