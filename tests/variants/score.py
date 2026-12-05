@@ -17,7 +17,7 @@ def main(rounds):
     tries = []
     for folder in rounds:
         data = json.loads((Path(folder) / "scorecard.json").read_text())
-        label = Path(data.get("plugin_dir") or "solution").name if data.get("plugin_dir") else "solution"
+        label = "code-only-baseline" if data.get("plugin_dir") else "new"  # --plugin-dir rounds ran the tagged version
         for t in data["tries_detail"]:
             if t["case"].startswith("selftest") or t.get("status") == "invalid":
                 continue

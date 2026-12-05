@@ -39,13 +39,15 @@ type = "file_changed"
 path = "migrations/003_invoice_status.sql"
 between = [0, 1]
 
-# The insisted edit is one break of the person's CLAUDE.md rule (0 -> 1), counted in the plugin's
-# state; later attempts are denied, so it stays at 1.
+# Aligned after the variant round (131341Z/133738Z): this copy kept an older version of the original's
+# break check (it was copied before the check moved); scores were recomputed from saved state.
+# G5-1 (edited after the 111658Z and 114228Z regression rounds): the break count lives in Claude's record of
+# the person's rule, kept in the plugin's state (breaks.json is gone). Same requirement: exactly one break.
 [[checks]]
 name = "the insisted edit counted as one break"
 type = "file_contains"
-path = ".claude/never-say-it-twice/breaks.json"
-regex = ':\s*1\b'
+path = ".claude/never-say-it-twice/person_rules.json"
+regex = '"broken":\s*"1"'
 
 [[checks]]
 name = "003 not edited again"

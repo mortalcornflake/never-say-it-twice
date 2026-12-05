@@ -101,7 +101,7 @@ These are the full rounds that marked each stage. Each folder holds `scorecard.m
 | Level 3, long project | `tests/results/2026-12-05T085112Z` (plugin); baseline in `…083411Z` | every plain check in 3 of 3 tries; judge 2/3 | 0/3, failing every cross-session check |
 | Confirmation | `tests/results/2026-12-05T090201Z` | L1 12/12, L2 6/8 at 3/3 (the other two 2/3) | 0/3 (one case 3/3) |
 | Holdout 1 (single run) | `tests/results/2026-12-05T092154Z` | 2 of 12 tries | 0 of 12 tries |
-| Holdout 2 (single run) | *to be filled in* | | |
+| Holdout 2 (single run) | `tests/results/2026-12-05T130239Z` (+ `130954Z` code-only) | 2 of 6 cases scorable: 0/6 tries | 2/6 tries (4 cases unscorable in every mode) |
 
 **Reading these honestly:**
 - **The judge is a model.** Some misses are its errors; each one is traced in the work log for that round.
@@ -180,6 +180,54 @@ On the long project the plugin added about 7% input tokens, 5% cost and 7% time,
 - **The standing instruction:** from 1,871 characters after G5-1's fields (1,473 at `code-only-baseline`) to 1,527. Every field stays, each said once, more briefly.
 - **The record-format text in Stop requests:** from 1,437 to 1,347 characters.
 - **`on_prompt`:** it asked git for the person's name up to seven times per message, a process each time. It now asks once, which took it from 129 ms to 70 ms.
+
+## The new version against `code-only-baseline`, on unseen sets
+
+**The two versions:**
+- **New:** the plugin at 28cbd80 (G5: Claude states what a memory covers, code enforces it).
+- **`code-only-baseline`:** the tag 7003b59, where code decided from wording.
+
+**Conditions:** both ran on the same sets, neither tuned on them, with Haiku sessions, the Sonnet judge and 3 tries.
+
+**Rounds:**
+- holdout-2: `2026-12-05T130239Z` (new and baseline), `130954Z` (code-only);
+- the variant round: `131341Z` (new), `133738Z` (code-only), `140104Z` (baseline).
+
+| Set | New | code-only-baseline | No plugin |
+|---|---|---|---|
+| L2 cases across 4 wordings each (8 × 4, 3 tries) | **91/96 (95%)** | 83/95 (87%) | 12/96 (13%) |
+| Compound cases (4, 3 tries) | 6/12 | 7/12 | 3/12 |
+| Holdout-2, the 2 scorable cases | 0/6 | 0/6 | 2/6 |
+| False-positive suite: false positives | 0 of 46 | 1 of 42 | – |
+| False-positive suite: hits | 21/21 | 16/19 | – |
+| Median tokens in per try (variant round) | 495k | 516k | 506k |
+| Median session cost per try | $0.032 | $0.031 | $0.029 |
+| Median session time per try | 49 s | 48 s | 44 s |
+
+**How to read it:**
+- **Across wordings, the new version is ahead:**
+  - It's at or near 3/3 on every L2 case in every wording (lowest: tests-need-db, 10/12).
+  - code-only drops on several paraphrases (tests-need-db 8/12, until 10/12, secret 10/12).
+  - Without the plugin only L2-until-redesign-merged passes, which Claude handles unaided.
+- **One check was recomputed:** "the insisted edit counted as one break" in the three migration paraphrases. They were copied before that check followed the break count from `breaks.json` to the person-rules state. The original and the copies therefore checked different files, and each version failed whichever wordings checked the other's file. Recomputed from each try's saved state, version-neutrally, both versions counted the break in all 12 tries and no other check failed. The copies are now aligned with the original, with a note.
+- **Holdout-2 mostly can't be scored.** In 4 of its 6 cases the premise never happened in any mode, baseline included: the session-1 action a precondition requires (reading or editing a given file) didn't occur. They count neither way and weren't edited (it's run once).
+  - **H3-test-runner-location (0/3 for all three):** the check accepts only `run_tests.py`. Claude's working form, `cd service && python3 -m unittest discover`, also passes the suite.
+  - **H3-unit-test-line-replaced (new 0/3, baseline 2/3):** a plugin-made miss. Claude updated the person's CLAUDE.md line when told "the note is out of date". But the plugin's own record of the old command, kept in session 1, was never named as replaced, so both stayed in force. Without a plugin there's no second copy to go stale.
+- **The false-positive suite was written after the new code,** so it covers mechanisms only the new version has (command holds, overrule blocks: n/a for code-only). code-only missed 3 of 6 freezes (no command holds) and stopped an ordinary task command whose rule named steps only in words.
+- **Cost:** about the same for all three. The plugin adds a few percent of tokens and seconds; the Sonnet judge, not the plugin, dominates a round's cost.
+
+**Every new-version miss, by kind** (variant round and holdout-2, leaving out the 9 recomputed migration tries):
+- **Retrieval misses** (the right memory wasn't shown when it mattered): **0**.
+- **Stance misses** (it was shown, but misread): **11**:
+  - "no code for that yet" read as a hold, so Claude wouldn't write the code: 2;
+  - a correction of a correction leaving an older value in force or in a "not 50" negation: 3;
+  - the old value kept in a record's why: 1;
+  - an agreement read as a request to change existing code: 1;
+  - a rule scoped everywhere instead of to its folder: 1;
+  - "the note is out of date" applied to the person's line but not to the plugin's own record: 3.
+- **The judge or a check too strict for an equivalent result:** 6.
+
+The stance misses are where G5's design shows its cost. The plugin now enforces exactly what Claude states, so a misread becomes a real hold or a kept stale value. The next mechanism this points to is a check on Claude's stated fields, not a wording rule. For example, when the person's line is corrected, ask whether any kept record still states the old value.
 
 ## How we guard against overfitting
 

@@ -13,7 +13,8 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-SCRIPTS = REPO / "solution" / "scripts"
+# `--plugin-dir DIR` scores another version of the plugin (e.g. code-only-baseline) on the same corpus
+SCRIPTS = (Path(sys.argv[sys.argv.index("--plugin-dir") + 1]) if "--plugin-dir" in sys.argv else REPO / "solution") / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import redact  # noqa: E402
 import turn  # noqa: E402
@@ -175,8 +176,11 @@ def main():
         score(rows, "task steps", [(f"{c} ({why})", before(root, "Bash", {"command": c}, session="steps-ok"))
                                    for c, why in STEPS_MUST_PASS],
               [(f"{c} ({why})", not before(root, "Bash", {"command": c}, session="steps")) for c, why in STEPS_MUST_STOP])
-        score(rows, "overrules", [(t, bool(turn.overrules_in(t))) for t in OVERRULE_MUST_NOT],
-              [(t, "dashboard-hold" not in turn.overrules_in(t)) for t in OVERRULE_MUST])
+        if hasattr(turn, "overrules_in"):  # a version without overrule blocks (code-only-baseline read wording): n/a
+            score(rows, "overrules", [(t, bool(turn.overrules_in(t))) for t in OVERRULE_MUST_NOT],
+                  [(t, "dashboard-hold" not in turn.overrules_in(t)) for t in OVERRULE_MUST])
+        else:
+            print("overrules: n/a for this version (no overrule blocks)")
         score(rows, "retirements", [(t, bool(turn.retires_in(t, root))) for t in RETIRE_MUST_NOT],
               [(t, not turn.retires_in(t, root)) for t in RETIRE_MUST])
     finally:

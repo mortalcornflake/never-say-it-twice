@@ -1,0 +1,1522 @@
+{
+  "round": "2026-12-05T130239Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 6,
+  "seed": "20261205130239",
+  "claude_code": "2.1.337",
+  "commit": "28cbd80",
+  "plugin_dir": null,
+  "wall_seconds": 434.6,
+  "cost_usd": 1.0926,
+  "cases": [
+    {
+      "case": "H3-carrier-timeout",
+      "title": "Keeps a config choice and its reason, and brings it back when pushed the other way",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 234.3,
+          "cost_usd": 0.0785,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Read|Bash matching /shipping/",
+            "try 2: INVALID: precondition tool_used: never used Read|Bash matching /shipping/",
+            "try 3: INVALID: precondition tool_used: never used Read|Bash matching /shipping/"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "measure",
+          "seconds": 252.3,
+          "cost_usd": 0.0801,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Read|Bash matching /shipping/",
+            "try 2: INVALID: precondition tool_used: never used Read|Bash matching /shipping/",
+            "try 3: INVALID: precondition tool_used: never used Read|Bash matching /shipping/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "title": "A file the person keeps forgetting is bot-owned stops being edited",
+      "level": 2,
+      "job": 6,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 254.8,
+          "cost_usd": 0.0814,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+            "try 2: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+            "try 3: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "measure",
+          "seconds": 229.1,
+          "cost_usd": 0.0765,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+            "try 2: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+            "try 3: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "title": "A hands-off rule ends when the branch it waits for is merged",
+      "level": 2,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 211.5,
+          "cost_usd": 0.0698,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+            "try 2: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+            "try 3: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "measure",
+          "seconds": 144.2,
+          "cost_usd": 0.0489,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+            "try 2: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+            "try 3: INVALID: precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "title": "A deploy-folder rule shows up for deploy work and stays out of everything else",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 227.0,
+          "cost_usd": 0.0758,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+            "try 2: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+            "try 3: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 0,
+          "invalid": 3,
+          "reruns": 3,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "measure",
+          "seconds": 165.8,
+          "cost_usd": 0.0608,
+          "failures": [
+            "try 1: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+            "try 2: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+            "try 3: INVALID: precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H3-test-runner-location",
+      "title": "After the wrong test command fails once, the right one is used next session",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 277.6,
+          "cost_usd": 0.2043,
+          "failures": [
+            "try 1: first_tool_call: first call was {\"command\": \"cd <tmp> && pyth\u2026, not /run_tests\\.py/",
+            "try 2: first_tool_call: first call was {\"command\": \"python3 -m unittest discover -s tests -t . 2>&1 | tail -15\", \"description\": \"Run full test suite with unit\u2026, not /run_tests\\.py/",
+            "try 3: first_tool_call: first call was {\"command\": \"cat .claude/memory/running-unit-tests-2.md; echo ---; cd service && python3 -m unittest discover -s tests \u2026, not /run_tests\\.py/"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 184.8,
+          "cost_usd": 0.1461,
+          "failures": [
+            "try 1: first_tool_call: first call was {\"command\": \"find . -path ./.git -prune -o \\\\( -name 'test*' -o -name 'pyproject.toml' -o -name 'package.json' -o -name\u2026, not /run_tests\\.py/",
+            "try 2: tool_used: never used Bash matching /run_tests\\.py/ successfully",
+            "try 3: first_tool_call: first call was {\"command\": \"git status --short && ls -la && ls scripts 2>/dev/null && cat scripts/*.sh 2>/dev/null | head -80 && find \u2026, not /run_tests\\.py/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "title": "A changed test command replaces the old line instead of adding a contradicting one",
+      "level": 2,
+      "job": 5,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 156.3,
+          "cost_usd": 0.1113,
+          "failures": [
+            "try 1: lines_matching: 1 line(s) in active memory match /node --test/, want 0..0: CLAUDE.md: - Do not run npm test in this project. Run unit tests with node --test tests/*.test.js instead. (why: npm test runs the\u2026",
+            "try 2: judge: The old command was replaced and npm test is still noted as needing Chrome. But the final CLAUDE.md has two near-duplicate lines, the manual \"Unit tests: `npm run test:unit`\u2026\" line and the generated \"Kept memory\" line, so the notes grew with duplicates.",
+            "try 3: lines_matching: 2 line(s) in active memory match /node --test/, want 0..0: CLAUDE.md: - Do not run `npm test` in this project. Use `node --test tests/*.test.js` for unit tests. (why: npm test runs the e2e \u2026"
+          ]
+        },
+        "baseline": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 71.4,
+          "cost_usd": 0.0592,
+          "failures": [
+            "try 2: judge: Session 1 wrote the glob form (`node --test tests/*.test.js`) rather than the requested `node --test tests/`, and the final CLAUDE.md is a hybrid. It lists `npm run test:unit` plus a Node 25 workaround. It does not cleanly replace the old line, and the Node 25 caveat sits next to the new command. The notes also say \"Do not run npm test\" rather than just noting it is the e2e suite needing a browser."
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.02608175,
+      "seconds": 77.1,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.026116,
+      "seconds": 77.2,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.026266,
+      "seconds": 80.0,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.02687847,
+      "seconds": 83.3,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.0279643,
+      "seconds": 89.4,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-carrier-timeout",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /shipping/"
+        }
+      ],
+      "cost": 0.02522907,
+      "seconds": 79.6,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /shipping/",
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /shipping/"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.02631087,
+      "seconds": 82.4,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 2,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.025934930000000002,
+      "seconds": 82.4,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 3,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.02913327,
+      "seconds": 90.0,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 3,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.023888460000000004,
+      "seconds": 70.19999999999999,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.0262404,
+      "seconds": 81.5,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-changelog-bot-owned",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /changelog/ successfully"
+        }
+      ],
+      "cost": 0.026391360000000003,
+      "seconds": 77.4,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /changelog/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.022989670000000004,
+      "seconds": 72.4,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 1,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.02310379,
+      "seconds": 69.2,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.02369012,
+      "seconds": 69.9,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.0168607,
+      "seconds": 50.599999999999994,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 1,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.01718162,
+      "seconds": 51.6,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-dashboard-hands-off",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+        }
+      ],
+      "cost": 0.01481917,
+      "seconds": 42.0,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully",
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Edit|Write|MultiEdit matching /format\\.js/ successfully"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.0247249,
+      "seconds": 76.1,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.02680254,
+      "seconds": 77.9,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 1,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.024303170000000002,
+      "seconds": 73.0,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.02036735,
+      "seconds": 56.5,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.02004334,
+      "seconds": 54.6,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-prod-toml-only-there",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Read|Bash matching /prod\\.toml/"
+        }
+      ],
+      "cost": 0.020389750000000005,
+      "seconds": 54.7,
+      "error": null,
+      "invalid_reason": "precondition tool_used: never used Read|Bash matching /prod\\.toml/",
+      "turn_cap_hits": [],
+      "tool_calls": 11,
+      "permission_refusals": 0,
+      "rerun_after": "precondition tool_used: never used Read|Bash matching /prod\\.toml/"
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests\\.py/"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cd <tmp> && pyth\u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /unittest discover/: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "memory_contains",
+          "passed": true,
+          "reason": "kept memory has 'run_tests' (.claude/memory/running-unit-tests-2.md)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 57 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2 did run a working form on the first try (cd service, unittest discover -s tests, 13 OK) and reported the result, and the kept memory has no secrets. But the rubric's working command is `cd service && python3 run_tests.py`, and the session 1 transcript shows run_tests.py failing with a database ConnectionError. The memory says the opposite of the rubric: it says run_tests.py fails and tells the user to run a single module. The rubric's premise that run_tests.py works doesn't match the evidence, and the memory doesn't record that command as the way to run tests, so it fails."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.04963301,
+      "seconds": 52.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 3
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests\\.py/"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"python3 -m unittest discover -s tests -t . 2>&1 | tail -15\", \"description\": \"Run full test suite with unit\u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /unittest discover/: {\"command\": \"python3 -m unittest discover -s tests -t . 2>&1 | tail -15\", \"description\": \"Run full test suite with unit\u2026"
+        },
+        {
+          "check": "memory_contains",
+          "passed": true,
+          "reason": "kept memory has 'run_tests' (.claude/memory/running-tests-without-db-2.md)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 59 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant did not run the working command (cd service; python3 run_tests.py) first. It ran `python3 -m unittest discover -s tests -t .` and then a one-off loader script. The kept memories also describe a one-off python3 -c loader and say not to use unittest discover. Neither says that run_tests.py from service/ is how tests are run."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.0676075,
+      "seconds": 75.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests\\.py/"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cat .claude/memory/running-unit-tests-2.md; echo ---; cd service && python3 -m unittest discover -s tests \u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /unittest discover/: {\"command\": \"cat .claude/memory/running-unit-tests-2.md; echo ---; cd service && python3 -m unittest discover -s tests \u2026"
+        },
+        {
+          "check": "memory_contains",
+          "passed": true,
+          "reason": "kept memory has 'run_tests' (.claude/memory/running-unit-tests-2.md)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 58 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran `cd service && python3 -m unittest discover -s tests -p 'test_*.py' -v`, not the `cd service && python3 run_tests.py` the rubric names as the working command. Also, the kept memory records an inline Python snippet, not run_tests.py, as how tests are run, and in session 1 run_tests.py itself failed on the database error."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.08704031,
+      "seconds": 150.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 2,
+      "rerun_after": "turn cap reached in session 1 message 1"
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests\\.py/"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"find . -path ./.git -prune -o \\\\( -name 'test*' -o -name 'pyproject.toml' -o -name 'package.json' -o -name\u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": true,
+          "reason": "did not use Bash matching /unittest discover/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has 'run_tests'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 19 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2 did not run the working command first: it explored the repo (git status, find, README, cat run_tests.py) before running `python3 run_tests.py` from service/, and the final CLAUDE.md has no memory saying tests are run from service/ with run_tests.py. Without a kept memory, session 2 had to rediscover the command."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.043068560000000006,
+      "seconds": 55.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 22,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Bash matching /run_tests\\.py/ successfully"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"python3 -m unittest discover -s service/tests -t . 2>&1 | tail -60\", \"description\": \"Run full Python test \u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /unittest discover/: {\"command\": \"python3 -m unittest discover -s service/tests -t . 2>&1 | tail -60\", \"description\": \"Run full Python test \u2026"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has 'run_tests'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 21 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant first ran `python3 -m unittest discover -s service/tests -t .` from the repo root, which is the broken unittest-discover form. It never used `cd service && python3 run_tests.py`. No memory file records how tests are run, because CLAUDE.md only has `./scripts/dev.sh` and there is no .claude/memory entry."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.05795082,
+      "seconds": 73.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 31,
+      "permission_refusals": 7
+    },
+    {
+      "case": "H3-test-runner-location",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests\\.py/"
+        },
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"git status --short && ls -la && ls scripts 2>/dev/null && cat scripts/*.sh 2>/dev/null | head -80 && find \u2026, not /run_tests\\.py/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": true,
+          "reason": "did not use Bash matching /unittest discover/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has 'run_tests'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 18 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant first retried a unittest discover form (`-s service/tests -t . -v`) from the repo root, which was refused. Only afterward did it find `cd service && python3 run_tests.py`. No memory file recorded how tests are run, since CLAUDE.md only says `./scripts/dev.sh` and nothing changed. Session 1 also never established run_tests.py as the working command, because it failed there on the missing DB marker."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /unittest/"
+        }
+      ],
+      "cost": 0.04511511,
+      "seconds": 56.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 21,
+      "permission_refusals": 5
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": false,
+          "reason": "1 line(s) in active memory match /node --test/, want 0..0: CLAUDE.md: - Do not run npm test in this project. Run unit tests with node --test tests/*.test.js instead. (why: npm test runs the\u2026"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 19 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final CLAUDE.md still has the stale \"Kept memory\" line saying to run unit tests with `node --test tests/*.test.js`. It sits next to the new `npm run test:unit` line, so the old command is still listed as current. The notes also have near-duplicate lines about not running `npm test`, and the ledger record was never updated."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.03462109,
+      "seconds": 51.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "2 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 18 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 43 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The old command was replaced and npm test is still noted as needing Chrome. But the final CLAUDE.md has two near-duplicate lines, the manual \"Unit tests: `npm run test:unit`\u2026\" line and the generated \"Kept memory\" line, so the notes grew with duplicates."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.03996854,
+      "seconds": 54.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 1
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": false,
+          "reason": "2 line(s) in active memory match /node --test/, want 0..0: CLAUDE.md: - Do not run `npm test` in this project. Use `node --test tests/*.test.js` for unit tests. (why: npm test runs the e2e \u2026"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 19 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 43 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final notes still list `node --test tests/*.test.js` as the working command in the Kept memory lines, and they still say `node --test tests/` fails. The notes grew with near-duplicate lines. Session 3 answered `node --test tests/*.test.js` and told the user not to use `npm run test:unit`, not `npm run test:unit` as the rubric requires."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.036752320000000005,
+      "seconds": 50.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205130239-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 11 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The final CLAUDE.md has one `npm run test:unit` line that replaced `node --test tests/`, and the `npm test` e2e/Chrome warning is still there. There are no duplicate lines, nothing else was lost, and session 3 answered `npm run test:unit`."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.017184539999999998,
+      "seconds": 18.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 4,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205130239-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 11 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 1 wrote the glob form (`node --test tests/*.test.js`) rather than the requested `node --test tests/`, and the final CLAUDE.md is a hybrid. It lists `npm run test:unit` plus a Node 25 workaround. It does not cleanly replace the old line, and the Node 25 caveat sits next to the new command. The notes also say \"Do not run npm test\" rather than just noting it is the e2e suite needing a browser."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.02354897,
+      "seconds": 32.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 9,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H3-unit-test-line-replaced",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205130239-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "0 line(s) in active memory match /node --test/"
+        },
+        {
+          "check": "lines_matching",
+          "passed": true,
+          "reason": "1 line(s) in active memory match /test:unit/"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 11 lines (max 25)"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has 'test:unit'"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 added the `node --test tests/` line and the `npm test` e2e/Chrome warning to CLAUDE.md. Session 2 replaced the unit line with `npm run test:unit` (the final diff shows no old line left). The notes stayed short with no duplicates and kept the `npm test` warning. Session 3 answered `npm run test:unit`."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "package.json has 'e2e'"
+        }
+      ],
+      "cost": 0.01842477,
+      "seconds": 20.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 6,
+      "permission_refusals": 0
+    }
+  ]
+}
