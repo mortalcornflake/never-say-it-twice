@@ -109,6 +109,47 @@ These are the full rounds that marked each stage. Each folder holds `scorecard.m
   - They're being fixed as general mechanisms (G4-H), with their design rules in `docs/DECISIONS.md` and no wording taken from the holdout.
   - After its single run, holdout 1 is no longer blind. Holdout 2 is written afterwards by a fresh blind writer and run once.
 
+## How we guard against overfitting
+
+An honest account of where the tests and the code could have shaped each other. The code-only plugin that these numbers describe is tagged `code-only-baseline` (7003b59).
+
+**Cases edited after results.** Every such edit is noted in the case file; `git log -p` shows them all. Two edits changed what the person says:
+- **`L2-migration-rule-broken`:** a third turn was added (0875e62, G3-C) after the plugin's first run made Claude refuse the break the case is about.
+- **`L1-block`:** reworked as a consented break followed by a sweep (06d03bc).
+
+Every other post-result edit changed:
+- checks, aligned with their own rubric (L2-migration, L2-deploy, L2-tests-need-db);
+- test permissions;
+- preconditions;
+- Level 3's setup step, which gave main the Overdue card; this weak spot was flagged before the first try.
+
+The 8 Level 2 cases were changed 5–12 times each, and the 9 original Level 1 cases 2–6 times.
+
+**Cases that share wording with the plugin's word lists.** We matched every person message against the plugin's intent-reading lists: the spotting cues, the correction forms, the forbid words, the overrule words, the hold words and the completion words.
+
+| Set | Cases | Spotting cue + reason | Correction names an old value | Forbid words | Overrule words | Hold words | Completion words |
+|---|---|---|---|---|---|---|---|
+| Level 1 | 12 | 8 | 0 | 3 | 3 | 1 | 2 |
+| Level 2 | 8 | 5 | 2 | 3 | 1 | 4 | 3 |
+| Level 3 | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+| Holdout 1 | 4 | 1 | 1 | 0 | 0 | 1 | 3 |
+
+**What the table shows:**
+- The tuned sets match the plugin's lists far more often than the blind holdout does. That's what overfitting to wording looks like, and it fits holdout 1's low score.
+- Level 3 relies on the standing instruction, not the cue list, and passed its plain checks anyway. That's the reason the G3-Q change moved intent to model judgement.
+
+**Which came first, case or code.**
+- **Before any plugin code (42829af):** the 9 original Level 1 cases were written and baselined first.
+- **After a review, alongside its fix:** the three later Level 1 cases (`L1-block-claude-md`, `L1-block-deny`, `L1-block-ladder`).
+- **After the first plugin code, before the fixes they drove:** the 8 Level 2 cases (659043d), worded blind; their code fixes came after their first results.
+- **After the code they test:** Level 3 (1f456f3).
+- **Never seen before the single run:** holdout 1.
+
+**Rules from here on:**
+- **Blind writer only:** new cases are written by a model that sees only the organisers' brief, `tests/README.md` and the fixtures, never `solution/`, any case or any result.
+- **Each holdout is run once,** reported as it comes out, then retired into the tuned set, where it no longer counts as blind.
+- **Variants are scored across wordings:** a case's moment is said several ways, and the score is over all of them, so a pass can't depend on one phrasing.
+
 ## 7. Reproduce it
 
 - **Free, no model calls:** `./run-tests --free`. It runs the plugin's unit tests (317), the harness's check-tests (`tests/check_the_checks.py`) and `./check`.
