@@ -1,0 +1,127 @@
+# How this was engineered
+
+This page explains how the plugin was built and tested, and why it's shaped the way it is. Claims point to evidence in this repo: a result folder under `tests/results/`, a case or unit test under `tests/`, or a commit in the history. The work log in `.worklog/` records every step as it happened.
+
+## The method in one paragraph
+
+Tests and baselines came before code. Every scripted case runs twice, once with the plugin and once with plain Claude Code, three tries each. A level's bar is the plugin passing every case at 3 of 3. Where a level was declared short of that, every remaining miss was traced to the model or the judge first (gate 3: Level 1 11/12, Level 2 6/8). The cases grew harder in levels:
+- **Level 1:** one job per case.
+- **Level 2:** wording written blind by a separate model, a bigger project, ordinary chatter, two jobs at once.
+- **Level 3:** one long project with forced compactions.
+
+Separately, a blind holdout was run once and reported as it came out. Fresh outside reviews read the code at each gate, and their findings were fixed, or recorded where we chose not to fix them.
+
+## 1. Tests first, against a baseline
+
+- **The harness came first.** `tests/run.py` plays scripted multi-session cases with `claude -p` on throwaway copies of fixture projects, then scores each try with plain checks plus one judge-model call. It was written before any plugin code, with standard-library Python only.
+- **It tests itself, both ways.**
+  - The self-test cases (`tests/cases/selftest-*.toml`) and a stub plugin (`tests/stub-plugin/`) show that each kind of check can fail as well as pass, so a pass can't come from a broken harness.
+  - `tests/check_the_checks.py` runs the plain checks on fixture copies with fake plugin output, without a model: a plugin that only copies the person's words must fail them, and a correct record must pass.
+- **Every case has a baseline.** Plain Claude Code is run on the same case.
+  - The first baseline rounds (`tests/results/2026-12-04T155432Z`, with L1-learn re-run in `…155754Z`) covered the first nine Level 1 cases. Plain Claude failed every job case 0 of 3, except `L1-clean-own-line` at 2/3, which was then measured only.
+  - Where the baseline also passes, the scorecard shows it beside the plugin's score, and the case isn't counted as evidence for the plugin. That's `L2-until-redesign-merged`, 3/3 without the plugin.
+- **Invalid tries count neither way.** When a case's premise doesn't happen (for example, the test never fails in session 1), the try is marked invalid and re-run once, instead of being scored as a pass or a fail.
+
+## 2. Levels
+
+| Level | What it adds | Cases |
+|---|---|---|
+| 1 | One job per case, in the organisers' own example shapes | `tests/cases/L1-*.toml` (12) |
+| 2 | A larger fixture (`tests/fixtures/ledgerly/`, about 44 files); person turns written by a separate model that saw only the challenge brief and the fixtures, never the plugin; chatter around the moment that matters; two jobs in one session | `tests/cases/L2-*.toml` (8) |
+| 3 | One project over six sessions with three forced compactions; all six jobs and a secret in one run | `tests/level3/L3-ledgerly-long-project.toml` |
+| Holdout | Written blind, never read or tuned before its single run | `tests/holdout/` (4), `tests/holdout2/` (to come) |
+
+**Rule for changing a case after its results.** Changing a blind case after seeing results fits the test to the plugin. So every such change is noted in the case file with its reason. Typical reasons: a check stricter than its own rubric, or a test permission refusing an ordinary command. Because changes like that happened, a separate holdout was kept untouched.
+
+## 3. Outside reviews, and what they found
+
+At each gate, a fresh reviewer read the work. The reviewer was a separate Claude model, given only the challenge brief, the design, the code, the cases and the scorecard. It never saw the builder's reasoning, and it could run small offline snippets against the code. Its verdicts were often "fails", and its findings drove most of the fixes. The review texts aren't in this repo; their examples became unit tests, named below.
+
+- **Gate 2, first review: FAILS** (fixed in `a578312` and the commits after it; `tests/unit/test_gate2.py`, `test_protect.py`, `test_redact.py`).
+  - "anyway" anywhere in a message lifted every block.
+  - Shell globs weren't expanded, so `sed -i config/*.json` slipped past.
+  - `.env` values like `localhost` were blanked everywhere.
+  - Several passes were hollow: the baseline passed them too.
+- **Gate 2, second review: PASSES WITH FIXES** (`tests/unit/test_gate2.py`).
+  - "Use `npm run test:unit`, not `npm test`" forbade all of npm.
+  - Freezes written in CLAUDE.md never ended.
+  - JWTs weren't caught.
+  - The remind-then-block ladder was never shown end to end, so the ladder case `L1-block-ladder` was added for it.
+- **Gate 3, first review: FAILS** (`tests/unit/test_review_g3l.py`).
+  - A mere mention ("Is the redesign merged?") retired a freeze.
+  - The noun list used to read rules from CLAUDE.md fitted our own fixtures.
+  - An ordinary red-to-green test run triggered a learning turn.
+- **Gate 3, re-reviews: FAILS, each time on new wording edge cases** (`tests/unit/test_review2.py`, `test_review3.py`).
+  - "Never write to stdout in src/lib/" locked the folder.
+  - `DB_PW=swordfish` wasn't redacted.
+  - "put helpers in lib/, not in utils/" read "in" as an old value.
+
+We fixed what the reviews named. We say plainly that more edge cases of this kind surely exist.
+
+## 4. The change of approach
+
+By the third review a pattern was clear: each remaining fault was code guessing a person's intent from free wording, and each patch moved the hole somewhere else. So the design went back to its own principle: model judgement first, with code only for what is mechanical and recurring.
+
+- **Ending a rule on the person's word** is Claude's call. The plugin only points out that a message may touch an open condition. Dates, PR numbers and merged branches are still checked in code, because those are facts, not wording.
+- **Learned facts** are written by Claude and saved as written. The plugin no longer rewrites them; when something is missing, it asks again instead.
+- **Rules read from your own CLAUDE.md** protect a path only when it is plainly the thing forbidden. When unsure, nothing is protected: blocking ordinary work is worse than missing a rule.
+
+## 5. Design decisions and their reasons
+
+These, and the later ones, are listed as rules in `docs/DECISIONS.md`.
+
+- **Fail-safe hooks, standard library only.** Every hook command ends in `|| true`, and every script catches its own errors (`tests/unit/test_failsafe.py`). A memory plugin must never break the session it serves, and the machine it runs on may not have a working `python3`.
+- **Memory comes back as a block in Claude's reply, saved by the Stop hook.**
+  - An early test session found that Claude Code asks for approval before edits under `.claude/`, even with accept-edits on.
+  - So Claude writes the record as a fenced block, and the hook saves it.
+  - That costs no extra turn and no permission prompt.
+- **Freezes are denied from the first attempt; other rules follow a ladder.**
+  - A day-one check found that context added before a tool call reaches the model only after the call has run.
+  - So a reminder can't protect a freeze.
+  - Ordinary rules are reminded first and denied once broken. The deny is narrow: one file or one command, never the rest of the task.
+- **The person's own CLAUDE.md lines are changed only by Claude, with Edit.** When a correction contradicts a line the person wrote, the plugin quotes the exact old and new line and asks Claude to make the edit. The change is visible in the transcript and goes through the normal approval path. A hook never writes the person's file.
+- **Never keep a secret.**
+  - Everything the plugin stores goes through `redact.py`.
+  - `.env` values are redacted unless their names are on a short allow-list of plainly harmless ones.
+  - Prose passwords, vendor key patterns, JWTs and a known secret's distinctive prefix are caught as well.
+  - Every test case checks every kept file, the git history included, for any part of a planted secret (`secret_absent`).
+- **No network calls; nothing outside the project.** State lives in the project, so parallel tries can't share it, and a reader can see everything that was kept.
+- **One fact in one place.** A correction replaces the record it contradicts. The old value moves to `.claude/memory/history/` and is never served again.
+
+## 6. Scorecard
+
+These are the full rounds that marked each stage. Each folder holds `scorecard.md` and `scorecard.json`; the raw transcripts stay local (gitignored).
+
+| Round | Folder | Plugin | Plain Claude |
+|---|---|---|---|
+| First baseline, Level 1 (before any plugin; 9 cases) | `tests/results/2026-12-04T155432Z` (+ `…155754Z`) | – | 0/3 on every job case except L1-clean-own-line (2/3) |
+| Level 1 green | `tests/results/2026-12-04T190119Z` | 12 of 12 cases at 3/3 | 0/3 on every case |
+| Level 2, first blind round | `tests/results/2026-12-04T200141Z` | 3 of 8 cases at 3/3 | 0/3, except L2-until-redesign-merged 3/3 and L2-migration-rule-broken 1/2 |
+| Gate 3 declared | `tests/results/2026-12-05T074629Z` | L1 11/12, L2 6/8 at 3/3 | 0/3 (one case 3/3) |
+| Level 3, long project | `tests/results/2026-12-05T085112Z` (plugin); baseline in `…083411Z` | every plain check in 3 of 3 tries; judge 2/3 | 0/3, failing every cross-session check |
+| Confirmation | `tests/results/2026-12-05T090201Z` | L1 12/12, L2 6/8 at 3/3 (the other two 2/3) | 0/3 (one case 3/3) |
+| Holdout 1 (single run) | `tests/results/2026-12-05T092154Z` | 2 of 12 tries | 0 of 12 tries |
+| Holdout 2 (single run) | *to be filled in* | | |
+
+**Reading these honestly:**
+- **The judge is a model.** Some misses are its errors; each one is traced in the work log for that round.
+- **Holdout 1 is the most honest number here, and it was low.** It showed three general gaps: narrowing a general rule, scoping a learned fact, and freezing a command.
+  - They're being fixed as general mechanisms (G4-H), with their design rules in `docs/DECISIONS.md` and no wording taken from the holdout.
+  - After its single run, holdout 1 is no longer blind. Holdout 2 is written afterwards by a fresh blind writer and run once.
+
+## 7. Reproduce it
+
+- **Free, no model calls:** `./run-tests --free`. It runs the plugin's unit tests (317), the harness's check-tests (`tests/check_the_checks.py`) and `./check`.
+- **Everything:** `./run-tests` runs the free parts, then a full Level 1 and Level 2 round with and without the plugin, writing a scorecard to `tests/results/`.
+  - It costs about $4.60 in model usage and takes about 20 minutes, with Haiku sessions and a Sonnet judge (`2026-12-05T090201Z`: $4.56, 1,193 s).
+  - Level 3 alone is `./run-tests --level3`: about $2.40 and 12 minutes for both modes (`2026-12-05T083411Z`: $2.37, 686 s).
+
+## 8. Limits, and what we'd do next
+
+- **Unseen wording** can still trip a rule of thumb. Where judgement about intent matters, it's left to Claude; the remaining code rules are deliberately conservative.
+- **Claude can ignore a correct, served memory.** Where a mechanism could stop that (a freeze, a narrow deny, a one-time request), we added one. Where none could, the miss is recorded as the model's.
+- **Tested on Claude Code 2.1.337 with Haiku sessions.** A stronger session model likely follows kept memory more closely, but we haven't measured that.
+- **Next:**
+  - replay a corrected moment with and without a kept instruction, and keep the instruction only if the outcome changes;
+  - back suitable rules with a real check, such as a test or a lint rule;
+  - retire instructions that never matter.

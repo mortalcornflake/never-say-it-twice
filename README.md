@@ -131,11 +131,11 @@ API responses use snake_case keys.
 
 ## Tests
 
-`tests/` holds the harness, written before the plugin, in Python's standard library and bash; see `tests/README.md`.
+`tests/` holds the harness, written before the plugin, in Python's standard library and bash; see `tests/README.md`. How the repo was engineered, with the evidence for each stage, is in [`docs/ENGINEERING.md`](docs/ENGINEERING.md); the design rules are in [`docs/DECISIONS.md`](docs/DECISIONS.md). `./run-tests --free` runs everything that costs nothing; `./run-tests --help` gives the paid options with their cost and time.
 - `python3 -m unittest discover -s tests/unit -t .` runs the plugin's unit tests (free, no model).
 - `python3 tests/check_the_checks.py` tests the harness's own checks (free).
 - `python3 tests/run.py` plays scripted multi-session cases with `claude -p` on throwaway copies of three fixture projects, with and without the plugin, and writes a scorecard to `tests/results/`. These runs cost money; each scorecard says how much.
 
 ## How it was built
 
-It was built in Claude Code by the author's agent, under the author's direction, design and review: the plan and tests first, then the plugin one tested piece at a time, with outside reviews along the way. `.worklog/` logs every step. MIT licence (see `LICENSE`).
+It was built in Claude Code by the author's agent, under the author's direction, design and review: the plan and tests first, then the plugin one tested piece at a time, with outside reviews along the way. `.worklog/` logs every step. The messages in the work log came from Aaron's assistant session, which relayed his instructions and design decisions to this building session. All of the plugin's code was written in this repo after kick-off, with no earlier code used: the starter kit's `solution/` held only `plugin.json`, and the plugin's scripts first appear in commit 42829af. MIT licence (see `LICENSE`).

@@ -1,0 +1,62 @@
+# Design decisions
+
+The design rules the plugin follows, each with its reason. A new mechanism gets its rule here before its code. How the rules were arrived at is in `docs/ENGINEERING.md`, and the step-by-step record is in `.worklog/`.
+
+## Foundations
+
+1. **Fail-safe hooks, standard library only.** Every hook command ends in `|| true`, and every script catches its own errors (`tests/unit/test_failsafe.py`).
+   *Why:* a memory plugin must never break the session it serves, and the machine may not have a working `python3`.
+2. **Memory is written as a block in Claude's reply and saved by the Stop hook.**
+   *Why:* Claude Code asks for approval before edits under `.claude/`, even with accept-edits on. A fenced block costs no extra turn and no permission prompt.
+3. **No network calls; all state inside the project.**
+   *Why:* nothing leaves the machine, parallel test tries can't share state, and a reader can see everything that was kept.
+4. **Model judgement first; code only for what is mechanical and recurring.**
+   *Why:* every fault the reviews found in the end was code guessing intent from free wording. Facts (dates, PR numbers, merged branches, paths, exact commands) are checked in code. Intent (is this worth keeping, has this condition happened, which line does this narrow) is Claude's call, prompted by the plugin.
+
+## Enforcement
+
+5. **Freezes are denied from the first attempt; other rules follow a ladder.**
+   *Why:* context added before a tool call reaches the model only after the call has run, so a reminder can't protect a freeze. Ordinary rules get a reminder first and a deny once broken.
+6. **A deny is narrow:** one file or one command, never the rest of the task.
+   *Why:* a memory that blocks ordinary work gets turned off.
+7. **When unsure, nothing is blocked.** A rule read from the person's CLAUDE.md protects a path only when that path is plainly what's forbidden. A conditional rule is a condition, not a lock.
+   *Why:* blocking ordinary work is worse than missing a rule.
+8. **The person can overrule for one message** by naming the rule or a path.
+   *Why:* the person is in charge.
+9. **A once-per-session reminder for an exact known-failing command.** When a command matches, exactly, a command that an active learned fact names as failed, the first such call in a session is stopped once with the fact; a retry goes through.
+   *Why:* Claude sometimes re-runs a trap it has been told about. Exact matching (whitespace and the project path aside) keeps this free of wording.
+
+## Memory and the person's own lines
+
+10. **The person's own CLAUDE.md lines are changed only by Claude, with Edit.** The plugin quotes the exact old and new line and asks.
+    *Why:* the change is visible in the transcript and goes through the normal approval path. A hook never writes the person's file.
+11. **One fact in one place.** A correction replaces the record it contradicts. The old record moves to `.claude/memory/history/` and is never served again.
+12. **A follow-up merges into the record just kept only when they share a path or topic.** A record that applies everywhere covers any follow-up. A hold on a different file is its own record.
+    *Why:* Level 3's first try merged a dashboard hold into a billing rule, and retired the billing rule with it.
+13. **The plugin never rewrites Claude's facts.** When something is missing, it asks again, once.
+
+## Secrets
+
+14. **Never keep a secret.**
+    - Everything stored goes through `redact.py`.
+    - `.env` values are redacted unless their names are on a short allow-list of plainly harmless ones and the value fits that kind.
+    - Prose passwords, vendor key patterns, JWTs and URL passwords are caught as well.
+    - A known secret's distinctive prefix (`blt_`, `sk_`, `ghp_` …) is redacted too, except in the person's own lines.
+
+    *Why:* when unsure, redact. A reader, human or model, can take a prefix for part of the secret.
+15. **A kept record names commands exactly as the person or the project writes them** (`./scripts/devdb.sh start`, not `bash scripts/devdb.sh start`).
+    *Why:* a reader, human or model, can take an equivalent form for a different command.
+
+## G4-H: three general mechanisms (after holdout 1)
+
+None of these uses wording from `tests/holdout/`. Each must work on any wording.
+
+16. **Narrowing a general rule.** When the person states an exception to, or a narrower rule than, a general line in their own CLAUDE.md, the own-line path rewords that line to carry the exception. It works exactly as it already does for a replaced value: visibly, through Edit, with the old line kept in history. An example is "X everywhere" against "except in A, Y".
+    - **How:** the standing instruction asks Claude, when a new record narrows or makes an exception to a line in the person's CLAUDE.md, to name that line in the record (`narrows:` with the line's exact text). The plugin checks that the quoted line really is one of the person's lines, then quotes it and asks for the Edit, as for a replaced value.
+    - *Why:* whether a conflict exists is judgement, so it's Claude's. Quoting the line and asking for a visible edit is mechanical, so it's the plugin's. No wording patterns are added.
+17. **Learned facts carry scope and why.** The learn request asks for `applies:` as the task or paths the fact belongs to ("when running the service tests", `service/**`), and for a why that names the cause: what was missing, not only the error.
+    - **How:** a learned fact that comes back with `applies: everywhere` is rejected once; the plugin asks again with the goal it already knows. It accepts "everywhere" on the second answer, as Claude's judgement.
+    - *Why:* a learned how-to belongs to its task. "Everywhere" serves it where it doesn't apply.
+18. **Command freezes.** A freeze or rule can name a command, not only files ("no production deploys until …" protects `deploy.sh production` and the like).
+    - **How:** Claude fills `forbids:` in the record with the command as written. PreToolUse denies a matching command, in command position, from the first attempt while the hold is open, with the same retire path as file freezes. A command that only reads the script (`cat`, `ls`, `grep`) doesn't match.
+    - *Why:* "don't deploy to production yet" is a freeze on an action. Serving it as context alone can't stop the first call, because PreToolUse context arrives after the call.

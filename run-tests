@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# One entry point for the tests. See docs/ENGINEERING.md.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+usage() {
+  cat <<'EOF'
+Usage: ./run-tests [--free | --level3 | --help]
+
+  (no flag)   The free parts, then a full Level 1 + Level 2 round, with and without the plugin
+              (3 tries each, Haiku sessions, Sonnet judge). Writes a scorecard to tests/results/.
+              Costs about $4.60 in model usage and takes about 20 minutes.
+  --level3    The free parts, then the Level 3 long project, with and without the plugin
+              (3 tries each, Sonnet judge). About $2.40 and 12 minutes.
+  --free      Only the free parts, no model calls: the plugin's unit tests, the harness's
+              check-tests and ./check. About a minute.
+  --help      This text.
+
+The paid rounds need the `claude` CLI, logged in. Everything needs python3 (3.9+) and git.
+EOF
+}
+
+free() {
+  echo "== unit tests"
+  python3 -m unittest discover -s tests/unit -t . 2>&1 | tail -3
+  echo "== harness check-tests"
+  python3 tests/check_the_checks.py | tail -1
+  echo "== ./check"
+  ./check | tail -1
+}
+
+case "${1:-}" in
+  --help|-h) usage ;;
+  --free) free ;;
+  --level3) free; python3 tests/run.py tests/level3/L3-ledgerly-long-project.toml --mode both --tries 3 --parallel 4 --judge-model sonnet ;;
+  "") free; python3 tests/run.py --mode both --tries 3 --parallel 4 --judge-model sonnet ;;
+  *) usage; exit 2 ;;
+esac
