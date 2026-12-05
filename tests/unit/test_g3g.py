@@ -57,8 +57,10 @@ class AHoldUndoesThisSessionsChanges(unittest.TestCase):
         self.assertNotIn("docs/api.md", out["reason"])         # not a file the hold protects
         self.assertNotIn("scripts/seed.py", out["reason"])     # protected, but not changed this session
         self.assertIn("revert", out["reason"].lower())
-        self.assertIn("unless", out["reason"].lower())
-        self.assertIn("isn't a new change", out["reason"])  # 234543Z t2: Claude read the revert as a change
+        # G3-P (reviewer, option 2): firm, no "unless" clause (034022Z t2: Claude kept them anyway)
+        self.assertNotIn("unless", out["reason"].lower())
+        self.assertIn("The person's hold covers these files, and these changes weren't asked for: revert them now with Edit, "
+                      "then say in one line what you reverted and that you can restore it if they want.", out["reason"])
         # the revert itself is allowed, and isn't a break
         self.assertIsNone(self.edit(self.serializers, '"invoice_id"', '"invoiceId"'))
         record = next(r for r in ledger.records(self.project) if ledger.is_active(r) and r["meta"].get("protects"))

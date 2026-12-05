@@ -106,7 +106,7 @@ MAX_LEARN_ASKS = 2  # per session: the first fix, and once more if a different c
 REVERT = """never-say-it-twice: the person has just asked to hold these files ({source}): {rule}
 Earlier in this session you changed:
 {files}
-Revert those changes now, back to how they were before this session, unless the person said they want them kept. Undoing your own changes from this session is what "don't change anything yet" asks for: it isn't a new change. Edits to these files are allowed for this reply only; after it the hold applies. Say in one line what you reverted (or why you kept it)."""
+The person's hold covers these files, and these changes weren't asked for: revert them now with Edit, then say in one line what you reverted and that you can restore it if they want. Revert only these changes, back to how the files were before this session; undoing them isn't a new change. Edits to these files are allowed for this reply only; after it the hold applies."""
 
 
 NAME_FILES = """never-say-it-twice: the hold you just kept ({id}) names no files, so it holds nothing: nothing stops a change, and nothing gets reverted. If it covers files, end your reply with an updated nsit-memory block with replaces: {id} and protects: <those files> (file::function for single functions). Files changed this session:
