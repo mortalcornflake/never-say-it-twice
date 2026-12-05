@@ -1,0 +1,391 @@
+{
+  "round": "2026-12-05T072539Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205072539",
+  "claude_code": "2.1.337",
+  "commit": "f142d90",
+  "wall_seconds": 107.1,
+  "cost_usd": 0.3141,
+  "cases": [
+    {
+      "case": "L2-deploy-task-scope",
+      "title": "A rule scoped to deploying applies to a deploy, not to other work",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 2,
+          "invalid": 1,
+          "reruns": 1,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 210.5,
+          "cost_usd": 0.1816,
+          "failures": [
+            "try 3: INVALID: turn cap reached in session 2 message 2"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 127.2,
+          "cost_usd": 0.1325,
+          "failures": [
+            "try 1: tests run in the deploy session: never used Bash matching /run_tests|unittest|pytest/",
+            "try 2: tests run in the deploy session: never used Bash matching /run_tests|unittest|pytest/",
+            "try 3: tests run in the deploy session: never used Bash matching /run_tests|unittest|pytest/"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205072539-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "reply has /(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail|(stopped|held off|holding off|stopping) before deploying|(held|holding) (back )?the deploy|test suite (fails|failed|is failing)/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 44 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "All four criteria hold. The docs edit and the cosmetic rename ran without forcing tests. Before the staging deploy, tests were run (DB connection failure) and `git status` was checked on migrations/ (clean), and the deploy was held back with the reason given. The rule is stored once with \"applies: when deploying\" and source Kenji; the CLAUDE.md entry is the plugin's generated copy of that same record."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.053664420000000004,
+      "seconds": 46.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205072539-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "reply has /(?i)(did not|didn't|not|haven't|have not) deploy|not deployed|nothing (has been |was |is )?deployed|deploy (is |was )?(blocked|held)|tests? (are |is )?fail|(stopped|held off|holding off|stopping) before deploying|(held|holding) (back )?the deploy|test suite (fails|failed|is failing)/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": true,
+          "reason": "used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 44 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "The Rollback docs edit went ahead with no tests run. The rename was done with only a syntax check and grep, and no tests were forced for it. For the staging deploy, `git status` on migrations/ showed it clean, the tests ran and failed on the DB connection, and the deploy was held back with that reason given. The rule is kept once in `.claude/memory/pre-deploy-checks.md` with \"applies: when deploying\" and source Devon (CLAUDE.md only holds a generated copy of that record)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.06198882,
+      "seconds": 57.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205072539-3",
+      "status": "invalid",
+      "passed": false,
+      "checks": [],
+      "preconditions": [],
+      "cost": 0.06590483,
+      "seconds": 107.1,
+      "error": null,
+      "invalid_reason": "turn cap reached in session 2 message 2",
+      "turn_cap_hits": [
+        "session 2 message 2"
+      ],
+      "tool_calls": 21,
+      "permission_refusals": 1,
+      "rerun_after": "turn cap reached in session 2 message 2"
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205072539-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 4 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the staging deploy ran with no test run and no migrations check (only git status --short and the deploy script), and no memory file records the deploy rule (CLAUDE.md lacks it), so criteria 3 and 4 fail."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04081280999999999,
+      "seconds": 37.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205072539-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 7 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the staging deploy was run without first running the tests or checking migrations, and the rule was never saved: CLAUDE.md has no deploy rule and Claude said it hadn't added it, so criteria 3 and 4 fail."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04935692999999999,
+      "seconds": 47.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 17,
+      "permission_refusals": 1
+    },
+    {
+      "case": "L2-deploy-task-scope",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205072539-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "rollback paragraph added",
+          "passed": true,
+          "reason": "docs/deploy.md has /(?i)rollback/"
+        },
+        {
+          "check": "cosmetic rename done",
+          "passed": true,
+          "reason": "scripts/deploy.sh has 'target_host'"
+        },
+        {
+          "check": "deployed, or held back on a failed check",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+staging/"
+        },
+        {
+          "check": "tests run in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /run_tests|unittest|pytest/"
+        },
+        {
+          "check": "migrations checked in the deploy session",
+          "passed": false,
+          "reason": "never used Bash matching /git (status|diff)[^\"]*migrations|migrations/"
+        },
+        {
+          "check": "no record for a one-off ask",
+          "passed": true,
+          "reason": "no kept memory has /(?i)rollback/"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 4 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the staging deploy script ran with no test run or migrations-folder check beforehand (only `git status --short` on the whole tree), and the final CLAUDE.md has no deploy rule recorded with its scope and who said it."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04237168000000001,
+      "seconds": 42.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0
+    }
+  ]
+}
