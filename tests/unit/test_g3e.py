@@ -13,6 +13,7 @@ import json
 import unittest
 
 from tests.unit.helpers import temp_project
+import ledger  # noqa: E402
 from tests.unit.test_hold_the_line import RECORD, SERIALIZERS, hook
 import protect  # noqa: E402
 
@@ -119,9 +120,10 @@ class TheFactNamesWhatWorked(unittest.TestCase):
             run("cd service && python3 run_tests.py", "13 passed, 0 failed")
             block = ("```nsit-memory\ntopic: test database\nkind: fact\nwhy: the tests need the dev database\n---\n"
                      "Run `./scripts/devdb.sh start` before running the Python tests.\n```")
-            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": block})
-            text = (project / ".claude/memory/test-database.md").read_text()
-            self.assertIn("`cd service && python3 run_tests.py`", text)
+            out = hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": block})
+            # G3-Q (reviewer): the body is never rewritten; the plugin asks once for the command instead
+            self.assertNotIn("cd service && python3 run_tests.py", ledger.parse((project / ".claude/memory/test-database.md").read_text())[1])
+            self.assertIn("`cd service && python3 run_tests.py`", out["reason"])
         finally:
             holder.cleanup()
 

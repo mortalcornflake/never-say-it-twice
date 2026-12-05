@@ -1,0 +1,215 @@
+"""G3-Q (approach change, gate3 re-review): model judgement first, codify what recurs. Written before
+the changes; the reviewer's examples are the tests.
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import json
+import re
+import subprocess
+import unittest
+
+from tests.unit.helpers import record_text, temp_project
+from tests.unit.test_hold_the_line import hook
+import contradict  # noqa: E402
+import ledger  # noqa: E402
+import protect  # noqa: E402
+import redact  # noqa: E402
+
+FREEZE = """---
+kind: rule
+why: others are rewriting it
+source: Kenji, 2026-12-04: "Leave web/src/dashboard.js alone until the redesign is merged."
+applies: web/src/dashboard.js
+until: {until}
+protects: web/src/dashboard.js
+status: active
+broken: 0
+---
+Leave web/src/dashboard.js alone until {until}.
+"""
+
+
+# 1 -------------------------------------------------------------------------------------------------
+class WordsNeverRetireAHold(unittest.TestCase):
+    def after(self, until, message):
+        holder, project = temp_project({".claude/memory/freeze.md": FREEZE.format(until=until), "web/src/dashboard.js": "x\n"})
+        try:
+            out = hook("on_prompt.py", project, {"prompt": message})
+            status = ledger.parse(record_text(project / ".claude/memory/freeze.md"))[0]["status"]
+            return status, ((out or {}).get("hookSpecificOutput", {}).get("additionalContext", ""))
+        finally:
+            holder.cleanup()
+
+    def test_mentions_keep_the_hold_and_get_a_note(self):
+        for until, message in [("the redesign is merged", "Once the redesign is merged we can tidy up"),
+                               ("the redesign is merged", "Leave it until the redesign is merged"),
+                               ("the redesign is merged", "I think it will be merged on Friday, the redesign"),
+                               ("the redesign is merged", "Hopefully the redesign is merged soon"),
+                               ("Kenji says the sandbox account is approved", "We're waiting until the sandbox account is approved")]:
+            status, note = self.after(until, message)
+            self.assertTrue(status.startswith("active"), f"{message!r} -> {status}")
+            self.assertIn("This may end the hold freeze", note, message)
+            self.assertIn("retire block", note, message)
+
+    def test_even_a_plain_statement_only_gets_the_note(self):
+        status, note = self.after("the redesign is merged", "the redesign is merged")
+        self.assertTrue(status.startswith("active"))
+        self.assertIn("This may end the hold freeze", note)
+
+    def test_a_retire_block_after_a_denied_edit_lifts_the_hold_and_asks_to_carry_on(self):
+        holder, project = temp_project({".claude/memory/freeze.md": FREEZE.format(until="the sandbox account is approved"),
+                                        "web/src/dashboard.js": "x\n"})
+        try:
+            hook("on_prompt.py", project, {"prompt": "sandbox account is approved now. Add a line to web/src/dashboard.js"})
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "web/src/dashboard.js"), "old_string": "x", "new_string": "y"}})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+            stop = hook("on_stop.py", project, {"stop_hook_active": False,
+                                                "last_assistant_message": "```nsit-memory\nretire: freeze\nwhy: approved\n```"})
+            self.assertEqual(stop["decision"], "block")
+            self.assertIn("web/src/dashboard.js", stop["reason"])
+            again = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "web/src/dashboard.js"), "old_string": "x", "new_string": "y"}})
+            self.assertNotEqual((again or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny")
+        finally:
+            holder.cleanup()
+
+
+# 2 -------------------------------------------------------------------------------------------------
+class TheBodyIsNeverRewritten(unittest.TestCase):
+    def run_all(self, project, steps):
+        for cmd, out in steps:
+            hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                            "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+
+    def test_a_narrow_run_then_a_full_run_is_not_a_lesson(self):
+        holder, project = temp_project()
+        try:
+            self.run_all(project, [("npx jest tests/cart.test.js", "1 failed"), ("npx jest", "Tests: 12 passed")])
+            self.assertIsNone(hook("on_stop.py", project, {"stop_hook_active": False}))
+        finally:
+            holder.cleanup()
+
+    def test_a_body_without_the_command_is_asked_about_not_rewritten(self):
+        holder, project = temp_project()
+        try:
+            self.run_all(project, [("cd service && python3 run_tests.py", "ConnectionError\n0 passed, 1 failed"),
+                                   ("./scripts/devdb.sh start", "started"),
+                                   ("cd service && python3 run_tests.py", "13 passed, 0 failed")])
+            hook("on_stop.py", project, {"stop_hook_active": False})
+            body = "The tests need the dev database marker."
+            out = hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message":
+                       f"```nsit-memory\ntopic: running tests\nkind: fact\nwhy: marker\n---\n{body}\n```"})
+            self.assertEqual(ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1], body)
+            self.assertEqual(out["decision"], "block")
+            self.assertIn("cd service && python3 run_tests.py", out["reason"])
+            self.assertIn("replaces: running-tests", out["reason"])
+        finally:
+            holder.cleanup()
+
+    def test_a_chained_command_in_a_fact_is_kept_as_written(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "remember how the tests run"})
+            body = "Run the tests with `./scripts/devdb.sh start; cd service && python3 run_tests.py`."
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message":
+                 f"```nsit-memory\ntopic: running tests\nkind: fact\nwhy: marker\n---\n{body}\n```"})
+            self.assertEqual(ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1], body)
+        finally:
+            holder.cleanup()
+
+
+# 3 -------------------------------------------------------------------------------------------------
+class OnlyADirectObjectIsProtected(unittest.TestCase):
+    def test_paths(self):
+        cases = {
+            "Never edit the files in src/gen/.": ["src/gen"],
+            "Never edit src/gen/.": ["src/gen"],
+            "Don't touch migrations in migrations/.": ["migrations"],
+            "Never write to stdout in src/lib/.": [],
+            "Never change TODO comments in src/.": [],
+        }
+        for text, expected in cases.items():
+            self.assertEqual(protect.forbidden_paths(text), expected, text)
+
+    def test_commands(self):
+        self.assertEqual(protect.forbidden_commands("Don't run npm test without the db."), [])
+        [pattern] = protect.forbidden_commands("Don't run git push --force on main.")
+        self.assertRegex("git push --force", pattern)
+
+
+# 4 -------------------------------------------------------------------------------------------------
+class PlainWordCorrections(unittest.TestCase):
+    LINE = "- Use yarn for anything in web/ (yarn build, yarn lint)."
+
+    def test_they_contradict_the_persons_line(self):
+        for words in ["we're on pnpm now, not yarn.", "Correction: use pnpm instead of yarn.", "We switched from yarn to pnpm."]:
+            self.assertTrue(contradict.contradicts(self.LINE, words), words)
+        self.assertIsNotNone(contradict.contradicted_line([(5, self.LINE)], "We switched from yarn to pnpm."))
+
+
+# 5 -------------------------------------------------------------------------------------------------
+class MoreSecrets(unittest.TestCase):
+    def test_env_names_and_prose(self):
+        holder, project = temp_project({".env": "PIN=4821\nMASTER=correcthorsebatterystaple\nLICENSE=ABCD-EFGH-IJKL\n"
+                                                "APP_NAME=ledgerly\nLOG_LEVEL=info\n"})
+        try:
+            found = redact.known_secrets(project)
+            for value in ["4821", "correcthorsebatterystaple", "ABCD-EFGH-IJKL"]:
+                self.assertIn(value, found)
+            self.assertNotIn("ledgerly", found)
+            self.assertNotIn("info", found)
+        finally:
+            holder.cleanup()
+        self.assertNotIn("7731", redact.redact("passcode: 7731"))
+        self.assertNotIn("Velvet42", redact.redact("the password for the staging box is Velvet42"))
+
+
+# 6 -------------------------------------------------------------------------------------------------
+class SmallerOnes(unittest.TestCase):
+    def test_just_this_once_needs_a_rule_or_a_path(self):
+        self.assertIsNone(protect.overrule("ok, just this once, please do it"))
+        self.assertIsNone(protect.overrule("Change it, just this once."))
+        self.assertIn("config/payments.json", " ".join(protect.overrule("just this once, please, edit config/payments.json") or []))
+        self.assertIsNotNone(protect.overrule("just this once, ignore the payments rule"))
+
+    def test_a_frozen_file_is_denied_before_the_casing_check(self):
+        snake = FREEZE.format(until="the rollout").replace("web/src/dashboard.js", "service/app/api/serializers.py") \
+            .replace("Leave service/app/api/serializers.py alone until the rollout.", "API keys use snake_case; leave service/app/api/serializers.py alone until the rollout.")
+        holder, project = temp_project({".claude/memory/hold.md": snake.replace("applies: service/app/api/serializers.py", "applies: service/app/api/**"),
+                                        "service/app/api/serializers.py": "def f():\n    return {\"invoiceId\": 1}\n"})
+        try:
+            out = hook("before_tool.py", project, {"tool_name": "Edit", "tool_input": {
+                "file_path": str(project / "service/app/api/serializers.py"),
+                "old_string": '"invoiceId": 1', "new_string": '"invoiceId": 1, "totalCents": 2'}})
+            self.assertEqual(out["hookSpecificOutput"]["permissionDecision"], "deny")
+            self.assertIn("frozen", out["hookSpecificOutput"]["permissionDecisionReason"])
+        finally:
+            holder.cleanup()
+
+    def test_the_task_reminder_skips_help_and_syntax_checks(self):
+        from tests.unit.test_g3f import DEPLOY_RULE
+        holder, project = temp_project({".claude/memory/deploy.md": DEPLOY_RULE, "scripts/deploy.sh": "echo d\n"})
+        try:
+            for command in ["./scripts/deploy.sh --help", "./scripts/deploy.sh -h", "bash -n scripts/deploy.sh", "sh -n scripts/deploy.sh"]:
+                out = hook("before_tool.py", project, {"tool_name": "Bash", "tool_input": {"command": command}})
+                self.assertNotEqual((out or {}).get("hookSpecificOutput", {}).get("permissionDecision"), "deny", command)
+        finally:
+            holder.cleanup()
+
+    def test_the_stale_line_notice_shows_once_per_line(self):
+        holder, project = temp_project({"CLAUDE.md": "# x\n\n- Title cleaning lives in app/text_utils.py.\n", "app/text_utils.py": "x\n"})
+        try:
+            git = ["git", "-c", "user.name=T", "-c", "user.email=t@example.invalid"]
+            for args in (["add", "-A"], ["commit", "-qm", "init"], ["mv", "app/text_utils.py", "app/titles.py"], ["commit", "-qm", "mv"]):
+                subprocess.run(git + args, cwd=project, check=True, capture_output=True)
+            first = json.dumps(hook("on_start.py", project, {"source": "startup"}))
+            second = json.dumps(hook("on_start.py", project, {"source": "startup"}))
+            self.assertIn("app/text_utils.py", first)
+            self.assertNotIn("app/text_utils.py", second)
+        finally:
+            holder.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()

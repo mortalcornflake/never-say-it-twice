@@ -182,29 +182,6 @@ def steps_of(command):
     return setup, " && ".join(main)
 
 
-def runnable(body):
-    """A fact's commands as steps that need no approval (020625Z/023511Z tests-need-db): a backticked
-    command chaining `;`, more than one `cd`, or setup before its `cd` is written as `setup` first, then
-    the one command."""
-    def fix(match):
-        command = match.group(1)
-        if ";" not in command and len(re.findall(r"(?:^|&&\s*)cd\s", command)) <= 1:
-            return match.group(0)  # Claude Code runs it as it is: leave it
-        setup, main = steps_of(command)
-        if not main:
-            return match.group(0)
-        return (" and ".join(f"`{s}`" for s in setup) + " first, then " if setup else "") + f"`{main}`"
-    return re.sub(r"`([^`]+)`", fix, body)
-
-
-def normalise_fact(path):
-    text = path.read_text()
-    _, body = ledger.parse(text)
-    clean = runnable(body)
-    if clean != body:
-        path.write_text(text[: text.rindex(body)] + clean + "\n")
-
-
 def command_steps(command):
     """A command's steps in order: what runs before any `;` chain, split at `&&`, without no-op `cd .`."""
     first = split_on(command, ";")[0] if split_on(command, ";") else command
@@ -220,18 +197,6 @@ def has_steps(body, steps):
             return False
         at = found + len(step)
     return bool(steps)
-
-
-def clean_sentence(goal, good, body):
-    """One plain sentence for a body that lacks the working command: no `cd .`, and no setup step the body
-    or the command already has."""
-    steps = command_steps(good["command"])
-    setup = [s for c in good.get("setup", []) for s in command_steps(c)
-             if s not in steps and s not in body]
-    command = runnable(f"`{' && '.join(steps)}`").strip("`") if steps else good["command"]
-    if setup:
-        return f"Run {' and '.join(f'`{s}`' for s in dict.fromkeys(setup))} first, then run the {goal} with `{command}`."
-    return f"Run the {goal} with `{command}`."
 
 
 def names_what_worked(project, session, paths):
@@ -255,9 +220,13 @@ def names_what_worked(project, session, paths):
         if meta.get("kind", "") != "fact" or not any(w in text.lower() for w in words):
             continue
         failed = list(dict.fromkeys(c for c, _ in failures if c != good["command"]))
-        if not has_steps(body, command_steps(good["command"])):  # only then is the body touched: one sentence
-            text = text[: text.rindex(body)] + (body.rstrip() + " " + clean_sentence(goal, good, body)).strip() + "\n"
-            path.write_text(text)
+        ask = None
+        if not has_steps(body, command_steps(good["command"])):  # never rewritten: ask once more instead
+            setup = list(dict.fromkeys(s for c in good.get("setup", []) for s in command_steps(c)))  # no "cd ."
+            ask = (f"never-say-it-twice: the fact you kept ({path.stem}) doesn't give the command that worked: "
+                   f"`{good['command']}`" + (" (after " + ", ".join(f"`{c}`" for c in setup) + ")" if setup else "")
+                   + f". Write it again with replaces: {path.stem}, saying how to run the {goal} with that command, in "
+                   f"your own words; then end your turn.")
         source = meta.get("source", "")
         if not source.lower().startswith("learned in"):  # a learned how-to says so (and is served short)
             who = source.split(",")[0].strip() or "the person"
@@ -271,8 +240,26 @@ def names_what_worked(project, session, paths):
         state = ledger.load_state(project, "bash.json") or {}
         state["reported"] = list(dict.fromkeys(state.get("reported", []) + [good["command"]]))
         state.pop("lesson", None)
+        asked = state.get("fact_asked") == session
+        if ask and not asked:
+            state["fact_asked"] = session  # once per session
+            state["lesson"] = {"goal": goal, "failures": failures, "good": good}  # check the rewrite too
         ledger.save_state(project, "bash.json", state)
-        return
+        return ask if ask and not asked else None
+
+
+def signature(command):
+    """What a command is, without its arguments: the folder it runs in and the program with its words
+    that aren't paths or flags. `npx jest tests/cart.test.js` and `npx jest` are the same command."""
+    where, words = "", []
+    for segment in command_steps(command):
+        parts = segment.split()
+        if parts and parts[0] == "cd":
+            where = parts[1] if len(parts) > 1 else ""
+            continue
+        words = [w for w in parts if not w.startswith("-") and not re.search(r"[/.=]", w)]
+        break
+    return where, " ".join(words[:3])
 
 
 def learned(project, session):
@@ -304,8 +291,8 @@ def learned(project, session):
             elif index < calls.index(good) and not call["failed"] and call["goal"] != first["goal"] \
                     and call["command"] not in setup:
                 setup.append(call["command"])  # a precondition, e.g. starting a service
-        if good["command"] in [f for f, _ in failures] and not setup:
-            continue  # red then green with the same command: the code was fixed, nothing to learn
+        if not setup and all(signature(f) == signature(good["command"]) for f, _ in failures):
+            continue  # the same command again (or a narrower or wider run of it): nothing to learn
         return first["goal"], failures, {**good, "setup": setup, "again": asks >= 1}
     return None
 
@@ -330,14 +317,28 @@ def main():
         path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
         saved.append(path or retired)
         judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
-        if path and ledger.parse(path.read_text())[0].get("kind", "") == "fact":
-            normalise_fact(path)  # steps Claude Code runs without asking
         if path:  # the next message may add a condition or timing to it (see on_prompt.py)
             ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
     for path in saved:
         if path and not isinstance(path, str):
             follow_up(project, path, pending or message, siblings=[p for p in saved if p and not isinstance(p, str)])
-    names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
+    missing_command = names_what_worked(project, session, [p for p in saved if p and not isinstance(p, str)])
+    if missing_command:
+        finish(project)
+        print(json.dumps({"decision": "block", "reason": missing_command}))
+        return
+    held = ledger.load_state(project, "held_denied.json") or {}
+    lifted = [(r, held[r]) for r in saved if isinstance(r, str) and r in held]
+    if lifted:  # the person said the condition happened; Claude ended the hold: do what was blocked
+        for record_id, _ in lifted:
+            held.pop(record_id, None)
+        ledger.save_state(project, "held_denied.json", held)
+        finish(project)
+        paths = ", ".join(p for _, ps in lifted for p in ps)
+        print(json.dumps({"decision": "block", "reason": (
+            f"never-say-it-twice: you ended the hold ({', '.join(r for r, _ in lifted)}), so {paths} can be changed "
+            f"now. Carry on with what the person asked in this message, then end your turn.")}))
+        return
     ask = name_files_ask(project, session, [p for p in saved if p and not isinstance(p, str)]) or \
         revert_ask(project, session, [p for p in saved if p and not isinstance(p, str)])
     if ask:

@@ -116,7 +116,8 @@ PLAIN = re.compile(r"(?:true|false|yes|no|on|off|null|none|nil|"
                    r"dev|development|prod|production|stage|staging|test|testing|local|ci|qa|preview)", re.I)
 
 
-SECRET_LOOKING = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGNING|SEED|SALT", re.I)
+SECRET_LOOKING = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|AUTH|CREDENTIAL|PRIVATE|DSN|SIGN|SEED|SALT|PIN|MASTER|"
+                            r"LICENSE|LICENCE|CERT", re.I)
 
 
 def plainly_not_secret(name, value):
@@ -132,7 +133,7 @@ def plainly_not_secret(name, value):
         return "@" not in url.group(1)
     if re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", value, re.I) and not re.search(r"\d{4,}", value):
         return True  # a host name
-    return bool(re.fullmatch(r"[A-Za-z][A-Za-z_.-]{0,31}", value))  # a plain word or identifier, no digits
+    return bool(re.fullmatch(r"[A-Za-z][A-Za-z_.-]{0,11}", value))  # a short plain word (12 at most), no digits
 
 
 def ignored_files(project):
@@ -155,12 +156,16 @@ def ignored_files(project):
     return [p for p in found[:MAX_FILES] if p.is_file() and p.stat().st_size < 65536]
 
 
-PROSE_SECRET = re.compile(r"\b(password|passwd|pwd|passphrase|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key|"
+PROSE_SECRET = re.compile(r"\b(password|passwd|pwd|passphrase|passcode|pin|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key|"
                           r"client[ _-]?secret)\b(\s+(?:is|was|=)\s+|\s*[:=]\s*)['\"`]?([^\s'\"`,;)]{4,})", re.I)
 PROSE_WORDS = {"stored", "kept", "saved", "set", "required", "missing", "wrong", "empty", "invalid", "expired", "rotated",
                "changed", "same", "different", "secret", "private", "public", "here", "there", "below", "above", "needed",
                "read", "loaded", "taken", "passed", "used", "only", "also", "still", "now", "then", "from", "in", "the",
                "not", "never", "always", "optional", "unset", "none", "null", "correct", "valid", "case", "[secret]"}
+
+
+PROSE_SECRET_FOR = re.compile(r"\b(password|passcode|passphrase|pin|token|secret|key)\s+for\s+(?:[\w.-]+\s+){1,4}?(is|was|=|:)\s+"
+                              r"['\"`]?([^\s'\"`,;)]{4,})", re.I)
 
 
 def prose_word(value):
@@ -179,6 +184,8 @@ def redact(text, secrets=(), catch_all=True):
     text = URL_CREDENTIALS.sub(lambda m: m.group(1) + MARK + m.group(3), text)
     text = NAMED_SECRET.sub(lambda m: m.group(1) + m.group(2) + MARK, text)
     text = PROSE_SECRET.sub(lambda m: m.group(0) if prose_word(m.group(3)) else m.group(1) + m.group(2) + MARK, text)
+    text = PROSE_SECRET_FOR.sub(lambda m: m.group(0) if prose_word(m.group(3)) else
+                                m.group(0)[: m.start(3) - m.start(0)] + MARK, text)  # "the password for the box is X"
     if not catch_all:
         return text
     return RANDOM_TOKEN.sub(lambda m: MARK if looks_random(m.group(0)) and len(m.group(0)) >= 24 else m.group(0), text)

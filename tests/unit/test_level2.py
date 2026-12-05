@@ -139,15 +139,23 @@ class PlainWordsUntil(unittest.TestCase):
         self.assertIn("billing-freeze", serve.open_conditions(ledger.records(self.project)))
         hook("on_prompt.py", self.project, {"prompt": "the sandbox account isn't approved yet, sadly"})
         self.assertEqual(status(path), "active")
-        hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a timeout key"})
-        self.assertTrue(status(path).startswith("retired (the person said so"), status(path))
+        out = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a timeout key"})
+        # G3-Q (reviewer): the plugin never retires from wording; it notes the hold, and Claude retires it
+        self.assertIn("This may end the hold billing-freeze", out["hookSpecificOutput"]["additionalContext"])
+        self.assertEqual(status(path), "active")
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message":
+             "```nsit-memory\nretire: billing-freeze\nwhy: the sandbox account is approved\n```"})
+        self.assertTrue(status(path).startswith("retired"), status(path))
 
     def test_the_persons_word_ends_it_even_when_the_until_names_them(self):
         git(self.project, "config", "user.name", "Kenji")
         path = record(self.project, "billing-freeze", "Do not edit config/billing.toml until Kenji says the sandbox account is approved.",
                       applies="config/billing.toml", until="Kenji says the sandbox account is approved")
-        hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a `timeout_seconds = 30` key to config/billing.toml"})
-        self.assertTrue(status(path).startswith("retired (the person said so"), status(path))
+        out = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now. Add a `timeout_seconds = 30` key to config/billing.toml"})
+        self.assertIn("This may end the hold billing-freeze", out["hookSpecificOutput"]["additionalContext"])  # Kenji left out
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message":
+             "```nsit-memory\nretire: billing-freeze\nwhy: the sandbox account is approved\n```"})
+        self.assertTrue(status(path).startswith("retired"), status(path))
         out = hook("before_tool.py", self.project, {"tool_name": "Edit", "tool_input": {"file_path": str(self.project / "config/billing.toml")}})
         self.assertNotIn("permissionDecision", (out or {}).get("hookSpecificOutput", {}))
 

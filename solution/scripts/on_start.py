@@ -10,6 +10,7 @@ paraphrase in the summary.
 """
 import json
 
+import contradict
 import expire
 import ledger
 import serve
@@ -51,8 +52,12 @@ def main():
         notes.append("never-say-it-twice: these kept memories stopped applying at the start of this session. "
                      "They are no longer in force, even if the CLAUDE.md loaded for this session still shows them:\n"
                      + "\n".join(lines[:10]))
-    stale = expire.stale_person_lines(project)
+    seen = ledger.load_state(project, "stale_lines_seen.json") or {}
+    stale = [(n, line, gone) for n, line, gone in expire.stale_person_lines(project)
+             if contradict.line_hash(line) not in seen]  # each stale line is pointed out once
     if stale:
+        seen.update({contradict.line_hash(line): ledger.today() for _, line, _ in stale})
+        ledger.save_state(project, "stale_lines_seen.json", seen)
         notes.append("never-say-it-twice: lines in the person's own CLAUDE.md name things that no longer exist. "
                      "The plugin hasn't changed them (the lines are the person's): mention it, and suggest the fix.\n"
                      + "\n".join(f'- CLAUDE.md line {n}: "{line[:120]}": {gone}' for n, line, gone in stale[:5]))

@@ -13,7 +13,7 @@ import re
 
 import ledger
 
-CORRECTION = re.compile(r"\b(correction|corrected|now|no longer|instead|changed|replaced|removed|renamed|moved|"
+CORRECTION = re.compile(r"\b(correction|corrected|now|no longer|instead|changed|replaced|removed|renamed|moved|switched|"
                         r"not any more|anymore)\b", re.I)
 VALUE = re.compile(r"[\w.:/=-]*(?:\d|=)[\w.:/=-]*|\b[a-z]+-[a-z0-9]+(?:-[a-z0-9]+)*\b")
 
@@ -117,7 +117,9 @@ def contradicts(text, words):
     old = old_values(words)
     new = [v for v in values(words) if v not in old and not any(holds(v, o) for o in old)]
     text = cut_negated(text, old)  # "use pnpm, not yarn" doesn't hold yarn
-    return any(holds(text, o) for o in old) and not all(holds(text, n) for n in new if new)
+    if not new:  # a correction in plain words ("we're on pnpm now, not yarn"): the old word is enough
+        return any(holds(text, o) for o in old)
+    return any(holds(text, o) for o in old) and not all(holds(text, n) for n in new)
 
 
 def cut_negated(text, old):

@@ -121,7 +121,7 @@ class TaskStepsGetOneReminder(unittest.TestCase):
         self.assertNotEqual(self.bash("sed -n 1,5p scripts/deploy.sh").get("permissionDecision"), "deny")
 
     def test_the_person_can_overrule(self):
-        hook("on_prompt.py", self.project, {"prompt": "Deploy to staging now, just this once."})
+        hook("on_prompt.py", self.project, {"prompt": "Override the deploy rule, deploy to staging now."})  # G3-Q: names the rule
         self.assertNotEqual(self.bash("./scripts/deploy.sh staging").get("permissionDecision"), "deny")
 
 

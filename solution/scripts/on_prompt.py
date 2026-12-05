@@ -84,28 +84,19 @@ def statements(prompt):
         yield sentence
 
 
-def retire_by_word(project, prompt):
-    """When the person states that a kept rule's condition has happened ("the redesign is merged",
-    "sandbox account is approved now"), the rule ends. One sentence must name what the condition is
-    about and that it happened; a question, a mere mention ("while the redesign is in review") or a
-    negation ("not merged yet") never ends it."""
-    secrets = redact.known_secrets(project)
-    ended = []
+def hold_notes(project, prompt):
+    """Holds whose condition the message may speak to: one short note each, so Claude decides whether
+    the person said it has happened (and writes a retire block) or not. The plugin never ends a hold
+    from wording; git facts (a branch merged, a PR, a date) end them at session start."""
+    said = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", prompt.lower())}
+    notes = []
     for record in ledger.records(project):
         until = (record["meta"].get("until") or "").strip()
         words = condition_words(project, record, until)
-        if not ledger.is_active(record) or until.lower() in ("", "none") or not words:
-            continue
-        needed = {ledger.stem(w.lower()) for w in COMPLETION.findall(until)}
-        for sentence in statements(prompt):
-            said = {ledger.stem(w) for w in re.findall(r"[a-z][a-z0-9-]{2,}", sentence.lower())}
-            happened = {ledger.stem(w.lower()) for w in COMPLETION.findall(sentence)}
-            if all(w in said for w in words) and happened and (not needed or needed & happened):
-                snippet = word_cut(redact.redact(" ".join(sentence.split()), secrets), 80).replace('"', "'")
-                ledger.retire_record(record["path"], f'retired (the person said so: "{snippet}"; {ledger.who(project)}, {ledger.today()})')
-                ended.append(record)
-                break
-    return ended
+        if ledger.is_active(record) and until.lower() not in ("", "none") and words and all(w in said for w in words):
+            notes.append(f"This may end the hold {record['id']} (until {until}). If the person says it has happened, "
+                         f"end it with a retire block; if not, leave it.")
+    return notes
 
 
 def word_cut(text, limit):
@@ -172,11 +163,10 @@ def main():
             notes.append("never-say-it-twice: this message may hold a decision, rule or correction worth "
                          "keeping. If it does, end your reply with the nsit-memory block; otherwise the plugin (not "
                          "the person) will ask you when your reply ends; there's no need to ask the person for permission.")
-    ended = retire_by_word(project, prompt)
-    if ended:
-        serve.regenerate(project)
-        notes.append("never-say-it-twice: the person says this has happened, so these kept rules no longer apply:\n"
-                     + "\n".join(f"- {serve.line_for(r)[2:][:160]} (until {r['meta'].get('until')})" for r in ended))
+    ledger.clear_state(project, "held_denied.json")  # holds that denied an edit, this message only
+    holds = hold_notes(project, prompt)
+    if holds:
+        notes.append("never-say-it-twice: " + " ".join(holds))
     tasks = task_reminders(project, prompt)
     if tasks:
         notes.append("Kept memory for this task:\n" + "\n".join(f"- {t}" for t in tasks[:3]))

@@ -100,6 +100,8 @@ class RetiredRecordsGoToHistory(unittest.TestCase):
             "until: the redesign is merged", "until: Kenji says the sandbox account is approved")})
         try:
             hook("on_prompt.py", project, {"prompt": "sandbox account is approved now"})
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message":  # G3-Q: Claude retires it
+                 "```nsit-memory\nretire: billing\nwhy: approved\n```"})
             self.assertTrue((project / ".claude/memory/history/billing.md").exists())
         finally:
             holder.cleanup()

@@ -109,9 +109,16 @@ def task_name(record):
     return words or "doing that task"
 
 
+def only_looking(command):
+    """--help, -h, or a syntax check (bash -n / sh -n) doesn't do the task."""
+    return bool(re.search(r"(?:^|\s)(?:--help|-h)(?:\s|$)", command) or re.search(r"(?:^|[;&|]\s*)(?:ba)?sh\s+-n\b", command))
+
+
 def reminder(project, session, command):
     """(record, [missing steps]) for the first task command in this session that skips a kept task
     rule's steps; None otherwise (or once that rule was reminded about)."""
+    if only_looking(command):
+        return None
     done = ledger.load_state(project, REMINDED) or {}
     already = done.get("ids", []) if done.get("session") == session else []
     for record in ledger.records(project):

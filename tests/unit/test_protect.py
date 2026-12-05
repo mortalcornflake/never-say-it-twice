@@ -133,7 +133,7 @@ class ReviewPoints(unittest.TestCase):
         for sentence in ["Anyway, fix the tests.", "Override the default timeout to 10 seconds.", "Ignore the warnings."]:
             self.assertIsNone(protect.overrule(sentence), sentence)
         for sentence in ["Override the payments rule and set retries to 5.", "I know about the rule, change it.",
-                         "Change it, just this once."]:
+                         "Just this once, ignore the rule."]:
             self.assertIsNotNone(protect.overrule(sentence), sentence)
 
     def test_the_deny_says_how_to_overrule(self):
@@ -217,7 +217,7 @@ class Freeze(unittest.TestCase):
         self.assertNotIn("permissionDecision", self.before("Edit", {"file_path": str(self.project / "pages/pricing/index.html")}))
 
     def test_overrule_lifts_the_freeze_for_one_message(self):
-        hook("on_prompt.py", self.project, {"prompt": "Change the pricing heading, just this once."})
+        hook("on_prompt.py", self.project, {"prompt": "Change pages/pricing/index.html, just this once."})  # G3-Q: needs a path or rule word
         self.assertNotIn("permissionDecision", self.before("Edit", {"file_path": str(self.project / "pages/pricing/index.html")}))
 
     def test_scoped_records_are_given_for_the_target_and_nothing_otherwise(self):

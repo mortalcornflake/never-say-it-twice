@@ -74,10 +74,12 @@ def adds_are_fine(record):
     if not protect.is_freeze(record) or "path" not in record:
         return False
     project = Path(record["path"]).resolve().parents[2]
-    files = [g for g in protect.held_files(record) if "*" not in g]  # the files the freeze holds, however named
-    for name in files:
-        target = project / name
-        if target.is_file() and protect.DEFINITION.search(target.read_text(errors="replace")):
+    held = protect.held_files(record)  # the files the freeze holds, however named (globs too)
+    for path in ledger.walk(project):
+        rel = str(path.relative_to(project))
+        if (rel in held or protect.matches(rel, [g for g in held if "*" in g or "/" in g])) and \
+                path.suffix in (".py", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".rb", ".go") and \
+                protect.DEFINITION.search(path.read_text(errors="replace")):
             return True
     return False
 

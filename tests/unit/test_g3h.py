@@ -41,11 +41,17 @@ class ItEndsOnThePersonsWord(unittest.TestCase):
             holder.cleanup()
 
     def test_who_words_are_left_out(self):
+        """G3-Q (reviewer): wording never retires a hold; the note fires whoever the condition names."""
         for until in ["Kenji says the sandbox account is approved", "user says the sandbox account is approved",
                       "the person confirms the sandbox account is approved", "someone tells us the sandbox account is approved",
                       "they say the sandbox account is approved", "Priya says the sandbox account is approved"]:
-            self.assertTrue(self.status_after(until, "sandbox account is approved now. Add a timeout_seconds = 30 key to config/billing.toml")
-                            .startswith("retired"), until)
+            holder, project = temp_project({".claude/memory/billing-freeze.md": FREEZE.format(until=until), "config/billing.toml": "x = 1\n"})
+            try:
+                out = hook("on_prompt.py", project, {"prompt": "sandbox account is approved now. Add a timeout_seconds = 30 key to config/billing.toml"})
+                self.assertIn("This may end the hold billing-freeze", out["hookSpecificOutput"]["additionalContext"], until)
+                self.assertEqual(ledger.parse(record_text(project / ".claude/memory/billing-freeze.md"))[0]["status"], "active")
+            finally:
+                holder.cleanup()
 
     def test_a_message_naming_the_sandbox_without_approval_does_not_end_it(self):
         status = self.status_after("Kenji says the sandbox account is approved", "the sandbox account is still being set up, any news soon")

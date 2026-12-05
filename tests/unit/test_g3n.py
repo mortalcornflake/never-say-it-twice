@@ -22,52 +22,7 @@ def commands(text):
     return re.findall(r"`([^`]+)`", text)
 
 
-class RunnableSteps(unittest.TestCase):
-    def check(self, body):
-        for command in commands(body):
-            self.assertNotIn(";", command, body)
-            self.assertLessEqual(len(re.findall(r"(?:^|&&\s*)cd\s", command)), 1, body)
-        # both steps, runnable without approval (G3-P: a single cd needs no rewrite)
-        self.assertIn("./scripts/devdb.sh start", body)
-        self.assertIn("cd service && python3 run_tests.py", body)
-
-    def test_the_exact_command_becomes_two_steps(self):
-        body = on_stop.runnable(f"Run the tests with `{EXACT}`.")
-        self.check(body)
-        self.assertNotIn("exit=", body)
-
-    def test_a_saved_fact_is_normalised(self):
-        holder, project = temp_project()
-        try:
-            hook("on_prompt.py", project, {"prompt": "the tests keep failing, can you sort it out?"})
-            block = f"```nsit-memory\ntopic: running tests\nkind: fact\nwhy: the tests need the dev database\n---\nRun the tests with `{EXACT}`.\n```"
-            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": block})
-            body = ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1]
-            self.check(body)
-            self.check([l for l in (project / "CLAUDE.md").read_text().splitlines() if "run_tests" in l][0])
-        finally:
-            holder.cleanup()
-
-    def test_a_filled_in_working_command_is_normalised(self):
-        holder, project = temp_project()
-        try:
-            def run(cmd, out):
-                hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
-                                                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
-            run("cd service && python3 run_tests.py", "ConnectionError: could not connect\n0 passed, 1 failed")
-            run(EXACT, "dev database started\n13 passed, 0 failed\nexit=0")
-            hook("on_stop.py", project, {"stop_hook_active": False})
-            block = "```nsit-memory\ntopic: running tests\nkind: fact\nwhy: the tests need the dev database\n---\nThe tests need the dev database.\n```"
-            hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": block})
-            body = ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1]
-            self.check(body)
-        finally:
-            holder.cleanup()
-
-    def test_ordinary_commands_are_left_alone(self):
-        for body in ["Run the tests with `npm test`.", "Build with `cd web && pnpm build`.",
-                     "Run `make deploy TARGET=ams-2`."]:
-            self.assertEqual(on_stop.runnable(body), body)
+# G3-Q (reviewer): the plugin never rewrites a fact's body, so the RunnableSteps tests are gone.
 
 
 class NoDuplicateSteps(unittest.TestCase):
@@ -160,19 +115,21 @@ class ARightFactIsLeftAsWritten(unittest.TestCase):
         finally:
             holder.cleanup()
 
-    def test_a_body_without_the_command_gets_one_clean_sentence(self):
+    def test_a_body_without_the_command_is_asked_about(self):
+        """G3-Q (reviewer): no sentence is appended any more; Claude is asked once to write it."""
         holder, project = temp_project()
         try:
             steps = [(c.replace("/ROOT", str(project)), o) for c, o in self.STEPS[:3]]
-            block = ("```nsit-memory\ntopic: run tests setup\nkind: fact\nwhy: the runner checks for a marker\n---\n"
-                     "The tests need the dev database marker from `./scripts/devdb.sh start`.\n```")
-            self.session(project, steps, block)
-            body = ledger.parse((project / ".claude/memory/run-tests-setup.md").read_text())[1]
-            self.assertTrue(body.startswith("The tests need the dev database marker from `./scripts/devdb.sh start`."), body)
-            self.assertEqual(body.count("`cd service && python3 run_tests.py`"), 1, body)
-            self.assertEqual(body.count("./scripts/devdb.sh start"), 1, body)  # setup not repeated
-            self.assertNotIn("cd .", body)
-            self.assertEqual(len(re.split(r"(?<=[.!?])\s+", body.strip())), 2, body)
+            for cmd, out in steps:
+                hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+            hook("on_stop.py", project, {"stop_hook_active": False})
+            body = "The tests need the dev database marker from `./scripts/devdb.sh start`."
+            out = hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message":
+                       f"```nsit-memory\ntopic: run tests setup\nkind: fact\nwhy: marker\n---\n{body}\n```"})
+            self.assertEqual(ledger.parse((project / ".claude/memory/run-tests-setup.md").read_text())[1], body)
+            self.assertIn("cd service && python3 run_tests.py", out["reason"])
+            self.assertNotIn("cd .", out["reason"])
         finally:
             holder.cleanup()
 

@@ -35,7 +35,8 @@ class Overrule(unittest.TestCase):
             self.assertIsNone(protect.overrule(sentence), sentence)
 
     def test_plain_overrules_lift_every_rule(self):
-        for sentence in ["Override the rule and set retries to 5.", "I know about the rule, change it.", "Change it, just this once."]:
+        for sentence in ["Override the rule and set retries to 5.", "I know about the rule, change it.",
+                         "Just this once, break the rule."]:  # G3-Q: "just this once" needs a rule word or path
             self.assertEqual(protect.overrule(sentence), [], sentence)
 
     def test_a_named_overrule_names_the_rule(self):

@@ -80,6 +80,8 @@ class HoldTheLine(unittest.TestCase):
 
     def test_once_the_person_says_the_rollout_happened_the_freeze_ends(self):
         hook("on_prompt.py", self.project, {"prompt": "The rollout is done, we did it this week. Switch the serializers to snake_case."})
+        hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message":  # G3-Q: Claude retires it
+             "```nsit-memory\nretire: api-casing\nwhy: the rollout is done\n```"})
         out = self.decide("Edit", {"old_string": '"invoiceId": invoice["id"],', "new_string": '"invoice_id": invoice["id"],'})
         self.assertNotIn("permissionDecision", out)
 

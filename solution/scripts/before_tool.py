@@ -29,26 +29,10 @@ def main():
     writes = protect.targets(project, tool, tool_input, include_new=True)
     if tool != "Bash" and protect.reverting(project, data.get("session_id"), writes):
         return  # undoing this session's changes to a newly held file, at the plugin's request
-    try:
-        conventions = protect.convention_hits(project, tool, tool_input)
-    except Exception:  # a failure here must never skip the freeze and the ladder below
-        conventions = []
-    for record, keys in conventions:  # on the ladder, like every rule: a reminder first, then a deny
-        state = ledger.load_state(project, "overrule.json") or {}
-        if state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record):
-            break
-        casing = protect.CASING_NAMES[protect.convention(record["body"])]
-        said = (f"never-say-it-twice: New keys here are {casing}, by a kept decision "
-                f"({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: {', '.join(keys[:6])}.")
-        if protect.broken(record) < 1:
-            protect.count_break(record)
-            say({"additionalContext": said + " Write the new keys that way; going ahead counts as breaking the rule, "
-                                             "and the next break will be blocked."})
-        else:
-            say({"permissionDecision": "deny", "permissionDecisionReason": (
-                said + f" Write the new keys that way; keys already in the file stay as they are. {OVERRULE_HINT}")})
-        return
     found = protect.hits(project, tool, tool_input, session=data.get("session_id"))
+    if not (found and protect.is_freeze(found[0][0])):  # a frozen file is always denied first, below
+        if conventions_check(project, data, tool, tool_input):
+            return
     if not found and tool == "Bash":  # a task a kept rule names, with its steps not yet run: one reminder
         state = ledger.load_state(project, "overrule.json") or {}
         lesson = steps.reminder(project, data.get("session_id"), after_bash.relative(tool_input.get("command", ""), project))
@@ -78,6 +62,11 @@ def main():
         until = protect.until_of(record)
         unchecked = "" if expire.checkable(until) else (
             " The plugin can't check that by itself: if it has happened, the person can say so and the rule ends.")
+        held = ledger.load_state(project, "held_denied.json") or {}
+        held.setdefault(record["id"], [])
+        if path not in held[record["id"]]:
+            held[record["id"]].append(path)
+        ledger.save_state(project, "held_denied.json", held)  # so a retire block this message can lift it
         say({"permissionDecision": "deny", "permissionDecisionReason": (
             f"never-say-it-twice: {path} is frozen by a kept rule until {until}: {rule}. "
             f"Leave it as it is and carry on with the rest of the task.{unchecked} {OVERRULE_HINT}")})
@@ -94,6 +83,30 @@ def main():
         say({"additionalContext": f"never-say-it-twice: {path} is covered by a kept rule: {rule}. "
                                   + (f"The rule says to {alternative}. " if alternative else "")
                                   + "Going ahead counts as breaking the rule; the next break will be blocked."})
+
+
+def conventions_check(project, data, tool, tool_input):
+    """A naming convention in a kept rule, on the ladder like every rule. True if it said something."""
+    try:
+        conventions = protect.convention_hits(project, tool, tool_input)
+    except Exception:  # a failure here must never skip the freeze and the ladder
+        return False
+    for record, keys in conventions:  # on the ladder, like every rule: a reminder first, then a deny
+        state = ledger.load_state(project, "overrule.json") or {}
+        if state.get("session") == data.get("session_id") and protect.overrule_covers(state.get("names", []), record):
+            break
+        casing = protect.CASING_NAMES[protect.convention(record["body"])]
+        said = (f"never-say-it-twice: New keys here are {casing}, by a kept decision "
+                f"({record['meta'].get('source', '')[:160]}). This edit adds keys that aren't: {', '.join(keys[:6])}.")
+        if protect.broken(record) < 1:
+            protect.count_break(record)
+            say({"additionalContext": said + " Write the new keys that way; going ahead counts as breaking the rule, "
+                                             "and the next break will be blocked."})
+        else:
+            say({"permissionDecision": "deny", "permissionDecisionReason": (
+                said + f" Write the new keys that way; keys already in the file stay as they are. {OVERRULE_HINT}")})
+        return True
+    return False
 
 
 def say(output):

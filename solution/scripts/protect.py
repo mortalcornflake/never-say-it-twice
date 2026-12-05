@@ -79,17 +79,34 @@ def forbidden_paths(text):
     return found
 
 
-NOT_FILES = {"database", "databases", "db", "token", "tokens", "key", "keys", "secret", "secrets", "credential",
-             "credentials", "data", "password", "passwords", "values", "value", "rows", "records", "env", "environment"}
+FILE_WORDS = {"file", "files", "folder", "folders", "directory", "directories", "code", "anything", "everything",
+              "migration", "migrations", "script", "scripts", "module", "modules", "handler", "handlers", "component",
+              "components", "source", "sources", "config", "configs", "page", "pages", "template", "templates"}
+FILLER = {"the", "a", "an", "any", "these", "those", "this", "that", "its", "their", "existing", "generated", "vendored",
+          "old", "merged", "other", "our", "my"}
 CONDITIONAL = re.compile(r"\b(without|unless|before|except|if)\b", re.I)
-
-
 def about_files(after_verb):
-    """True if what a forbidding verb acts on is files: anything but a short list of things that aren't
-    files (the database, tokens, keys, secrets, credentials, data) before the path."""
-    match = PATHS.search(after_verb)
-    head = after_verb[:match.start()] if match else after_verb
-    return not (set(re.findall(r"[a-z]+", head.lower())) & NOT_FILES)
+    """True only if the forbidding verb's direct object is a path, or a file word attached to one by "in" or
+    "under" ("the files in src/gen/", "migrations in migrations/", "the vendored code in third_party/").
+    "write to stdout in src/lib/" or "change TODO comments in src/" protect nothing: when unsure, don't."""
+    words = after_verb.strip().split()
+    at = 0
+    while at < len(words) and words[at].lower() in FILLER:
+        at += 1
+    if at < len(words) and PATHS.match(words[at].strip("`'\"")):
+        return True  # the path itself is the object
+    head = []
+    while at < len(words) and words[at].lower().strip(",") not in ("in", "under", "inside", "within") and len(head) < 3:
+        if words[at].lower() in ("to", "into", "from", "on", "at", "of", "for", "with"):
+            return False  # "write to stdout ...": the object isn't files
+        head.append(words[at].lower().strip(",.`"))
+        at += 1
+    if not head or head[-1] not in FILE_WORDS or at >= len(words):
+        return False
+    rest = words[at + 1:]
+    while rest and rest[0].lower() in FILLER:
+        rest = rest[1:]
+    return bool(rest) and bool(PATHS.match(rest[0].strip("`'\"")))
 
 
 def overrule(prompt):
@@ -114,21 +131,15 @@ def overrule(prompt):
     for sentence in re.split(r"(?<=[.!?])\s+", prompt):
         if not ONCE.search(sentence) or NEGATION.search(sentence.split(ONCE.search(sentence).group(0))[0][-30:]):
             continue
-        verb = EDIT_VERB.search(ONCE.sub("", sentence))
-        if not verb:
-            continue  # "skip the slow tests just this once": nothing a rule protects
-        found = True
-        target = verb.group(2)
-        if verb.group(1).lower() in ("deploy", "run", "commit", "push"):
-            names.append(verb.group(1).lower())  # a task verb names the task's rule ("when deploying")
-        paths = [p.rstrip(".,;:`") for p in PATHS.findall(target)]
-        words = [w for w in re.findall(r"[a-z][\w-]+", target.lower()) if w not in PRONOUNS | {"the", "a", "an", "to", "in", "of"}]
-        if paths:
+        rest = ONCE.sub("", sentence)
+        paths = [p.rstrip(".,;:`") for p in PATHS.findall(rest)]
+        if paths:  # "just this once, (please,) edit config/payments.json": that file's rules
+            found = True
             names += paths
-        elif not words or set(target.lower().split()[:1]) & PRONOUNS:
-            return []  # "change it, just this once": the rule being discussed
-        else:
-            names += words[:3]
+        elif re.search(r"\b(rule|protection|freeze|hold)\b", rest, re.I):
+            found = True  # "just this once, break the rule": the rule being discussed
+            return []
+        # otherwise ("just this once, please do it", "skip the slow tests just this once"): not an overrule
     return list(dict.fromkeys(names)) if found else None
 
 
@@ -137,11 +148,12 @@ def overrule_covers(names, record):
     if names == []:
         return True
     text = (record["body"] + " " + record["meta"].get("source", "") + " " + record["id"]).lower()
-    return any(name in text for name in names)
+    held = held_files(record) if "path" in record or record.get("meta") else []
+    return any(name in text or ("/" in name or "." in name) and matches(name, held) for name in names)
 
 
-PLACE = re.compile(r"\s*`?\s+(?:in|on|during|inside|within|for)\s+(?:the\s+)?(?:ci|cd|production|prod|staging|main|master|"
-                   r"pipelines?|docker|containers?|release(?:\s+builds?)?|deploys?|the\s+server|servers?|\w+\s+branch)\b", re.I)
+PLACE = re.compile(r"\s*`?\s+(?:in|on|during|inside|within|for)\s+(?:the\s+)?(?:ci|cd|production|prod|staging|"
+                   r"pipelines?|docker|containers?|release(?:\s+builds?)?|deploys?|the\s+server|servers?)\b", re.I)
 
 
 def forbidden_commands(text):
@@ -157,6 +169,8 @@ def forbidden_commands(text):
             if PLACE.match((plain or "")[len(COMMAND_END.sub("", (plain or "").strip()).strip()):] if plain else text[match.end():]) \
                     or (plain and PLACE.search(plain)):
                 continue  # "don't run npm install in CI": a rule for somewhere else, not for here
+            if re.search(r"\bwithout\b", (plain or "") + " " + text[match.end():match.end() + 80].split(".")[0], re.I):
+                continue  # "don't run npm test without the db": a condition, not a ban
             command = quoted.strip() if quoted else COMMAND_END.sub("", plain.strip()).strip()
             if command and not PATHS.fullmatch(command) and command.split()[0].lower() not in NOT_COMMANDS:
                 found.append(command_pattern(command))

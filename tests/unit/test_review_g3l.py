@@ -57,23 +57,8 @@ class RetiringNeedsAStatementThatItHappened(unittest.TestCase):
             self.check("the redesign is merged", message, False)
 
     def test_an_explicit_statement_retires(self):
-        self.check("the redesign is merged", "the redesign is merged", True)
-        self.check("Kenji says the sandbox account is approved", "sandbox account is approved now", True)
-
-    def test_the_snippet_is_redacted_and_not_cut_mid_token(self):
-        secret = "pay_live_Q7rT2vX9kLmN4pBz8sWc1yHd6fJg3aE5"
-        holder, project = temp_project({".claude/memory/freeze.md": FREEZE.format(until="the redesign is merged"),
-                                        ".env": f"PAYMENT_API_KEY={secret}\n"})
-        try:
-            long = "the redesign is merged " + "and everything else around it went well " * 3 + f"key {secret}"
-            hook("on_prompt.py", project, {"prompt": long})
-            status = ledger.parse(record_text(project / ".claude/memory/freeze.md"))[0]["status"]
-            self.assertNotIn(secret, status)
-            quoted = status.split('"')[1]
-            self.assertTrue(long.startswith(quoted.rstrip("…").rstrip()) or quoted.endswith("…"))
-            self.assertTrue(all(w in long.split() or w.endswith("…") for w in quoted.split()), quoted)
-        finally:
-            holder.cleanup()
+        # G3-Q (reviewer): wording never retires; Claude writes the retire block (test_review2)
+        self.check("the redesign is merged", "the redesign is merged", False)
 
 
 # 2 -------------------------------------------------------------------------------------------------
