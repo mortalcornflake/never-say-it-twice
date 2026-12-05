@@ -109,6 +109,25 @@ These are the full rounds that marked each stage. Each folder holds `scorecard.m
   - They're being fixed as general mechanisms (G4-H), with their design rules in `docs/DECISIONS.md` and no wording taken from the holdout.
   - After its single run, holdout 1 is no longer blind. Holdout 2 is written afterwards by a fresh blind writer and run once.
 
+## Where this competition's constraints shaped the design
+
+Each of these was a judgement about running safely on an unknown judging machine, inside Claude Code as it is.
+
+- **Semantic retrieval with local embeddings.**
+  - *What we'd do without the constraint:* choose which memories to show by meaning, not by paths, task words and patterns.
+  - *Why we didn't:* it needs dependencies, a first-run model download (a network call) and a model load in every hook process. That is slow and fragile on a machine we don't control, and a hook must never break the session.
+  - *What we did instead:* paths, tasks and exact facts are matched in code; meaning is left to the Claude already in the session.
+- **A resident background service.**
+  - *What we'd do without the constraint:* keep an index warm and check end conditions continuously.
+  - *Why we didn't:* nothing may keep running on the person's machine, and every hook is a short process that exits.
+  - *What we did instead:* end conditions are checked at session start, and holds when a tool is about to run.
+- **Writes under `.claude/` need approval, even with accept-edits on.** So the record comes back as a fenced block in Claude's reply, and the Stop hook saves it: no extra turn and no permission prompt. The test sessions' permission mode is unknown, so the plugin never asks Claude to run a command that needs approval either.
+- **PreToolUse context reaches the model only after the call.** So a reminder can't stop the call it's about. That's why a freeze, a command hold, the known-failing-command reminder and the task-steps reminder deny once, instead of adding a note.
+- **Path-scoped rules load only when Claude reads a matching file.** A rule for a folder isn't in front of Claude before it writes a new file there (holdout 1's migration case).
+- **Compaction keeps a scoped rule only as a paraphrase.** So the plugin re-injects the active records after compaction, within a size cap.
+- **Python 3.9+ standard library only, fail-safe.** We don't know what's installed, so every hook exits quietly on any error.
+- **Plugin state lives in the project, not Claude Code's plugin data folder.** Test tries run in parallel and the judge reads only the project; a person can also see everything that was kept.
+
 ## How we guard against overfitting
 
 An honest account of where the tests and the code could have shaped each other. The code-only plugin that these numbers describe is tagged `code-only-baseline` (7003b59).
