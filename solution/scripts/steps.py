@@ -151,13 +151,36 @@ def without_redirections(piece):
     return " ".join(REDIRECTION.sub(" ", piece).split())
 
 
+NEGATED_BEFORE = re.compile(r"\b(?:not|never|avoid|instead of|rather than|don'?t|do not)(?:\s+(?:use|run|call))?\s*$", re.I)
+FAILS_AFTER = re.compile(r"\b(?:fails?|failed|failing|doesn'?t work|does not work|won'?t work|breaks|errors?|is broken)\b", re.I)
+
+
+def working_commands(body):
+    """The commands a learned fact gives as its working way: its backticked commands, except one its own
+    clause presents as failing ("`npm test` ... fails") or negates ("not `npm test`", "never use `x`")."""
+    found = []
+    for clause in re.split(r"(?<=[.;])\s+|\n", body or ""):
+        spans = list(re.finditer(r"`([^`]+)`", clause))
+        for index, span in enumerate(spans):
+            before = clause[spans[index - 1].end() if index else 0:span.start()]
+            after = clause[span.end():spans[index + 1].start() if index + 1 < len(spans) else len(clause)]
+            if not NEGATED_BEFORE.search(before.strip(" ,:")) and not FAILS_AFTER.search(after):
+                found.append(span.group(1))
+    return found
+
+
 def part_of_working_way(command, body):
-    """True if every part of the command (split on && and ;, without ./ or bash) is in the fact's how-to:
-    then it's the working way, which failed only before a setup step ran (L3 regressions 112902Z, 115457Z)."""
+    """True if every part of the command (split on && and ;, without ./ or bash) is a part of one of the
+    commands the fact gives as its working way: then it failed only before a setup step ran (L3 regressions
+    112902Z, 115457Z). A command the fact names as failing, or only a piece of a working command, is not
+    (L1-learn 180639Z: "`npm test` ... fails" had spared `npm test`)."""
     def norm(text):
         return " ".join(re.sub(r"(?:^|\s)(?:bash|sh)\s+", " ", text.replace("./", "")).split())
-    working = norm(body)
-    parts = [norm(p) for p in re.split(r"&&|;", command) if p.strip()]
+
+    def parts_of(text):
+        return [norm(p) for p in re.split(r"&&|;", text) if p.strip()]
+    working = {p for c in working_commands(body) for p in parts_of(c)}
+    parts = parts_of(command)
     return bool(parts) and all(p in working for p in parts)
 
 
