@@ -264,7 +264,7 @@ class RetireBlocksFromTheWholeTurn(unittest.TestCase):
             ("user", "sandbox account is approved now"),
             ("assistant", "```nsit-memory\nretire: hold-billing\nwhy: approved\n```"), ("assistant", "Done.")])
         hook("on_stop.py", self.project, {"stop_hook_active": False, "transcript_path": path, "last_assistant_message": "Done."})
-        self.assertTrue((self.project / ".claude/memory/history/hold-billing.md").exists())
+        self.assertTrue((self.project / ".claude/never-say-it-twice/history/hold-billing.md").exists())
 
     def test_the_note_says_a_retire_takes_effect_at_once(self):
         out = hook("on_prompt.py", self.project, {"prompt": "sandbox account is approved now"})

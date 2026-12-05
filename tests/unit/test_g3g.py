@@ -98,7 +98,7 @@ class AServedLineStatesOnlyWhatHoldsNow(unittest.TestCase):
                 self.assertNotIn("fra-1", record["body"], record["id"])
         self.assertIn("eu-central-2", (self.project / "CLAUDE.md").read_text())
         self.assertNotIn("fra-1", (self.project / "CLAUDE.md").read_text())
-        self.assertIn("fra-1", (self.project / ".claude/memory/history/deploy-command.md").read_text())
+        self.assertIn("fra-1", (self.project / ".claude/never-say-it-twice/history/deploy-command.md").read_text())
 
     def test_a_not_phrase_is_cut_and_the_decision_kept(self):
         import contradict

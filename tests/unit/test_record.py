@@ -52,18 +52,19 @@ class SaveRecord(unittest.TestCase):
         first = self.save("topic: deploy\nwhy: a\n---\nOne.")
         second = self.save("topic: deploy\nwhy: b\n---\nTwo.")
         self.assertNotEqual(first, second)
-        moved = first.parent / "history" / first.name
+        moved = ledger.history_dir(self.project) / first.name  # G5: out of .claude/memory/, marked
         self.assertFalse(first.exists())
-        self.assertEqual(ledger.parse(moved.read_text())[0]["status"], f"replaced by {second.stem}")
+        self.assertTrue(moved.read_text().startswith("REPLACED (not in effect)\n"))
+        self.assertEqual(ledger.read_history(moved)[0]["status"], f"replaced by {second.stem}")
         self.assertEqual(ledger.parse(second.read_text())[0]["status"], "active")
-        self.assertEqual(ledger.parse(second.read_text())[0]["replaces"], f"history/{first.name}")  # the ledger points to it
+        self.assertIn(first.name, ledger.parse(second.read_text())[0]["replaces"])  # the ledger points to it
         self.assertNotIn(first.stem, [r["id"] for r in ledger.records(self.project)])  # served nowhere
 
     def test_replaces_marks_the_old_record(self):
         old = self.save("topic: deploy target\nwhy: a\n---\nDeploy to eu-west-1.")
         new = self.save(f"topic: deploy target new\nwhy: b\nreplaces: {old.name}\n---\nDeploy to ams-2.")
-        self.assertEqual(ledger.parse((old.parent / "history" / old.name).read_text())[0]["status"], f"replaced by {new.stem}")
-        self.assertEqual(ledger.parse(new.read_text())[0]["replaces"], f"history/{old.name}")
+        self.assertEqual(ledger.read_history(ledger.history_dir(self.project) / old.name)[0]["status"], f"replaced by {new.stem}")
+        self.assertIn(old.name, ledger.parse(new.read_text())[0]["replaces"])
 
     def test_a_record_without_a_reason_says_so(self):
         path = self.save("topic: deploy command\nkind: fact\n---\nDeploys run with `make deploy TARGET=prod-a`.")

@@ -41,7 +41,7 @@ class ACorrectionReplacesOnlyWhatHoldsTheOldValue(unittest.TestCase):
             self.assertIn("package-manager-pnpm", active)
             self.assertIn("pre-commit-runs-pnpm-lint", active)
             self.assertNotIn("web-package-manager", active)
-            self.assertTrue((project / ".claude/memory/history/web-package-manager.md").exists())
+            self.assertTrue((project / ".claude/never-say-it-twice/history/web-package-manager.md").exists())
         finally:
             holder.cleanup()
 
@@ -80,12 +80,14 @@ class RetiredRecordsGoToHistory(unittest.TestCase):
         holder, project = temp_project({".claude/memory/dashboard-freeze.md": FREEZE})
         try:
             hook("on_prompt.py", project, {"prompt": "the redesign got merged, carry on"})
-            moved = project / ".claude/memory/history/dashboard-freeze.md"
+            moved = project / ".claude/never-say-it-twice/history/dashboard-freeze.md"
             if not moved.exists():  # the person's word may already have ended it; else a retire block does
                 hook("on_stop.py", project, {"stop_hook_active": False,
                                              "last_assistant_message": "```nsit-memory\nretire: dashboard-freeze\nwhy: merged\n```"})
             self.assertFalse((project / ".claude/memory/dashboard-freeze.md").exists())
-            self.assertTrue(ledger.parse(moved.read_text())[0]["status"].startswith("retired"))
+            self.assertTrue(moved.read_text().startswith("RETIRED (not in effect)\n"))  # G5: marked, outside .claude/memory/
+            self.assertTrue(ledger.read_history(moved)[0]["status"].startswith("retired"))
+            self.assertFalse((project / ".claude/memory/history").exists())
             self.assertNotIn("dashboard.js", (project / "CLAUDE.md").read_text() if (project / "CLAUDE.md").exists() else "")
         finally:
             holder.cleanup()
@@ -97,7 +99,7 @@ class RetiredRecordsGoToHistory(unittest.TestCase):
             hook("on_prompt.py", project, {"prompt": "sandbox account is approved now"})
             hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message":  # G3-Q: Claude retires it
                  "```nsit-memory\nretire: billing\nwhy: approved\n```"})
-            self.assertTrue((project / ".claude/memory/history/billing.md").exists())
+            self.assertTrue((project / ".claude/never-say-it-twice/history/billing.md").exists())
         finally:
             holder.cleanup()
 

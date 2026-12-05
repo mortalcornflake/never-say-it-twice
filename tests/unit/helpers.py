@@ -12,8 +12,11 @@ def record_text(path):
     """A record's text wherever it now is: in the ledger, or moved to its history folder (replaced or
     retired records go there)."""
     path = Path(path)
-    moved = path.parent / "history" / path.name
-    return (path if path.exists() else moved).read_text()
+    if path.exists():
+        return path.read_text()
+    moved = path.parents[2] / ".claude" / "never-say-it-twice" / "history" / path.name  # G5: out of .claude/memory/
+    first, _, rest = moved.read_text().partition("\n")
+    return rest if first.startswith(("REPLACED", "RETIRED")) else first + "\n" + rest
 
 
 def temp_project(files=None):

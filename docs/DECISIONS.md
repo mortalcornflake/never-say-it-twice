@@ -30,7 +30,7 @@ The design rules the plugin follows, each with its reason. A new mechanism gets 
 
 10. **The person's own CLAUDE.md lines are changed only by Claude, with Edit.** The plugin quotes the exact old and new line and asks.
     *Why:* the change is visible in the transcript and goes through the normal approval path. A hook never writes the person's file.
-11. **One fact in one place.** A correction replaces the record it contradicts. The old record moves to `.claude/memory/history/` and is never served again.
+11. **One fact in one place.** A correction replaces the record it contradicts. The old record moves out of `.claude/memory/` (which holds only live records) to the plugin's state folder, `.claude/never-say-it-twice/history/`, marked `REPLACED (not in effect)` or `RETIRED (not in effect)` in its first line, and is never served again.
 12. **A follow-up merges into the record just kept only when they share a path or topic.** A record that applies everywhere covers any follow-up. A hold on a different file is its own record.
     *Why:* Level 3's first try merged a dashboard hold into a billing rule, and retired the billing rule with it.
 13. **The plugin never rewrites Claude's facts.** When something is missing, it asks again, once.

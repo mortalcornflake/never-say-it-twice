@@ -104,7 +104,7 @@ class StopHook(unittest.TestCase):
         hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message":
                                           BLOCK.format(extra="replaces: deploy-command\n").replace("deploy target", "deploy target two")})
         self.assertFalse(old.exists())  # moved to the ledger's history, served nowhere
-        self.assertTrue((old.parent / "history" / old.name).exists())
+        self.assertTrue((self.project / ".claude/never-say-it-twice/history" / old.name).exists())
 
 
 if __name__ == "__main__":

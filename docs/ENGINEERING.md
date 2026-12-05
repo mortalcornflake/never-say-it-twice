@@ -86,7 +86,7 @@ These, and the later ones, are listed as rules in `docs/DECISIONS.md`.
   - Prose passwords, vendor key patterns, JWTs and a known secret's distinctive prefix are caught as well.
   - Every test case checks every kept file, the git history included, for any part of a planted secret (`secret_absent`).
 - **No network calls; nothing outside the project.** State lives in the project, so parallel tries can't share it, and a reader can see everything that was kept.
-- **One fact in one place.** A correction replaces the record it contradicts. The old value moves to `.claude/memory/history/` and is never served again.
+- **One fact in one place.** A correction replaces the record it contradicts. The old value moves out of `.claude/memory/` (which holds only live records) to the plugin's state folder, `.claude/never-say-it-twice/history/`, marked `REPLACED (not in effect)` or `RETIRED (not in effect)` in its first line, and is never served again.
 
 ## 6. Scorecard
 

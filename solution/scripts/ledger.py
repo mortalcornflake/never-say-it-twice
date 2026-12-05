@@ -263,7 +263,7 @@ def save_record(project, block, known):
         replaces = ""  # the person's own line: kept on the record; the Stop hook asks for the Edit
     else:
         meta.pop("replaces", None)
-        replaces = replaces.removesuffix(".md").removeprefix("history/")
+        replaces = re.sub(r"\s*\(in .*\)$", "", replaces).removesuffix(".md").removeprefix("history/")
     old_meta, old_body = parse((project / LEDGER_DIR / f"{Path(replaces).name}.md").read_text()) \
         if replaces and (project / LEDGER_DIR / f"{Path(replaces).name}.md").exists() else ({}, "")
     decision = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body.strip() else ""
@@ -294,7 +294,23 @@ NO_CLAUDE_MD = ("Don't write memory into CLAUDE.md: the plugin serves it, except
 ONE_PER_BLOCK = ("One memory per block; a hold gets its own block, apart from a rule that never ends, and a "
                  "condition on the memory you just kept goes into it.")
 
-HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
+HISTORY = "history"  # replaced and retired records: in the plugin's state folder, served nowhere, read as nothing
+REPLACED_MARK = "REPLACED (not in effect)"
+RETIRED_MARK = "RETIRED (not in effect)"
+
+
+def history_dir(project):
+    """Where replaced and retired records go: the plugin's own state folder, not .claude/memory/ (which holds
+    only live records). A reader of what the plugin keeps, human or model, mustn't take them as memory in
+    force (G5: the judge read retired history records as kept memory)."""
+    return state_dir(Path(project)) / HISTORY
+
+
+def read_history(path):
+    """(front matter, body) of a history record: its first line is the REPLACED/RETIRED mark."""
+    text = Path(path).read_text(errors="replace")
+    first, _, rest = text.partition("\n")
+    return parse(rest if first.strip() in (REPLACED_MARK, RETIRED_MARK) else text)
 
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -329,22 +345,24 @@ def absolute_until(until, today=None):
     return (today + datetime.timedelta(days=ahead)).isoformat()
 
 
-def to_history(path):
-    """Move a record into the ledger's history folder. Returns the new path."""
+def to_history(path, mark):
+    """Move a record out of .claude/memory/ into the plugin's history folder, marked in its first line.
+    Returns the new path."""
     path = Path(path)
-    history = path.parent / HISTORY
-    history.mkdir(exist_ok=True)
+    history = history_dir(path.parents[2])  # <project>/.claude/memory/<record>.md
+    history.mkdir(parents=True, exist_ok=True)
     moved, n = history / path.name, 2
     while moved.exists():
         moved, n = history / f"{path.stem}-{n}.md", n + 1
-    path.rename(moved)
+    moved.write_text(mark + "\n" + path.read_text(errors="replace"))
+    path.unlink()
     return moved
 
 
 def retire_record(path, status):
     """Mark a record retired and move it to history, where nothing reads it as memory."""
     set_status(path, status)
-    return to_history(path)
+    return to_history(path, RETIRED_MARK)
 
 
 def replace(old, new):
@@ -352,13 +370,12 @@ def replace(old, new):
     as memory; the new record points to it (`replaces: history/<file>`). Returns the moved path."""
     old, new = Path(old), Path(new)
     set_status(old, f"replaced by {new.stem}")
-    moved = to_history(old)
-    set_field(new, "replaces", f"{HISTORY}/{moved.name}")
+    moved = to_history(old, REPLACED_MARK)
+    set_field(new, "replaces", f"{moved.name} (in {STATE_DIR / HISTORY})")
     import contradict  # here, not at the top: contradict imports ledger
     meta, body = parse(new.read_text())
-    old_text = moved.read_text()
     named = contradict.old_values(meta.get("source", ""))  # only the person's words name old values
-    gone = [v for v in dict.fromkeys(named) if contradict.holds(parse(old_text)[1], v)]
+    gone = [v for v in dict.fromkeys(named) if contradict.holds(read_history(moved)[1], v)]
     clean = contradict.without_values(body, gone)
     if clean != body:  # the new record states only what holds now
         text = new.read_text()
