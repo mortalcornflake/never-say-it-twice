@@ -12,6 +12,9 @@ Set TypingSpeed 0ms
 Set WaitTimeout 90s
 
 Hide
+Type "exec env -i PATH='__PATH__' HOME=/tmp TERM=xterm-256color LANG=en_US.UTF-8 bash --noprofile --norc"
+Enter
+Sleep 500ms
 Type "export PS1='$ ' PROMPT_COMMAND= && clear"
 Enter
 Sleep 500ms

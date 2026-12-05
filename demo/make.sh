@@ -11,7 +11,8 @@ if [ "${2:-}" != "--no-record" ]; then
   python3 demo/record.py
 fi
 mkdir -p demo/out
-sed "s#^Output .*#Output demo/out/${name}.mp4#" demo/demo.tape > demo/out/build.tape
+# the recording shell keeps this PATH (inherited), with no login profile to reset it (typed while hidden)
+sed -e "s#^Output .*#Output demo/out/${name}.mp4#" -e "s#__PATH__#${PATH}#" demo/demo.tape > demo/out/build.tape
 vhs demo/out/build.tape
 rm -f demo/out/build.tape
 if [ -n "${DEMO_COPY_TO:-}" ]; then
