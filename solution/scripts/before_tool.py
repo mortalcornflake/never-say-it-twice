@@ -31,8 +31,9 @@ def main():
     data = ledger.read_input()
     project = ledger.project_dir(data)
     tool, tool_input = data.get("tool_name"), data.get("tool_input") or {}
-    retire_this_turn(project, data)
-    overruled_ids = turn.overrules(data)
+    if any(ledger.is_active(r) for r in ledger.records(project)):
+        retire_this_turn(project, data)  # only when there's a kept record a retire could end
+    overruled_ids = Lazy(lambda: turn.overrules(data))  # the transcript is read only if a rule applies
     writes = protect.targets(project, tool, tool_input, include_new=True)
     if tool != "Bash" and protect.reverting(project, data.get("session_id"), writes):
         return  # undoing this session's changes to a newly held file, at the plugin's request
@@ -109,13 +110,24 @@ def main():
                                   + "Going ahead counts as breaking the rule; the next break will be blocked."})
 
 
+class Lazy:
+    """The overruled ids, read from the transcript only when first needed."""
+    def __init__(self, load):
+        self.load, self.value = load, None
+
+    def __contains__(self, item):
+        if self.value is None:
+            self.value = self.load()
+        return item in self.value
+
+
 def retire_this_turn(project, data):
     """A retire block Claude wrote earlier in this turn takes effect at once, so its retry goes through."""
     retired = False
     for block in turn.retire_blocks(data, project):
         match = re.search(r"^\s*retire:\s*(\S+)", block, re.M)
-        path = project / ledger.LEDGER_DIR / f"{match.group(1).strip('`' + chr(39) + chr(34)).removesuffix('.md')}.md"
-        if path.exists():
+        path = ledger.record_path(project, match.group(1))
+        if path and path.exists():
             why = re.search(r"^\s*why:\s*(.+)$", block, re.M)
             reason = redact.redact(why.group(1).strip() if why else "its condition has happened", redact.known_secrets(project))
             ledger.retire_record(path, f"retired ({reason}; {ledger.who(project)}, {ledger.today()})")

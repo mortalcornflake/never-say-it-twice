@@ -4,12 +4,13 @@ A Claude Code plugin that gives Claude a project memory. When you agree somethin
 
 ## Install
 
-From this repo's marketplace:
+From this repo (its `.claude-plugin/marketplace.json`):
 
 ```
-/plugin marketplace add <owner>/<repo>
-/plugin install never-say-it-twice@never-say-it-twice
+/plugin install never-say-it-twice --marketplace <owner>/<repo>
 ```
+
+<!-- TODO: fill in <owner>/<repo> once the public repo is created. -->
 
 To try it from a clone without installing it, run `claude --plugin-dir /full/path/to/this-repo/solution`. The repo's `./try-plugin <project>` does the same with none of your own setup loaded.
 
@@ -21,7 +22,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 ## What it does: the six jobs
 
-1. **Remember what was agreed, and why.** At every session start Claude gets a short standing instruction. When you state a decision, rule or fact that should last, Claude ends that reply with a small `nsit-memory` block. The plugin's hook saves it as a record with who said it (from `git config user.name`) and the date. There's no extra turn and no permission prompt, and nothing is saved for questions, one-off tasks or small talk.
+1. **Remember what was agreed, and why.** At every session start Claude gets a short standing instruction. When you state a decision, rule or fact that should last, Claude ends that reply with a small `nsit-memory` block. The plugin's hook saves it as a record with who said it (from `git config user.name`) and the date. There's at most one extra turn (when a cue fires and Claude didn't keep it unprompted) and no permission prompt, and nothing is saved for questions, one-off tasks or small talk.
    *Example:* "ok. We agreed the API returns snake_case. The mobile app expects it." This keeps `API responses use snake_case keys (why: the mobile app expects it; Maria, 2026-12-05)`, and next week's new serializer uses snake_case without being told.
 
 2. **Know when a rule stops applying.** A record's `until` is checked at every session start against facts: a branch merged, a PR in history, a date passed (a relative "until Friday" is saved as a date). A record naming a file that has since been renamed or removed is flagged stale, with the new name when git knows it, and so are your own CLAUDE.md lines naming missing paths. Conditions git can't show ("until the sandbox account is approved") end when Claude retires them after you say they happened. The plugin only adds a note when your message mentions one, and a mere mention ends nothing.
@@ -48,7 +49,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 **After compaction**, the active records are given to Claude again (capped at 2,000 characters), since otherwise scoped rules survive compaction only as a paraphrase.
 
-**Against plain Claude:** under the organisers' conditions (auto memory off, as `./try-plugin` runs it), plain Claude passes 1 of the 8 Level 2 cases and the plugin 7 at 3/3. With Claude Code's own auto memory on (everyday use), plain Claude still passes only that one case, L2-until-redesign-merged. But it does carry some behaviour across sessions (for example, deploy steps), and its notes live outside the project, where these checks can't see them. With the plugin and auto memory both on, the plugin passes 20 of 24 tries (23 of 24 with auto memory off). Claude kept everything through the plugin and wrote nothing to auto memory, so the two never collided. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#two-baselines-memoryless-claude-and-claude-with-auto-memory-on).
+**Against plain Claude:** under the organisers' conditions (auto memory off, as `./try-plugin` runs it), the final gate had the plugin at 6 of the 8 Level 2 cases at 3/3 (the other two 2/3), and plain Claude at 0/3 on all but one. That one is L2-until-redesign-merged, which plain Claude passes 3/3 and the plugin 2/3. With Claude Code's own auto memory on (everyday use), plain Claude still passes only that one case, though it does carry some behaviour across sessions (for example, deploy steps), and its notes live outside the project where these checks can't see them. With the plugin and auto memory both on, the plugin passed 20 of 24 tries on the 8 Level 2 cases; Claude kept everything through the plugin and wrote nothing to auto memory, so the two never collided. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#two-baselines-memoryless-claude-and-claude-with-auto-memory-on).
 
 **Overhead:** about 370 tokens of standing instruction per session, and a median of about 430 tokens per message in all. Each hook takes 45–145 ms. On the long test project, the plugin added about 7% input tokens and 5% cost. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#overhead).
 
@@ -56,7 +57,7 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 - **For one message:** tell Claude, in any words. Claude judges that you mean it and writes a short `overrules: <rule>` block quoting you before it retries; the plugin doesn't read your wording itself. A hold can also be retried once Claude quotes your words from this message. This covers blocks on the ladder, holds, the once-per-task step reminder, the known-failing-command reminder and naming conventions.
 - **For good:** say the condition happened, and Claude retires the hold; or correct the rule, and Claude replaces it.
-- **Never overruled:** redaction, and the rule that the plugin never writes your own `CLAUDE.md` lines.
+- **Never overruled:** redaction, and the rule that the plugin never rewrites your own `CLAUDE.md` lines (it only blanks a real secret there).
 
 ## What it writes, and where
 
@@ -123,16 +124,16 @@ API responses use snake_case keys.
 
 - **Plain code where it can be, the model where meaning matters.** Hooks do the storing, serving, checking and blocking. Claude decides what's worth keeping and when a condition has happened. Every judgement is logged, so ones that recur can become code.
 - **Commands are named exactly as written.** A kept record names commands exactly as the person or the project writes them (`./scripts/devdb.sh start`, not `bash scripts/devdb.sh start`), because a reader, human or model, can take an equivalent form for a different command.
-- **The plugin writes its own files only.** It never edits your project files or your own `CLAUDE.md` lines. Changes there go through Claude's normal, visible Edit.
+- **What the plugin touches, exactly:** it writes its marked section of `CLAUDE.md`, `.claude/memory/`, its generated `.claude/rules/nsit-*` files and its state folder `.claude/never-say-it-twice/`. In your own `CLAUDE.md` lines it changes one thing only: a real secret (a known `.env` secret, a vendor key, a URL password) becomes `[secret]`. Everything else in your project, and every other change to your lines, goes through Claude's normal, visible Edit.
 
 ## Limits, honestly
 
 - **Claude reads; the plugin enforces.** Whether something is a correction or an overrule, and which files, commands or steps a rule covers, is Claude's call, stated in the record. Word checks only nudge Claude ("this may be a correction"). So a memory is as precise as Claude makes it: a hold Claude keeps without naming files holds nothing, and Claude is asked once to name them.
-- **Claude decides some things:** what's worth keeping, when a hold's condition has happened, and whether to revert. In tests, Claude sometimes declined a revert the plugin asked for, or re-ran a command it had been told fails. The plugin asks firmly, but it never edits your project files itself.
+- **Claude decides some things:** what's worth keeping, when a hold's condition has happened, and whether to revert. In tests, Claude sometimes declined a revert the plugin asked for, or re-ran a command it had been told fails. The plugin asks firmly, but it never edits your project files itself (only its own files, listed under what it writes).
 - **Holds Claude kept loosely:** a hold kept without an end date becomes a rule on the ladder (a reminder, then a block), not a freeze.
 - **Redaction errs on the side of blanking:** a non-secret `.env` value that isn't on the allow-list becomes `[secret]` wherever it appears in what the plugin stores.
 - **Command and folder rules:** a command rule tied to a place ("in CI") isn't enforced locally, and one tied to a branch only applies on that branch. File rules protect only paths named directly as what's forbidden.
-- **Tested with Claude Code 2.1.337,** with Haiku sessions and a Sonnet judge. In the final gate round, Level 1 (one job per case) was 11 of 12 cases at 3/3, and Level 2 (blind wording, two jobs at once) 6 of 8. Every remaining miss traced to the model or the judge, not the plugin; see `tests/results/` and `.worklog/`.
+- **Tested with Claude Code 2.1.337,** with Haiku sessions and a Sonnet judge. In the final gate (57e3823), Level 1 was 12 of 12 cases at 3/3, Level 2 6 of 8 (the other two 2/3; on L2-until-redesign-merged plain Claude does better, 3/3 against 2/3), and Level 3 1 of 3 by the judge with every plain check passing. Each miss is traced in `docs/ENGINEERING.md`; none traced to the plugin.
 
 ## Tests
 

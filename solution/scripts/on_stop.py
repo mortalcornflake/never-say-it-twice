@@ -190,30 +190,6 @@ def correction_nudge(project, words, paths):
             "line <N>` (or `narrows:` for an exception to the person's line). If it doesn't, end your turn.")
 
 
-CANDIDATE_RULE = re.compile(r"\b(never|don't|do not|must not|mustn't|no longer|only|leave|always|keep)\b", re.I)
-
-
-def claude_md_rules_ask(project):
-    """Once per project (and again when the person's CLAUDE.md changes), after a reply: if Claude has recorded
-    none of the person's CLAUDE.md lines and some read like rules, ask it to record those that forbid
-    editing files or running commands (design rule 21). The word check only picks lines to show."""
-    lines = protect.person_lines(project)
-    candidates = [(n, t.strip()) for n, t in lines if CANDIDATE_RULE.search(t) and t.strip().lstrip("-*> ")]
-    if not candidates:
-        return None
-    digest = contradict.line_hash("\n".join(t for _, t in lines))
-    state = ledger.load_state(project, "claude_md_rules.json") or {}
-    if state.get("asked") == digest or ledger.person_rules(project):
-        return None
-    ledger.save_state(project, "claude_md_rules.json", {**state, "asked": digest})
-    secrets = redact.known_secrets(project)
-    shown = "\n".join(f'- line {n}: "{redact.redact(t, secrets)[:160]}"' for n, t in candidates[:8])
-    return ("never-say-it-twice, once for this project: these lines the person wrote in CLAUDE.md may be rules:\n"
-            + shown + "\nFor each one that forbids editing files or running commands, write a block: kind: rule, "
-            "source: CLAUDE.md line N: \"<the line>\", protects: <files> or forbids: <command>, and until: if it says. "
-            "If none does, end your turn.")
-
-
 def person_rule_ask(project, rules):
     """A record of the person's CLAUDE.md rule that names no files (`protects:`) and no command (`forbids:`)
     holds nothing: ask once per rule to name them (from fields, design rule 19)."""
@@ -460,6 +436,8 @@ def main():
                     person_rule_unnamed.append(rule)
             continue
         retired = retire(project, block, known)
+        if not retired and re.search(r"^\s*retire:", block, re.M):
+            continue  # a retire block naming no kept record (or an id that isn't one): nothing to keep
         if not retired and pending and pending.get("update"):
             block = merge_into(project, block, pending["update"])
         path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
@@ -507,11 +485,6 @@ def main():
     unnamed = person_rule_ask(project, person_rule_unnamed)
     if unnamed:
         print(json.dumps({"decision": "block", "reason": unnamed}))
-        return
-    waiting = (pending and not pending.get("asked")) or learned(project, session)  # those asks come first
-    own_rules = None if waiting else claude_md_rules_ask(project)
-    if own_rules:
-        print(json.dumps({"decision": "block", "reason": own_rules}))
         return
     if saved or data.get("stop_hook_active"):
         finish(project)
@@ -583,9 +556,9 @@ def merge_into(project, block, record_id):
     condition (two loosely linked records read as conflicting rules)."""
     text = block if block.lstrip().startswith("---") else "---\n" + block
     meta, body = ledger.parse(text)
-    old_path = project / ledger.LEDGER_DIR / f"{record_id}.md"
+    old_path = ledger.record_path(project, record_id)
     replaces = meta.get("replaces", "").strip("`'\" ").removesuffix(".md")
-    if not meta or (replaces and replaces != record_id) or not old_path.exists():
+    if not meta or (replaces and replaces != record_id) or not old_path or not old_path.exists():
         return block  # a block replacing the record the condition is about is merged too: the decision stays
     old_meta, old_body = ledger.parse(old_path.read_text())
     if not related(record_id, old_meta, old_body, meta, body):  # another subject (a one-off task, say):
@@ -623,10 +596,10 @@ def retire(project, block, known):
     match = re.search(r"^\s*retire:\s*(\S+)", block, re.M)
     if not match:
         return None
-    record_id = match.group(1).strip("`'\"").removesuffix(".md")
-    path = project / ledger.LEDGER_DIR / f"{record_id}.md"
-    if not path.exists():
+    path = ledger.record_path(project, match.group(1))  # never outside the memory folder (pre-submit review)
+    if not path or not path.exists():
         return None
+    record_id = path.stem
     why = re.search(r"^\s*why:\s*(.+)$", block, re.M)
     reason = redact.redact(why.group(1).strip() if why else "its condition has happened", redact.known_secrets(project))
     ledger.retire_record(path, f"retired ({reason}; {known.get('who')}, {known.get('when')})")

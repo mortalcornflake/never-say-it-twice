@@ -38,7 +38,18 @@ PATTERNS = [
     re.compile(r"\b(?:sk|pk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"),
     re.compile(r"(?<=[Bb]earer )[A-Za-z0-9._~+/-]{20,}=*"),
     re.compile(r"\beyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}"),  # a JWT: header.payload.signature
+    re.compile(r"\bwhsec_[A-Za-z0-9]{16,}"),                               # a webhook signing secret
+    re.compile(r"\bSG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}"),            # a SendGrid key
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}"),                                # a Google API key
+    re.compile(r"https://hooks\.slack\.com/services/[A-Za-z0-9]+/[A-Za-z0-9]+/[A-Za-z0-9]+"),  # a Slack webhook URL
 ]
+# Prose with a secret but no "is"/"=": "the staging key is X", "password X", "set DB_PASSWORD to X". The value
+# must look like a secret (a letter and a digit), so "the primary key is invoice_id" and "the password field"
+# stay as they are.
+SECRETISH = r"['\"`]?(?=[^\s'\"`,;)]*\d)(?=[^\s'\"`,;)]*[A-Za-z])([^\s'\"`,;)]{6,})['\"`]?"
+KEY_IS = re.compile(r"(\b(?:[\w-]+\s+)?key\s+is\s+)" + SECRETISH, re.I)
+PASSWORD_BARE = re.compile(r"(\bpass(?:word|phrase)\s+(?!is\b|for\b|to\b|of\b|was\b))" + SECRETISH, re.I)
+SET_TO = re.compile(r"(\bset\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\s+)['\"`]?([^\s'\"`,;)]+)['\"`]?")
 # a URL's user:password@host part -> user:[secret]@host
 URL_CREDENTIALS = re.compile(r"([a-z][a-z0-9+.-]*://[^/\s:@]+:)([^/\s@]+)(@)", re.I)
 # NAME=value or name: value, where the name says it's a secret; the name is kept
@@ -83,6 +94,17 @@ def is_secret(name, value):
     return bool(SECRET_NAME.search(name)) or bool(URL_CREDENTIALS.search(value)) or looks_random(value)
 
 
+def env_value(raw):
+    """A value as written after `=` or `:`: quoted, it's what's inside the quotes (a # there is part of it);
+    unquoted, an inline ` # comment` isn't part of it ("PASSWORD=hunter2 # prod" is hunter2). A JSON line's
+    trailing comma goes too."""
+    raw = raw.strip().rstrip(",").strip()
+    quoted = re.match(r"([\"'])(.*?)\1", raw)
+    if quoted:
+        return quoted.group(2)
+    return re.sub(r"\s+#.*$", "", raw).strip()
+
+
 def known_secrets(project, strict=False):
     """Secret values from .env files and env-style lines in gitignored files (see the module's rules).
     Every .env value counts unless it's plainly not a secret, or already public in a tracked file (the
@@ -99,9 +121,9 @@ def known_secrets(project, strict=False):
         except OSError:
             continue
         for line in text.splitlines():
-            match = re.match(r"\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*[=:]\s*(.+)$", line)
+            match = re.match(r"\s*(?:export\s+)?[\"']?([A-Za-z_][A-Za-z0-9_.-]*)[\"']?\s*[=:]\s*(.+)$", line)
             if match:
-                value = match.group(2).strip().strip("\"'")
+                value = env_value(match.group(2))
                 if value.startswith("#") or len(value) < 3:
                     continue
                 if len(value) >= 6 and is_secret(match.group(1), value):
@@ -209,6 +231,9 @@ def redact(text, secrets=(), catch_all=True, own_lines=False):
     text = PROSE_SECRET.sub(lambda m: m.group(0) if prose_word(m.group(3)) else m.group(1) + m.group(2) + MARK, text)
     text = USE_AS.sub(lambda m: m.group(0).replace(m.group(1), MARK), text)  # "use X as the password"
     text = CREDENTIALS.sub(lambda m: m.group(0)[: m.start(3) - m.start(0)] + MARK, text)  # "credentials are user:X"
+    text = KEY_IS.sub(lambda m: m.group(1) + MARK, text)                                # "the staging key is X"
+    text = PASSWORD_BARE.sub(lambda m: m.group(1) + MARK, text)                         # "password X"
+    text = SET_TO.sub(lambda m: m.group(1) + MARK if SECRET_NAME.search(m.group(2)) else m.group(0), text)  # "set DB_PASSWORD to X"
     text = PROSE_SECRET_FOR.sub(lambda m: m.group(0) if prose_word(m.group(3)) else
                                 m.group(0)[: m.start(3) - m.start(0)] + MARK, text)  # "the password for the box is X"
     if not catch_all:
@@ -266,14 +291,16 @@ def redact_file(path, secrets):
 
 
 def memory_files(project):
-    """Where kept memory lives: CLAUDE.md, CLAUDE.local.md and the text files under .claude/ (not
-    Claude Code's own settings files)."""
+    """The plugin's own files, and only those (pre-submit review: the sweep had rewritten the person's own
+    .claude/commands and agents): CLAUDE.md (its marked section in full, the person's lines only for real
+    secrets, see redact_file), the ledger in .claude/memory/, the generated .claude/rules/nsit-* files and
+    the plugin's state folder."""
     project = Path(project)
-    found = [project / name for name in ("CLAUDE.md", "CLAUDE.local.md") if (project / name).is_file()]
-    claude = project / ".claude"
-    if claude.is_dir():
-        found += [p for p in claude.rglob("*") if p.is_file() and p.suffix in (".md", ".json", ".jsonl")
-                  and p.name not in ("settings.json", "settings.local.json")]
+    found = [project / "CLAUDE.md"] if (project / "CLAUDE.md").is_file() else []
+    for folder, pattern in ((ledger.LEDGER_DIR, "**/*.md"), (Path(".claude") / "rules", "nsit-*.md"), (ledger.STATE_DIR, "**/*")):
+        base = project / folder
+        if base.is_dir():
+            found += [p for p in base.glob(pattern) if p.is_file() and p.suffix in (".md", ".json", ".jsonl")]
     return found
 
 

@@ -141,12 +141,18 @@ def main():
     recent = ledger.load_state(project, "recent.json") or {}
     ledger.clear_state(project, "recent.json")  # only the very next message can add to it
     update = recent.get("id") if recent.get("session") == data.get("session_id") and re.search(CONDITION, prompt, re.I) else None
-    if update and (project / ledger.LEDGER_DIR / f"{update}.md").exists():
+    if update and ledger.record_path(project, update) and ledger.record_path(project, update).exists():
         fired = True
         notes.append(f"never-say-it-twice: this may add a condition or timing to the memory just kept ({update}). "
                      f"If so, end your reply with an updated nsit-memory block that includes it, with replaces: {update}.")
     else:
         update = None
+    ruled = ledger.unrecorded_rule_lines(project, prompt)
+    if ruled:  # context only, no extra turn (design rule 21, pre-submit review)
+        notes.append("never-say-it-twice: this message touches what the person's own CLAUDE.md "
+                     + "; ".join(f'line {n} ("{redact.redact(t, secrets)[:120]}")' for n, t in ruled[:3])
+                     + " governs. If a line forbids editing files or running commands, end your reply with a block for it "
+                       "(kind: rule, source: CLAUDE.md line N: \"<the line>\", protects: or forbids:).")
     own = contradict.contradicted_line(protect.person_lines(project), prompt)
     if own:  # a nudge only (design rule 20): Claude decides, and says so with replaces:
         fired = True

@@ -161,12 +161,16 @@ class ReviewPoints(unittest.TestCase):
                                         "tool_response": {"stdout": "", "stderr": ""}})
         self.assertNotIn(RANDOM, (self.project / "CLAUDE.md").read_text())
 
-    def test_stop_sweeps_everything_under_claude(self):
-        notes = self.project / ".claude" / "notes.md"
-        notes.parent.mkdir()
-        notes.write_text(f"remember {RANDOM[4:20]}\n")
+    def test_stop_sweeps_the_plugins_files_and_not_the_persons(self):
+        """Pre-submit review: the sweep is limited to the plugin's own files under .claude/."""
+        record = self.project / ".claude" / "memory" / "notes.md"
+        record.parent.mkdir(parents=True)
+        record.write_text(f"---\nkind: fact\nstatus: active\n---\nremember {RANDOM[4:20]}\n")
+        theirs = self.project / ".claude" / "notes.md"
+        theirs.write_text(f"remember {RANDOM[4:20]}\n")
         self.run_hook("on_stop.py", {"stop_hook_active": False})
-        self.assertNotIn(RANDOM[4:20], notes.read_text())
+        self.assertNotIn(RANDOM[4:20], record.read_text())
+        self.assertIn(RANDOM[4:20], theirs.read_text())
 
 
 if __name__ == "__main__":

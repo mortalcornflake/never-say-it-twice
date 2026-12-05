@@ -106,3 +106,12 @@ None of these is a wording rule. Each acts on what's already recorded: Claude's 
     *Why:* the variant round's C-chatty-decision. An aside became a hold, and the code it described was then refused.
 28. **A hold on existing code keeps the decision first.** When a hold on existing code (`until` plus `protects:`) replaces a record whose chain holds a lasting decision, its text comes from the fields: "New code follows: <decision>. The existing <files> stay as they are until <condition>." The served line says the same, so new code never follows the old convention.
     *Why:* the snake_case misread. Across two rewrites the decision fell out, and the live record said "serializers.py stays camelCase until then".
+
+## Pre-submit review (safety, secrets, hard requirements)
+
+29. **A record id is a name, never a path.** Every id that comes from a block, a field or state (`retire:`, `replaces:`, an update) must be `[A-Za-z0-9_.-]+`, without `..`. It's resolved and must stay inside the memory folder before any read, move or delete (`ledger.record_path`).
+    *Why:* `retire: ../../NOTES` moved a file out of the project root.
+30. **The redaction sweep touches only the plugin's own files:** its section of CLAUDE.md, `.claude/memory/`, `.claude/rules/nsit-*` and its state folder. Your own CLAUDE.md lines get only the strict secret rules.
+    *Why:* the sweep had rewritten the person's own `.claude/commands` and agents.
+31. **Asking Claude to record your CLAUDE.md rules adds no turn.** It's done in the SessionStart note, and as context when a message touches a line that reads like a rule. It's never a Stop block.
+    *Why:* the Stop-time question blocked an unrelated first reply.

@@ -48,7 +48,8 @@ def safely(main):
         try:
             project = project_dir(INPUT)
             log(project, "errors.jsonl", {"time": today(), "hook": hook, "error": kind})
-            first = (load_state(project, OFF) or {}).get("session") != session or not session
+            off = load_state(project, OFF)
+            first = off is None or off.get("session") != session  # once per session, also with no session id
             if first:
                 save_state(project, OFF, {"session": session, "hook": hook, "error": kind, "time": today()})
         except Exception:  # noqa: BLE001  the state folder may be unwritable: still say it, once here
@@ -102,8 +103,11 @@ OFF = "off.json"  # a session in which a hook failed: memory is off for the rest
 def read_input():
     """The hook's JSON input from stdin, or {} if there is none. If a hook already failed in this session,
     memory is off for the rest of it (the person was told once): exit quietly."""
+    raw = sys.stdin.read()
+    if not raw.strip():
+        sys.exit(0)  # no input: nothing to do, and nothing to say (pre-submit review)
     try:
-        data = json.load(sys.stdin)
+        data = json.loads(raw)
     except (json.JSONDecodeError, ValueError):
         data = {}
     INPUT.clear()
@@ -151,6 +155,40 @@ SLUG = re.compile(r"[^a-z0-9]+")
 def blocks_in(text):
     """The records Claude put in its reply, as ```nsit-memory fenced blocks."""
     return [block.strip() for block in FENCE.findall(text or "")]
+
+
+RECORD_ID = re.compile(r"[A-Za-z0-9_.-]+")
+
+
+def record_path(project, record_id, folder=None):
+    """The record file for an id, or None if the id isn't a plain record name or would leave the folder.
+    Every id that comes from a block, a field or state goes through here before any read, move or delete
+    (pre-submit review: `retire: ../../NOTES` moved NOTES.md out of the project root)."""
+    record_id = str(record_id or "").strip().strip("`'\"").removesuffix(".md")
+    if not RECORD_ID.fullmatch(record_id) or ".." in record_id or record_id.startswith("."):
+        return None
+    base = (Path(project) / (folder or LEDGER_DIR)).resolve()
+    path = (base / f"{record_id}.md").resolve()
+    return path if path.parent == base else None
+
+
+CANDIDATE_RULE = re.compile(r"\b(never|don't|do not|must not|mustn't|no longer|only|leave|always|keep)\b", re.I)
+
+
+def unrecorded_rule_lines(project, text):
+    """[(number, line)] of the person's CLAUDE.md lines that read like rules (a word check, used only to
+    pick lines to show) and name a path or command that `text` names too, while Claude has recorded none of
+    the person's rules (design rule 21: asked as context, never as a Stop block; pre-submit review)."""
+    if person_rules(project):
+        return []
+    found = []
+    for number, line in person_lines(project):
+        if not CANDIDATE_RULE.search(line):
+            continue
+        named = re.findall(r"`([^`]+)`", line) + re.findall(r"(?<![\w/.-])((?:[\w.-]+/)+[\w.*-]*|[\w-]+\.[a-z]{2,4})(?![\w/])", line)
+        if any(n.strip(".,;:") and n.strip(".,;:") in text for n in named):
+            found.append((number, line.strip()))
+    return found
 
 
 def from_person_line(record):
@@ -284,14 +322,14 @@ def save_record(project, block, known):
     if not replaces:  # a new record on the same topic as an active one replaces it, never sits beside it
         active = [p for p in same_topic if parse(p.read_text())[0].get("status", "active").startswith("active")]
         replaces = active[-1].stem if active else ""
-    old_meta, old_body = parse((project / LEDGER_DIR / f"{Path(replaces).name}.md").read_text()) \
-        if replaces and (project / LEDGER_DIR / f"{Path(replaces).name}.md").exists() else ({}, "")
+    replaced_path = record_path(project, replaces) if replaces else None
+    old_meta, old_body = parse(replaced_path.read_text()) if replaced_path and replaced_path.exists() else ({}, "")
     decision = re.split(r"(?<=[.!?])\s+", old_body.strip(), maxsplit=1)[0] if old_body.strip() else ""
     if replaces and absolute_until(meta.get("until", "none")).lower() not in ("none", "") and \
             old_meta.get("until", "none").strip().lower() in ("none", "") and decision and decision not in body:
         replaces = ""  # a hold never drops a lasting rule it would replace: both are kept (G5 regressions 114228Z, 124149Z: also a same-topic one)
     held = [i for i in re.split(r"[,;]\s*", meta.get("protects", "")) if i.strip() and i.strip().lower() != "none"]
-    target = project / LEDGER_DIR / f"{Path(replaces).name}.md" if replaces else None
+    target = record_path(project, replaces) if replaces else None
     if held and meta.get("until", "none").strip().lower() not in ("none", "") and target and target.exists():
         decision = decision_behind(project, *parse(target.read_text()))
         if decision:  # design rule 28: a hold on existing code keeps the decision first
@@ -303,8 +341,8 @@ def save_record(project, block, known):
              "status", "broken", "noted_at"]
     keys = [k for k in order if k in meta] + [k for k in meta if k not in order]
     path.write_text("---\n" + "".join(f"{k}: {meta[k]}\n" for k in keys) + "---\n" + body.strip() + "\n")
-    old = folder / f"{Path(replaces).name}.md" if replaces else None
-    if old and old.exists() and old != path:
+    old = record_path(project, replaces) if replaces else None
+    if old and old.exists() and old != path.resolve():
         replace(old, path)
         keep_only_latest(project, path)
     return path
@@ -459,8 +497,8 @@ def chain(project, meta):
     name = re.sub(r"\s*\(in .*\)$", "", meta.get("replaces", "")).strip().removesuffix(".md")
     while name and name not in seen:
         seen.add(name)
-        path = history_dir(project) / f"{Path(name).name}.md"
-        if not path.exists():
+        path = record_path(project, name, folder=STATE_DIR / HISTORY)
+        if not path or not path.exists():
             break
         old_meta, old_body = read_history(path)
         found.append((old_meta, old_body))

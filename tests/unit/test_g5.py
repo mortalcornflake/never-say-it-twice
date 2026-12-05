@@ -134,14 +134,14 @@ class ThePersonsRulesRecordedOnce(unittest.TestCase):
     def tearDown(self):
         self.holder.cleanup()
 
-    def test_asked_once_after_a_reply_when_none_was_recorded(self):
+    def test_asked_as_context_when_a_message_touches_a_ruled_line_never_as_a_stop_block(self):
+        """Pre-submit review: the Stop-time question blocked an unrelated first Stop; it's context now."""
         hook("on_prompt.py", self.project, {"prompt": "what's in config/?"})
-        out = hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Two JSON files."})
-        self.assertIn("line 3", out["reason"])
-        self.assertNotIn("line 4", out["reason"])  # "Use ISO dates." doesn't read like a rule
-        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": True, "last_assistant_message": "None does."}))
-        hook("on_prompt.py", self.project, {"prompt": "thanks"})
-        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "ok"}))
+        self.assertIsNone(hook("on_stop.py", self.project, {"stop_hook_active": False, "last_assistant_message": "Two JSON files."}))
+        out = hook("on_prompt.py", self.project, {"prompt": "set the retries in config/payments.json to 5"})
+        note = out["hookSpecificOutput"]["additionalContext"]
+        self.assertIn("line 3", note)
+        self.assertNotIn("line 4", note)  # "Use ISO dates." doesn't read like a rule
 
     def test_an_edit_earlier_in_the_session_counts_as_the_break(self):
         hook("on_prompt.py", self.project, {"prompt": "set retries to 5 in config/payments.json, I know about the rule"})

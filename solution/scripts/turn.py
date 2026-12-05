@@ -9,13 +9,27 @@ from pathlib import Path
 import ledger
 
 
+_TEXTS = {}
+
+
 def texts(data):
-    """Claude's texts in this turn, oldest first; [] if there's no transcript."""
+    """Claude's texts in this turn, oldest first; [] if there's no transcript or it can't be read. Read once
+    per hook run, and only when asked (pre-submit review: it was read on every tool call)."""
     path = (data or {}).get("transcript_path")
-    if not path or not Path(path).is_file():
+    if not path:
+        return []
+    if path not in _TEXTS:
+        _TEXTS[path] = _read_texts(path)
+    return _TEXTS[path]
+
+
+def _read_texts(path):
+    try:
+        lines = Path(path).read_text(errors="replace").splitlines()
+    except OSError:
         return []
     entries = []
-    for line in Path(path).read_text(errors="replace").splitlines():
+    for line in lines:
         try:
             entries.append(json.loads(line))
         except ValueError:
@@ -64,7 +78,7 @@ def retires_in(text, project=None):
         record_id = match.group(1)
         why = match.group(2) or (re.match(r"\s*why:\s*(.+)", lines[index + 1]).group(1)
                                  if index + 1 < len(lines) and re.match(r"\s*why:\s*(.+)", lines[index + 1]) else None)
-        if (Path(project) / ledger.LEDGER_DIR / f"{record_id}.md").exists():
+        if ledger.record_path(project, record_id) and ledger.record_path(project, record_id).exists():
             found.append(f"retire: {record_id}\nwhy: {(why or 'its condition has happened').strip()}")
     return found
 
