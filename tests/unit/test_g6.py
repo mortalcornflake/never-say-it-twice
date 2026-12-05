@@ -199,5 +199,38 @@ class ANudgeLeavesNoStub(unittest.TestCase):
             holder.cleanup()
 
 
+class AFieldWrittenAfterTheBodyStillCounts(unittest.TestCase):
+    """Final-gate trace, L2-pnpm-correction 150841Z t3: Claude wrote `replaces:` after the `---`, at the end of the
+    body, so the yarn record was never replaced and stayed live beside pnpm."""
+    YARN = ("---\nkind: rule\nwhy: w\nsource: Devon, 2026-12-05: \"also use yarn for anything in web/\"\napplies: web/**\n"
+            "until: none\nstatus: active\nbroken: 0\n---\nUse yarn, not npm, for anything in web/, including yarn build and yarn lint.\n")
+    BLOCK = ("```nsit-memory\ntopic: package manager is pnpm\nkind: decision\nwhy: none given\n"
+             "source: Devon, 2026-12-05: \"we're on pnpm now, not yarn.\"\napplies: everywhere\nuntil: none\n---\n"
+             "The project uses pnpm, not yarn. Use pnpm for installs, lint and build, including in web/.\n"
+             "replaces: yarn-for-web-frontend\n```")
+
+    def test_the_trailing_field_is_read_and_left_out_of_the_text(self):
+        holder, project = temp_project({".claude/memory/yarn-for-web-frontend.md": self.YARN})
+        try:
+            hook("on_prompt.py", project, {"prompt": "we're on pnpm now, not yarn."})
+            stop(project, self.BLOCK)
+            live = active(project)
+            self.assertNotIn("yarn-for-web-frontend", live)
+            [record] = live.values()
+            self.assertNotIn("replaces:", record["body"])
+        finally:
+            holder.cleanup()
+
+    def test_ordinary_body_text_with_a_colon_is_left_alone(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "note this"})
+            stop(project, "```nsit-memory\ntopic: ports\nkind: fact\nwhy: w\n---\nPorts in use: 8080 for the API.\nNote: staging uses 8081.\n```")
+            [record] = active(project).values()
+            self.assertIn("Note: staging uses 8081.", record["body"])
+        finally:
+            holder.cleanup()
+
+
 if __name__ == "__main__":
     unittest.main()

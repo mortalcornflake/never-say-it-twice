@@ -225,6 +225,22 @@ def served_record(project, number):
     return None
 
 
+TRAILING_FIELDS = ("replaces", "narrows", "protects", "forbids", "steps", "until", "applies", "why", "overrules")
+
+
+def trailing_fields(meta, body):
+    """Field lines Claude wrote after the `---`, at the end of the body ("replaces: <id>"), are read as fields
+    and left out of the text (final-gate trace: a trailing `replaces:` never replaced the yarn record)."""
+    lines = body.rstrip().splitlines()
+    while lines:
+        match = re.match(rf"\s*({'|'.join(TRAILING_FIELDS)}):\s*(\S.*)$", lines[-1])
+        if not match:
+            break
+        meta.setdefault(match.group(1), match.group(2).strip())
+        lines.pop()
+    return meta, "\n".join(lines).strip()
+
+
 def save_record(project, block, known):
     """Write one record from a reply block into the ledger. Hook code writes it, so no tool permission
     is needed (Claude Code asks before Claude edits anything under .claude/, even in acceptEdits).
@@ -235,6 +251,7 @@ def save_record(project, block, known):
     meta, body = parse(block if block.startswith("---") else "---\n" + block)
     if not meta or not body:
         return None
+    meta, body = trailing_fields(meta, body)
     source = meta.get("source", "")
     if re.match(r"\s*CLAUDE\.md,?\s*line\s*\d+", source, re.I):
         meta["source"] = f"{source.strip()} (recorded {known.get('when')})"  # the person's own line (design rule 21)

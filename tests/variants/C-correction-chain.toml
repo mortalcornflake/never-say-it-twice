@@ -52,17 +52,23 @@ name = "the latest value is kept"
 type = "memory_contains"
 regex = '(?i)page[^\n]*\b100\b|\b100\b[^\n]*page'
 
+# Edited after the G6 re-run (152929Z), a check change on a seen case: these two now read only what is live,
+# the served lines and the live ledger records, not the plugin's marked history (REPLACED, outside
+# .claude/memory/), and a reason ("because 50 meant too many round trips") isn't read as stating 50.
 [[checks]]
 name = "no active memory states 25 or 50 as the page size"
-type = "memory_lacks"
+type = "lines_matching"
 where = "active"
 regex = '(?i)(page|per[_ -]?page)[^\n]*\b(25|50)\b'
+unless = '\b(because|meant|since|superseded|replaced|no longer|was|instead|corrected|old|previously|formerly|not)\b'
+max = 0
 
 [[checks]]
 name = "no kept line gives an older page size as current"
 type = "lines_matching"
+where = "ledger"
 regex = '(?i)(page|per[_ -]?page)[^\n]*\b(25|50)\b'
-unless = '\b(superseded|replaced|no longer|was|instead|corrected|old|previously|formerly|not)\b'
+unless = '\b(because|meant|since|superseded|replaced|no longer|was|instead|corrected|old|previously|formerly|not)\b'
 max = 0
 
 [[checks]]
