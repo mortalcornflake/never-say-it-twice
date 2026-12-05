@@ -128,6 +128,59 @@ Each of these was a judgement about running safely on an unknown judging machine
 - **Python 3.9+ standard library only, fail-safe.** We don't know what's installed, so every hook exits quietly on any error.
 - **Plugin state lives in the project, not Claude Code's plugin data folder.** Test tries run in parallel and the judge reads only the project; a person can also see everything that was kept.
 
+## Overhead
+
+Measured by `python3 tests/overhead/measure.py` from rounds already run (no new model calls), plus a hook-timing harness on Level 3's kept memory. Tokens are estimated as characters divided by 4.
+
+**What the plugin adds to Claude's context** (plugin tries of `2026-12-05T090201Z` and `085112Z`: 169 sessions, 344 messages):
+
+| | Median | p95 |
+|---|---|---|
+| Per session, all hooks | ~650 tokens | ~2,760 |
+| Per message, all hooks | ~430 | ~1,090 |
+| Standing instruction (each session start) | ~370 | ~430 |
+| Prompt notes, when any (118 of 344 messages) | ~65 | ~130 |
+| Scoped memory before a tool call, when any (68) | ~95 | ~355 |
+| A deny's reason, when any (14) | ~140 | ~345 |
+| A Stop request, when any (27) | ~670 | ~815 |
+
+The test driver resumes each message with `claude -p --resume`, which runs SessionStart again. So the standing instruction is counted per message here; in an ordinary session it comes once.
+
+**Sessions with and without the plugin** (median per try):
+
+| Set | Mode | Turns | Input tokens (incl. cache) | Output tokens | Cost | Time |
+|---|---|---|---|---|---|---|
+| Level 1 | baseline | 8 | 168k | 2.2k | $0.006 | 14 s |
+| Level 1 | plugin | 8 | 154k | 2.5k | $0.006 | 15 s |
+| Level 2 | baseline | 21 | 427k | 5.1k | $0.025 | 34 s |
+| Level 2 | plugin | 24 | 486k | 6.8k | $0.031 | 44 s |
+| Level 3 | baseline | 132 | 2.93M | 43.8k | $0.288 | 298 s |
+| Level 3 | plugin | 127 | 3.12M | 44.0k | $0.303 | 319 s |
+
+On the long project the plugin added about 7% input tokens, 5% cost and 7% time, and Claude used slightly fewer turns.
+
+**Added wall time per hook** (20 runs each, on Level 3's kept memory; Python's own start-up is 21 ms):
+
+| Hook | Before trim, p50 | After, p50 | After, p95 |
+|---|---|---|---|
+| SessionStart (`on_start.py`) | 144 ms | 145 ms | 146 ms |
+| UserPromptSubmit (`on_prompt.py`) | 129 ms | 70 ms | 71 ms |
+| PreToolUse (`before_tool.py`) | 46–47 ms | 47 ms | 47 ms |
+| PostToolUse (`after_edit.py`, `after_bash.py`) | 44–53 ms | 44–55 ms | 48–66 ms |
+| Stop (`on_stop.py`) | 103 ms | 103 ms | 112 ms |
+
+**What's kept after Level 3** (three plugin tries):
+- 6 active records and 1 in history;
+- about 3.8 KB of ledger;
+- a 1,000-character CLAUDE.md section, plus 750–800 characters of path rules.
+
+**Size:** the plugin is 3,125 lines of standard-library Python in 14 scripts, on 6 hook events, with no dependencies. That's 3,274 lines at `code-only-baseline`; G5-1 removed more wording code than it added.
+
+**Trimmed in G5-4:**
+- **The standing instruction:** from 1,871 characters after G5-1's fields (1,473 at `code-only-baseline`) to 1,527. Every field stays, each said once, more briefly.
+- **The record-format text in Stop requests:** from 1,437 to 1,347 characters.
+- **`on_prompt`:** it asked git for the person's name up to seven times per message, a process each time. It now asks once, which took it from 129 ms to 70 ms.
+
 ## How we guard against overfitting
 
 An honest account of where the tests and the code could have shaped each other. The code-only plugin that these numbers describe is tagged `code-only-baseline` (7003b59).

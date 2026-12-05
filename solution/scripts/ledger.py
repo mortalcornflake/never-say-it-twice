@@ -16,6 +16,7 @@ working state (a pending note between a message and the end of the reply, and th
 sits next to it in .claude/never-say-it-twice/, which ignores itself in git.
 """
 import datetime
+import functools
 import json
 import os
 import re
@@ -175,12 +176,12 @@ def save_record(project, block, known):
 
 # One wording for both the standing instruction and the record format, so they can't disagree with the
 # plugin's request to replace the person's own outdated CLAUDE.md line (020625Z L1-clean-own-line t2).
-NO_CLAUDE_MD = ("Don't add memory to CLAUDE.md yourself: the plugin serves it there. The one exception: when the "
-                "plugin asks you to replace the person's own outdated CLAUDE.md line, make that Edit.")
+NO_CLAUDE_MD = ("Don't write memory into CLAUDE.md: the plugin serves it, except the person's own outdated line, "
+                "which you replace with Edit when the plugin asks.")
 
 # One memory per block, so a hold can end without ending a rule kept beside it (062119Z, L2-secret t3).
-ONE_PER_BLOCK = ("One memory per block: if the person says two separate things, write two blocks, giving a hold its "
-                 "own block apart from a rule that never ends; a condition on the memory you just kept goes into it.")
+ONE_PER_BLOCK = ("One memory per block; a hold gets its own block, apart from a rule that never ends, and a "
+                 "condition on the memory you just kept goes into it.")
 
 HISTORY = "history"  # replaced and retired records: kept (git is their history too), served nowhere
 
@@ -338,8 +339,10 @@ def task_words(record):
     return [stem(w) for w in content_words(applies)]
 
 
+@functools.lru_cache(maxsize=8)
 def who(project):
-    """The person, as git knows them in this project."""
+    """The person, as git knows them in this project. Asked of git once per hook run (G5-4: a hook asked
+    up to seven times, a process each)."""
     try:
         name = subprocess.run(["git", "config", "user.name"], cwd=project, capture_output=True,
                               text=True, timeout=5).stdout.strip()

@@ -16,19 +16,19 @@ import ledger
 import serve
 
 
-STANDING = """never-say-it-twice keeps this project's memory. The person is {who}; today is {date}.
-When the person states a decision, rule, fact or correction that should still hold in later sessions (whether or not they say why), end that reply with one fenced block per memory:
+STANDING = """never-say-it-twice keeps this project's memory. Person: {who}; today: {date}.
+When the person states a decision, rule, fact or correction meant to last (said why or not), end that reply with one block per memory:
 ```nsit-memory
 topic: <two or three words>
 kind: decision | fact | rule
 why: <the reason, if given or clear>
 source: {who}, {date}: "<their words>"
-applies: everywhere | <path globs> | <a task, e.g. when deploying>
+applies: everywhere | <path globs> | when <task>
 until: <what ends it, or none>
 ---
 <the memory, in one or two plain sentences>
 ```
-Keep their conditions and timing ("not yet", "from next week"). Keeping a memory is not a request to act on it: don't change code for it unless asked. Fields you add when they apply, since the plugin acts only on what you state: `protects:` files (or `file::function`) it forbids editing, with `until:` when it ends; `forbids:` a command it forbids running, as written; `steps:` the commands a task rule says to run first; `replaces:` the record id or `CLAUDE.md line N` it corrects; `narrows:` the person's CLAUDE.md line it makes an exception to, exactly. If the person lifts a kept rule for this message, write a block with only `overrules: <id>` and `why: "<their words>"` before retrying. """ + ledger.ONE_PER_BLOCK + """ """ + ledger.NO_CLAUDE_MD + """ Never copy a secret's value. Don't write one for questions, one-off task details, small talk or thanks. To end a kept rule whose condition has happened, write a block with only `retire: <record id>` and `why: <what happened>`."""
+Keep their conditions and timing ("not yet", "from next week"). Keeping a memory is not a request to act on it. Add these when they apply, since the plugin acts only on what you state: `protects:` files (or `file::function`) it forbids editing; `forbids:` a command it forbids, as written; `steps:` commands a task rule needs first; `replaces:` a record id or `CLAUDE.md line N` it corrects; `narrows:` the person's CLAUDE.md line it makes an exception to. """ + ledger.ONE_PER_BLOCK + " " + ledger.NO_CLAUDE_MD + """ Never copy a secret's value. No block for questions, one-off tasks, small talk or thanks. To end a kept rule whose condition happened: a block with only `retire: <id>` and `why:`. To lift one for this message at the person's word: only `overrules: <id>` and `why: "<their words>"`."""
 
 
 def main():

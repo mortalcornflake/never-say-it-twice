@@ -48,6 +48,8 @@ To try it from a clone without installing it, run `claude --plugin-dir /full/pat
 
 **After compaction**, the active records are given to Claude again (capped at 2,000 characters), since otherwise scoped rules survive compaction only as a paraphrase.
 
+**Overhead:** about 370 tokens of standing instruction per session, and a median of about 430 tokens per message in all. Each hook takes 45–145 ms. On the long test project, the plugin added about 7% input tokens and 5% cost. See [`docs/ENGINEERING.md`](docs/ENGINEERING.md#overhead).
+
 ## What can be overruled, and how
 
 - **For one message:** tell Claude, in any words. Claude judges that you mean it and writes a short `overrules: <rule>` block quoting you before it retries; the plugin doesn't read your wording itself. A hold can also be retried once Claude quotes your words from this message. This covers blocks on the ladder, holds, the once-per-task step reminder, the known-failing-command reminder and naming conventions.
