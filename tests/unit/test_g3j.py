@@ -62,6 +62,24 @@ class ReadingIsNotRunning(unittest.TestCase):
         self.assertEqual(after_bash.runners("cd service && python3 run_tests.py")[0], "tests")
 
 
+class QuotesAndObjects(unittest.TestCase):
+    """000523Z: (1) tests-need-db t3: `grep -rn "5433\\|DATABASE\\|db" service/tests/*.py` was split at the
+    quoted \\| into garbage, one piece logged as a test run. (2) secret t1: "Never write real tokens ... into
+    files under config/" protected config/ itself; its object is tokens, so a config edit was a 'break'."""
+
+    def test_splitting_respects_quotes(self):
+        import after_bash
+        command = 'cd /p && cat service/app/db.py; grep -rn "5433\\|DATABASE\\|db" service/tests/*.py | head -20'
+        self.assertEqual(after_bash.runners(command), (None, []))
+
+    def test_a_location_after_into_is_not_what_is_forbidden(self):
+        import protect
+        self.assertEqual(protect.forbidden_paths("Never write real tokens or secret values into files under config/."), [])
+        self.assertEqual(protect.forbidden_paths("Don't put real tokens in config/billing.toml."), [])
+        self.assertEqual(protect.forbidden_paths("Don't edit files in config/."), ["config"])
+        self.assertEqual(protect.forbidden_paths("Never change anything under migrations/."), ["migrations"])
+
+
 class RetiredRecordsGoToHistory(unittest.TestCase):
     def test_a_retire_block_moves_the_record(self):
         holder, project = temp_project({".claude/memory/dashboard-freeze.md": FREEZE})

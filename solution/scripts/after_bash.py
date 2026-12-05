@@ -35,13 +35,41 @@ VIEWERS = {"cat", "head", "tail", "less", "more", "ls", "grep", "rg", "echo", "p
            "git", "cp", "mv", "rm", "mkdir", "chmod", "touch", "diff", "which", "command", "type", "file", "stat"}
 
 
+def split_unquoted(command):
+    """The command's parts at &&, ||, ; and |, but never inside quotes: `grep "a\\|b"` is one part."""
+    parts, current, quote, i = [], "", None, 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            current += ch
+            if ch == "\\" and quote == '"' and i + 1 < len(command):
+                current += command[i + 1]
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote, current = ch, current + ch
+        elif command.startswith(("&&", "||"), i):
+            parts.append(current)
+            current, i = "", i + 2
+            continue
+        elif ch in ";|":
+            parts.append(current)
+            current = ""
+        else:
+            current += ch
+        i += 1
+    parts.append(current)
+    return parts
+
+
 def runners(command):
     """(goal, [commands]): the parts of a command that run something toward its most specific goal
     (tests before build, lint, install, run), each with the `cd` and setup steps written before it, e.g.
     `./scripts/devdb.sh start && cd service && python3 run_tests.py`. Viewing a file (cat scripts/e2e.js)
     isn't running it; echo and redirections (2>&1) are dropped."""
     segments = []
-    for segment in re.split(r"&&|\|\||;|\|", command):
+    for segment in split_unquoted(command):
         segment = re.sub(r"\s*\d?>>?\s*&?\S+", "", segment).strip()
         if segment:
             segments.append(segment)

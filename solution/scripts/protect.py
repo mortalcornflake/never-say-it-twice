@@ -67,8 +67,27 @@ def forbidden_paths(text):
         verb = FORBIDS.search(clause)
         if verb:
             object_ = WANTED.split(clause[verb.start():])[0]
+            if not PATHS.search(verb.group(0)) and not about_files(clause[verb.end():]):
+                continue  # "never write real tokens into files under config/": tokens are forbidden, not config/
             found += [p.rstrip(".,;:`").rstrip("/") for p in PATHS.findall(object_)]
     return found
+
+
+LOCATION = re.compile(r"\b(into|in|inside|under|within|to|from)\b", re.I)
+FILE_OBJECTS = {"file", "files", "anything", "something", "it", "them", "this", "that", "these", "those", "code",
+                "folder", "folders", "directory", "contents", "content", "the", "a", "an", "any", "of", "by", "hand",
+                "its", "their", "existing", "generated", "config", "configs", "script", "scripts", "migration",
+                "migrations", "serializers", "tests", "test", "page", "pages", "here", "there", "anything,", "all"}
+
+
+def about_files(after_verb):
+    """True if what a forbidding verb acts on is files: a path right after it, or a file word ("files",
+    "anything", "it") before any location word. "real tokens into files under config/" is about tokens."""
+    head = LOCATION.split(after_verb, maxsplit=1)[0]
+    if PATHS.search(head):
+        return True
+    words = re.findall(r"[a-z]+", head.lower())
+    return all(w in FILE_OBJECTS for w in words)
 
 
 def overrule(prompt):
