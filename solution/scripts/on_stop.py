@@ -146,18 +146,78 @@ def revert_ask(project, session, paths):
     return None
 
 
+def split_on(command, separator):
+    """The command's parts at a separator (";" or "&&"), never inside quotes."""
+    parts, current, quote, i = [], "", None, 0
+    while i < len(command):
+        ch = command[i]
+        if quote:
+            current += ch
+            if ch == quote:
+                quote = None
+        elif ch in "'\"":
+            quote, current = ch, current + ch
+        elif command.startswith(separator, i):
+            parts.append(current.strip())
+            current, i = "", i + len(separator)
+            continue
+        else:
+            current += ch
+        i += 1
+    parts.append(current.strip())
+    return [p for p in parts if p]
+
+
+def steps_of(command):
+    """(setup steps, the main command) for a command Claude Code runs without asking: only what comes
+    before the first `;` (an echo or a `cd ..` cleanup after it is dropped), setup before the `cd` as its
+    own steps, and at most one `cd`."""
+    first = split_on(command, ";")[0] if split_on(command, ";") else command
+    segments = split_on(first, "&&")
+    cds = [i for i, s in enumerate(segments) if re.match(r"cd\s", s)]
+    start = cds[0] if cds else len(segments) - 1
+    setup, main = segments[:start], segments[start:]
+    if len(cds) > 1:
+        main = segments[start:cds[1]]
+    return setup, " && ".join(main)
+
+
+def runnable(body):
+    """A fact's commands as steps that need no approval (020625Z/023511Z tests-need-db): a backticked
+    command chaining `;`, more than one `cd`, or setup before its `cd` is written as `setup` first, then
+    the one command."""
+    def fix(match):
+        command = match.group(1)
+        if ";" not in command and len(re.findall(r"(?:^|&&\s*)cd\s", command)) <= 1 and \
+                not re.search(r"&&\s*cd\s", command):
+            return match.group(0)
+        setup, main = steps_of(command)
+        if not main:
+            return match.group(0)
+        return (", then ".join(f"`{s}`" for s in setup) + " first, then " if setup else "") + f"`{main}`"
+    return re.sub(r"`([^`]+)`", fix, body)
+
+
+def normalise_fact(path):
+    text = path.read_text()
+    _, body = ledger.parse(text)
+    clean = runnable(body)
+    if clean != body:
+        path.write_text(text[: text.rindex(body)] + clean + "\n")
+
+
 def how_to(body, failed, good, goal):
     """A learned fact's body as the plain how-to: no sentence about a failed command, no "not X"
     phrase, at most two sentences, and the command that worked stated positively."""
     sentences = []
-    for sentence in re.split(r"(?<=[.!?])\s+", " ".join(body.split())):
-        sentence = re.sub(r"\s*[,;(]?\s*\b(?:and\s+)?(?:not|instead of|rather than|never)\b[^.;)]*\)?", "", sentence).strip()
+    for sentence in re.split(r"(?<=[.!?])\s+(?=[^`]*(?:`[^`]*`[^`]*)*$)", " ".join(body.split())):
+        sentence = re.sub(r"\s*[,;(]?\s*\b(?:and\s+)?(?:not|instead of|rather than|never)\b(?:`[^`]*`|[^.;)`])*\)?", "", sentence).strip()
         if sentence and not any(c in sentence for c in failed) and not re.search(r"(?i)\b(fail|error)", sentence):
             sentences.append(sentence if sentence.endswith((".", "!", "?")) else sentence + ".")
     if not any(good["command"] in s for s in sentences):
         setup = (" after " + ", ".join(f"`{c}`" for c in good["setup"])) if good.get("setup") else ""
         sentences.insert(0, f"Run the {goal}{setup} with `{good['command']}`.")
-    return " ".join(sentences[:2])
+    return runnable(" ".join(sentences[:2]))
 
 
 def names_what_worked(project, session, paths):
@@ -250,6 +310,8 @@ def main():
         path = None if retired else ledger.save_record(project, redact.redact(block, secrets), known)
         saved.append(path or retired)
         judged(project, "retire" if retired else "block", pending, record=str(retired or (path and path.stem)))
+        if path and ledger.parse(path.read_text())[0].get("kind", "") == "fact":
+            normalise_fact(path)  # steps Claude Code runs without asking
         if path:  # the next message may add a condition or timing to it (see on_prompt.py)
             ledger.save_state(project, "recent.json", {"session": session, "id": path.stem})
     for path in saved:

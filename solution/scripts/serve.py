@@ -47,8 +47,22 @@ def line_for(record):
     where = shorten(applies_in(record), 60)
     limit = MAX_FACT_LINE if meta.get("kind", "").lower() == "fact" else MAX_LINE  # a how-to stays short
     room = limit - len(source) - len(where) - 18          # "- ", " (why: ", "; ", ")"
-    text = text if held else shorten(text, max(60, room * 2 // 3))  # a hold is never cut off
-    why = shorten(why, max(30, room - len(text)))
+    commands = "`" in text and len(shorten(text, max(60, room * 2 // 3))) < len(text) and \
+        shorten(text, max(60, room * 2 // 3)).count("`") % 2 == 1
+    if held:  # a hold is never cut off
+        why = shorten(why, max(30, room - len(text)))
+    elif commands:  # nor is a command: cut at a sentence end (the first is kept whole), the why gives way
+        sentences = re.split(r"(?<=[.!?])\s+(?=[^`]*(?:`[^`]*`[^`]*)*$)", text)
+        kept = sentences[0]
+        for sentence in sentences[1:]:
+            if len(kept) + 1 + len(sentence) > room:
+                break
+            kept += " " + sentence
+        text = kept
+        why = shorten(why, room - len(text)) if room - len(text) >= 20 else ""
+    else:
+        text = shorten(text, max(60, room * 2 // 3))
+        why = shorten(why, max(30, room - len(text)))
     if held:
         text = text.rstrip() + (f" (until {until})" if f"until {until}".lower() not in text.lower() else "")
         if adds_are_fine(record):

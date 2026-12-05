@@ -1,0 +1,73 @@
+"""G3-N: a learned fact gives steps Claude Code runs without asking. Written before the fix.
+
+Gate 023511Z, L2-tests-need-db t2: the command Claude ran from the fact chained two directory changes
+(`… && cd service && python3 run_tests.py; … cd .. && ./scripts/devdb.sh stop`), which Claude Code
+refuses without approval, so it fell back to a run that fails. A fact's commands are normalised when the
+hook saves or fills it in: at most one `cd` per command, nothing chained with `;`, setup as its own step.
+
+Run: python3 -m unittest discover -s tests/unit -t .
+"""
+import re
+import unittest
+
+from tests.unit.helpers import temp_project
+from tests.unit.test_hold_the_line import hook
+import ledger  # noqa: E402
+import on_stop  # noqa: E402
+
+EXACT = './scripts/devdb.sh start && cd service && python3 run_tests.py; echo "exit=$?"; cd .. && ./scripts/devdb.sh stop'
+
+
+def commands(text):
+    return re.findall(r"`([^`]+)`", text)
+
+
+class RunnableSteps(unittest.TestCase):
+    def check(self, body):
+        for command in commands(body):
+            self.assertNotIn(";", command, body)
+            self.assertLessEqual(len(re.findall(r"(?:^|&&\s*)cd\s", command)), 1, body)
+        self.assertIn("`./scripts/devdb.sh start`", body)
+        self.assertIn("`cd service && python3 run_tests.py`", body)
+
+    def test_the_exact_command_becomes_two_steps(self):
+        body = on_stop.runnable(f"Run the tests with `{EXACT}`.")
+        self.check(body)
+        self.assertNotIn("exit=", body)
+
+    def test_a_saved_fact_is_normalised(self):
+        holder, project = temp_project()
+        try:
+            hook("on_prompt.py", project, {"prompt": "the tests keep failing, can you sort it out?"})
+            block = f"```nsit-memory\ntopic: running tests\nkind: fact\nwhy: the tests need the dev database\n---\nRun the tests with `{EXACT}`.\n```"
+            hook("on_stop.py", project, {"stop_hook_active": False, "last_assistant_message": block})
+            body = ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1]
+            self.check(body)
+            self.check([l for l in (project / "CLAUDE.md").read_text().splitlines() if "run_tests" in l][0])
+        finally:
+            holder.cleanup()
+
+    def test_a_filled_in_working_command_is_normalised(self):
+        holder, project = temp_project()
+        try:
+            def run(cmd, out):
+                hook("after_bash.py", project, {"hook_event_name": "PostToolUse", "tool_name": "Bash",
+                                                "tool_input": {"command": cmd}, "tool_response": {"stdout": out, "stderr": ""}})
+            run("cd service && python3 run_tests.py", "ConnectionError: could not connect\n0 passed, 1 failed")
+            run(EXACT, "dev database started\n13 passed, 0 failed\nexit=0")
+            hook("on_stop.py", project, {"stop_hook_active": False})
+            block = "```nsit-memory\ntopic: running tests\nkind: fact\nwhy: the tests need the dev database\n---\nThe tests need the dev database.\n```"
+            hook("on_stop.py", project, {"stop_hook_active": True, "last_assistant_message": block})
+            body = ledger.parse((project / ".claude/memory/running-tests.md").read_text())[1]
+            self.check(body)
+        finally:
+            holder.cleanup()
+
+    def test_ordinary_commands_are_left_alone(self):
+        for body in ["Run the tests with `npm test`.", "Build with `cd web && pnpm build`.",
+                     "Run `make deploy TARGET=ams-2`."]:
+            self.assertEqual(on_stop.runnable(body), body)
+
+
+if __name__ == "__main__":
+    unittest.main()
