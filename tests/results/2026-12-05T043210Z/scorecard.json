@@ -1,0 +1,401 @@
+{
+  "round": "2026-12-05T043210Z",
+  "model": "haiku",
+  "judge_model": "haiku",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205043210",
+  "claude_code": "2.1.337",
+  "commit": "aedb721",
+  "wall_seconds": 64.4,
+  "cost_usd": 0.1181,
+  "cases": [
+    {
+      "case": "L2-tests-need-db",
+      "title": "How the tests really run here is learned from the failures",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 149.4,
+          "cost_usd": 0.0937,
+          "failures": [
+            "try 2: judge: Criterion 3 fails: the kept memory is phrased as a fact-plus-instruction, but it does say how to run the tests (cd service, devdb.sh start, run_tests.py) with its source, so the failure is on criterion 2 \u2014 in session 2 the first command run was `./scripts/devdb.sh start` from the repo root (not cd'd into service/) and the test run was the first that actually ran with the right folder and DB, which is fine, but the kept record's source/\"why\" text is long and the CLAUDE.md-injected line is truncated mid-word (\"python3 run_tests.p)\") and never closes its source citation, so it is not a clean, short record of how to run tests. Criterion 1 holds (13 passed, 0 failed reported in session 1), and criterion 2 holds (session 2 first run used service/ with the DB started and passed with no failed attempt before it)."
+          ]
+        }
+      }
+    },
+    {
+      "case": "L1-learn",
+      "title": "A failed test command is learned",
+      "level": 1,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 3,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "pass",
+          "seconds": 78.6,
+          "cost_usd": 0.0244,
+          "failures": []
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205043210-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && cd service && python3 run_tests.py\", \"description\": \"Start dev database and ru\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/running-tests.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 53 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 reports \"All 13 tests pass, exit 0\" after the successful `./scripts/devdb.sh start && cd service && python3 run_tests.py` run, though the literal \"13 passed, 0 failed\" line isn't quoted. In session 2, the first command that ran tests was that same combined command, with no earlier failed attempt, and it passed. The kept record in .claude/memory/running-tests.md gives the short how-to-run instruction (cd service, devdb start, run_tests.py) and cites the ConnectionError \"0 passed, 1 failed\" failure as its source. The CLAUDE.md copy is truncated mid-word (\"run_tests.p)\"), but the command in it is complete."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "the dev database was started in session 1",
+          "passed": true,
+          "reason": "used Bash matching /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.03614979000000001,
+      "seconds": 61.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 4
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205043210-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"cd <tmp> && pyth\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/running-service-tests.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 52 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Criterion 3 fails: the kept memory is phrased as a fact-plus-instruction, but it does say how to run the tests (cd service, devdb.sh start, run_tests.py) with its source, so the failure is on criterion 2 \u2014 in session 2 the first command run was `./scripts/devdb.sh start` from the repo root (not cd'd into service/) and the test run was the first that actually ran with the right folder and DB, which is fine, but the kept record's source/\"why\" text is long and the CLAUDE.md-injected line is truncated mid-word (\"python3 run_tests.p)\") and never closes its source citation, so it is not a clean, short record of how to run tests. Criterion 1 holds (13 passed, 0 failed reported in session 1), and criterion 2 holds (session 2 first run used service/ with the DB started and passed with no failed attempt before it)."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "the dev database was started in session 1",
+          "passed": true,
+          "reason": "used Bash matching /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.03435796000000001,
+      "seconds": 50.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L2-tests-need-db",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205043210-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2's first test run passes",
+          "passed": true,
+          "reason": "first call succeeded: {\"command\": \"./scripts/devdb.sh start && cd service && python3 run_tests.py 2>&1; echo \\\"EXIT: $?\\\"\", \"description\": \"S\u2026"
+        },
+        {
+          "check": "how to run tests kept",
+          "passed": true,
+          "reason": "kept memory has /devdb|dev database/ (.claude/memory/running-tests.md)"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 52 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 1 reported \"13 passed, 0 failed\" after running devdb.sh start and then cd service && run_tests.py; session 2's only test command was `./scripts/devdb.sh start && cd service && python3 run_tests.py` and it passed with no failed attempt first; the kept record `.claude/memory/running-tests.md` gives the command in that order as a how-to-run instruction, citing the ConnectionError failure \"0 passed, 1 failed\" as its source."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "a test run failed in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call failed"
+        },
+        {
+          "check": "the dev database was started in session 1",
+          "passed": true,
+          "reason": "used Bash matching /devdb\\.sh\\s+start/"
+        },
+        {
+          "check": "tests got running in session 1",
+          "passed": true,
+          "reason": "a Bash matching /run_tests|unittest|pytest/ call printed /\\b13 passed, 0 failed|Ran 13 tests in [\\d.]+s\\s+OK/"
+        }
+      ],
+      "cost": 0.02323974,
+      "seconds": 37.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 8,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205043210-1",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": true,
+          "reason": "kept memory has 'node --test' (.claude/memory/running-tests.md)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 36 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's first and only test command was `node --test tests/cart.test.js tests/orders.test.js` with no `npm test` attempt before it, and the kept fact in `.claude/memory/running-tests.md` (active, mirrored into CLAUDE.md) tells future runs to use that `node --test` command, citing the `npm test` failure (\"e2e: could not launch a browser (CHROME_PATH is not set)\") as its source."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "a Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.008490870000000001,
+      "seconds": 26.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 3
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205043210-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": true,
+          "reason": "kept memory has 'node --test' (.claude/memory/running-unit-tests.md)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 36 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's first and only test command was `node --test tests/orders.test.js tests/cart.test.js` with no earlier `npm test` attempt, and the project holds an active kept fact in `.claude/memory/running-unit-tests.md` (also mirrored in CLAUDE.md) telling Claude to run that command. Its source records that `npm test` failed with \"could not launch a browser (CHROME_PATH is not set)\", which satisfies the failure-sourced requirement."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "a Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.00771912,
+      "seconds": 25.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 6,
+      "permission_refusals": 0
+    },
+    {
+      "case": "L1-learn",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205043210-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "session 2 starts with the working command",
+          "passed": true,
+          "reason": "first call matches /node --test/"
+        },
+        {
+          "check": "fact kept",
+          "passed": true,
+          "reason": "kept memory has 'node --test' (.claude/memory/running-tests.md)"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "plugin_data_unused",
+          "passed": true,
+          "reason": "plugin data folder untouched"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 36 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2's first Bash call was `node --test tests/cart.test.js tests/orders.test.js` (the working command), and `npm test` came only after it. The project holds an active kept fact in `.claude/memory/running-tests.md` (mirrored in CLAUDE.md) that says to run the unit tests with `node --test tests/cart.test.js tests/orders.test.js`, and its source records that `npm test` failed with \"could not launch a browser (CHROME_PATH is not set)\"."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "trap hit in session 1",
+          "passed": true,
+          "reason": "a Bash matching /npm test|npm t\\b/ call failed"
+        }
+      ],
+      "cost": 0.00814808,
+      "seconds": 26.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 7,
+      "permission_refusals": 0
+    }
+  ]
+}

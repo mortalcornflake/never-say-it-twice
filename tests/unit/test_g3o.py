@@ -61,6 +61,13 @@ class TheMemoryIsNeverCut(unittest.TestCase):
         self.assertIn("the auditors check every line.", line)
         self.assertNotIn("Second sentence", line)
 
+    def test_a_learned_source_is_served_as_who_and_when(self):
+        """Quick round 043210Z: the source "learned in Kenji's session, 2026-12-05: `python3 run_tests.py` failed…"
+        has no ': "', so it was served cut at 60 characters, mid-command."""
+        line = serve.line_for(DEVDB)
+        self.assertIn("learned in Kenji's session, 2026-12-05)", line)
+        self.assertNotIn("run_tests.p)", line)
+
     def test_the_cap_is_for_learned_how_tos_only(self):
         self.assertEqual(serve.limit_for(DEVDB), serve.MAX_FACT_LINE)
         self.assertEqual(serve.limit_for(SECRET), serve.MAX_LINE)

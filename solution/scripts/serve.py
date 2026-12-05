@@ -130,7 +130,7 @@ def shorten(text, limit):
 
 def short_source(source):
     """`Priya, 2026-12-04: "the words"` -> `Priya, 2026-12-04`."""
-    head = source.split(': "', 1)[0].split(":“", 1)[0]
+    head = source.split(': "', 1)[0].split(":“", 1)[0].split(": ", 1)[0]  # who and when, never the quote or commands
     return head.strip().strip("\"'")[:60]
 
 
