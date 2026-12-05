@@ -32,6 +32,8 @@ def main():
     parser.add_argument("--mode", choices=["plugin", "baseline", "both", "baseline-automem", "plugin-automem"], default="both",
                         help="baseline-automem: no plugin, Claude Code's auto memory ON (everyday use); plugin-automem: the "
                              "plugin with auto memory ON; the other modes run with auto memory off, as try-plugin does")
+    parser.add_argument("--effort", default=None, choices=["low", "medium", "high", "xhigh", "max"],
+                        help="effort for the test sessions, passed as claude --effort (default: Claude Code's own)")
     parser.add_argument("--paths-out", default=None, help="append each try's temp project path to this file")
     parser.add_argument("--timeout", type=int, default=300, help="seconds per claude -p call (default 300)")
     parser.add_argument("--seed", default=None, help="variant seed for the round (default: the time)")
@@ -46,10 +48,12 @@ def main():
         "judge_model": args.judge_model, "judge": args.judge, "timeout": args.timeout,
         "modes": ["plugin", "baseline"] if args.mode == "both" else [args.mode],
         "seed": args.seed or time.strftime("%Y%m%d%H%M%S", time.gmtime()), "keep": args.keep,
-        "plugin_dir": args.plugin_dir, "paths_out": args.paths_out,
+        "plugin_dir": args.plugin_dir, "paths_out": args.paths_out, "effort": args.effort,
     }
     print(f"Running {len(paths)} case(s), {args.tries} tries, modes {', '.join(options['modes'])}, "
           f"model {args.model}, {args.parallel} at once")
+    from tests.driver import session as session_
+    session_.EFFORT = args.effort
     result = round_.run_round(paths, options)
     data = scorecard.write(result)
     print(f"\nWall time {data['wall_seconds']} s, cost ${data['cost_usd']:.4f}")

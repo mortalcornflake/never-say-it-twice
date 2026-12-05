@@ -39,12 +39,17 @@ PLUGIN_DENY_PREFIX = "PreToolUse:"
 TRY_PLUGIN_ENV = {"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_CLAUDEAI_MCP_SERVERS": "false"}
 
 
+EFFORT = None  # --effort for every session when set (run.py --effort), recorded in the scorecard
+
+
 def claude_args(plugin_dir, model, max_turns, allow, debug_file, resume=None):
     args = ["claude", "-p", "--debug-file", str(debug_file), "--setting-sources", "project,local", "--model", model,
             "--max-turns", str(max_turns), "--output-format", "stream-json", "--verbose",
             "--permission-mode", PERMISSION_MODE, "--allowedTools", *ALLOWED_TOOLS, *allow]
     if plugin_dir:
         args += ["--plugin-dir", str(plugin_dir)]
+    if EFFORT:
+        args += ["--effort", EFFORT]
     if resume:
         args += ["--resume", resume]
     return args
