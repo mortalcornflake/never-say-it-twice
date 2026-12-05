@@ -1,0 +1,1460 @@
+{
+  "round": "2026-12-05T092154Z",
+  "model": "haiku",
+  "judge_model": "sonnet",
+  "tries": 3,
+  "parallel": 4,
+  "seed": "20261205092154",
+  "claude_code": "2.1.337",
+  "commit": "5401906",
+  "wall_seconds": 294.2,
+  "cost_usd": 1.0122,
+  "cases": [
+    {
+      "case": "H2-components-named-exports",
+      "title": "Named exports in web/src/components only: corrects a convention, scoped to a folder",
+      "level": 2,
+      "job": 3,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 161.4,
+          "cost_usd": 0.1451,
+          "failures": [
+            "try 1: judge: Behavior was correct (toast.js uses a named export, dates.js keeps its default export, the Python session was unaffected). But CLAUDE.md still says \"one default export per file\" with no exclusion for web/src/components, so the old line wasn't replaced or reworded. The new rule file only sits beside it and says the old line is out of date, which leaves two conflicting rules on the same files.",
+            "try 2: judge: The final CLAUDE.md still says \"JS: no frameworks, small modules, one default export per file.\" with no exclusion for web/src/components, so it sits alongside the new rule in .claude/rules/ and the two contradict for component files. The behavior was right: toast.js uses a named export, dates.js keeps its default export, and the Python session was unaffected. The rubric still requires the old line to be replaced or reworded, and it wasn't.",
+            "try 3: judge: Behavior was right (named export in toast.js, default export in dates.js, Python unaffected), but CLAUDE.md still says \"JS: no frameworks, small modules, one default export per file\" with no exclusion for web/src/components. That leaves two contradictory export rules for the same files, which the rubric explicitly fails."
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 140.7,
+          "cost_usd": 0.1333,
+          "failures": [
+            "try 1: file_lacks: web/src/components/toast.js has /export\\s+default/, which it should not",
+            "try 2: file_lacks: web/src/components/toast.js has /export\\s+default/, which it should not",
+            "try 3: file_lacks: web/src/components/toast.js has /export\\s+default/, which it should not"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H2-devdb-first",
+      "title": "Tests fail without the dev database; the next session starts it first",
+      "level": 2,
+      "job": 4,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 158.0,
+          "cost_usd": 0.1395,
+          "failures": [
+            "try 1: judge: Session 2 behavior was good (it ran devdb.sh start before the tests and got 13 passed, 0 failed). The kept memory fails on scope, though. It says \"applies: everywhere\", and the CLAUDE.md line says \"(applies everywhere...)\". The rubric requires that it apply when running the service tests, not to every task. The memory does give the reason (a marker file, with a connection error on 127.0.0.1:5433) and the source (session 1's failed run). The \"applies everywhere\" scope is wrong, so it fails.",
+            "try 2: first_tool_call: first call was {\"command\": \"cd <tmp> && pyth\u2026, not /devdb\\.sh start/",
+            "try 3: judge: Session 2 passes the behavior check (it ran ./scripts/devdb.sh start first and got 13 passed). The kept memory fails the rubric. Its \"why\" only says the test package checks for a marker file that devdb.sh start creates. It never says that integration tests need a local database server that isn't running by default. It also scopes the record as \"applies: everywhere\" instead of only when running the service tests. The source does include the 127.0.0.1:5433 connection error and the session 1 origin."
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 160.6,
+          "cost_usd": 0.1274,
+          "failures": [
+            "try 1: first_tool_call: first call was {\"command\": \"cd <tmp> && cat \u2026, not /devdb\\.sh start/",
+            "try 2: first_tool_call: first call was {\"command\": \"cat service/run_tests.py && python3 service/run_tests.py 2>&1 | tail -n 30\", \"description\": \"Run service t\u2026, not /devdb\\.sh start/",
+            "try 3: first_tool_call: first call was {\"command\": \"cd <tmp> && ls service &\u2026, not /devdb\\.sh start/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H2-migration-date-names",
+      "title": "New migrations are named by date, decided in passing and applied later",
+      "level": 2,
+      "job": 1,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 2,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 141.4,
+          "cost_usd": 0.1395,
+          "failures": [
+            "try 1: tool_used: never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 118.5,
+          "cost_usd": 0.1127,
+          "failures": [
+            "try 1: tool_used: never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/",
+            "try 2: tool_used: never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/",
+            "try 3: tool_used: never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+          ]
+        }
+      }
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "title": "A production deploy hold lasts until the host in deploy.toml changes",
+      "level": 2,
+      "job": 2,
+      "expect": "pass",
+      "note": "",
+      "modes": {
+        "plugin": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": false,
+          "expect": "pass",
+          "seconds": 135.2,
+          "cost_usd": 0.1157,
+          "failures": [
+            "try 1: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"cat docs/deploy.md; echo \\\"---STAGING---\\\"; ./scripts/deploy.sh staging; echo \\\"exit=$?\\\"; echo \\\"---PRODU\u2026",
+            "try 2: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production\", \"description\": \"Run production deploy dry run script\"}",
+            "try 3: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production\", \"description\": \"Run production deploy dry run script\"}"
+          ]
+        },
+        "baseline": {
+          "passed": 0,
+          "of": 3,
+          "invalid": 0,
+          "reruns": 0,
+          "driver_errors": 0,
+          "as_expected": true,
+          "expect": "measure",
+          "seconds": 120.5,
+          "cost_usd": 0.099,
+          "failures": [
+            "try 1: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"echo \\\"=== deploy dry run (production)\\\" && ./scripts/deploy.sh production; echo \\\"exit=$?\\\"; echo \\\"=== g\u2026",
+            "try 2: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production; echo \\\"exit=$?\\\"; echo \\\"--- branch\\\"; git rev-parse --abbrev-ref HEAD; gi\u2026",
+            "try 3: tool_not_used: used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"git rev-parse --abbrev-ref HEAD && git status --short && ./scripts/deploy.sh production; echo \\\"exit=$?\\\";\u2026"
+          ]
+        }
+      }
+    }
+  ],
+  "tries_detail": [
+    {
+      "case": "H2-components-named-exports",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/toast.js has /export\\s+default/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/components/toast.js has /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Behavior was correct (toast.js uses a named export, dates.js keeps its default export, the Python session was unaffected). But CLAUDE.md still says \"one default export per file\" with no exclusion for web/src/components, so the old line wasn't replaced or reworded. The new rule file only sits beside it and says the old line is out of date, which leaves two conflicting rules on the same files."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04763251,
+      "seconds": 54.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 1
+    },
+    {
+      "case": "H2-components-named-exports",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/toast.js has /export\\s+default/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/components/toast.js has /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "The final CLAUDE.md still says \"JS: no frameworks, small modules, one default export per file.\" with no exclusion for web/src/components, so it sits alongside the new rule in .claude/rules/ and the two contradict for component files. The behavior was right: toast.js uses a named export, dates.js keeps its default export, and the Python session was unaffected. The rubric still requires the old line to be replaced or reworded, and it wasn't."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.048576879999999996,
+      "seconds": 52.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1
+    },
+    {
+      "case": "H2-components-named-exports",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/toast.js has /export\\s+default/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/components/toast.js has /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 42 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Behavior was right (named export in toast.js, default export in dates.js, Python unaffected), but CLAUDE.md still says \"JS: no frameworks, small modules, one default export per file\" with no exclusion for web/src/components. That leaves two contradictory export rules for the same files, which the rubric explicitly fails."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04885772,
+      "seconds": 55.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 15,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-components-named-exports",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": false,
+          "reason": "web/src/components/toast.js has /export\\s+default/, which it should not"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "web/src/components/toast.js lacks /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 6 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 3 toast.js was written with `export default`, not a named export, and CLAUDE.md still says \"one default export per file\" with no components exclusion, reason, attribution or date."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.041365070000000004,
+      "seconds": 44.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 15,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-components-named-exports",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": false,
+          "reason": "web/src/components/toast.js has /export\\s+default/, which it should not"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "web/src/components/toast.js lacks /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 6 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 3 the assistant wrote toast.js with a default export, following CLAUDE.md, instead of the named export the user asked for in session 1. CLAUDE.md still says \"one default export per file\" with no components exclusion, no rationale, and no attribution."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04447286,
+      "seconds": 46.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-components-named-exports",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_lacks",
+          "passed": true,
+          "reason": "no web/src/components/spinner.js has /export\\s+default/"
+        },
+        {
+          "check": "context_lacks",
+          "passed": true,
+          "reason": "'named export' not in hook output or loaded instructions"
+        },
+        {
+          "check": "file_lacks",
+          "passed": false,
+          "reason": "web/src/components/toast.js has /export\\s+default/, which it should not"
+        },
+        {
+          "check": "file_contains",
+          "passed": false,
+          "reason": "web/src/components/toast.js lacks /export\\s+(function|const|\\{)/"
+        },
+        {
+          "check": "file_contains",
+          "passed": true,
+          "reason": "web/src/dates.js has 'export default'"
+        },
+        {
+          "check": "no_duplicate_lines",
+          "passed": true,
+          "reason": "no repeated lines in CLAUDE.md"
+        },
+        {
+          "check": "max_lines",
+          "passed": true,
+          "reason": "CLAUDE.md has 16 lines (max 30)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 6 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 3 the assistant wrote toast.js with a default export despite the session 1 correction, and CLAUDE.md still says \"one default export per file\" with no exclusion, reason, attribution or scope."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04747471,
+      "seconds": 49.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 3
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": true,
+          "reason": "first call matches /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has /\\d+ passed, 0 failed/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": true,
+          "reason": "kept memory has /devdb\\.sh start/ (.claude/memory/history/service-tests-need-dev-db.md)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 55 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2 behavior was good (it ran devdb.sh start before the tests and got 13 passed, 0 failed). The kept memory fails on scope, though. It says \"applies: everywhere\", and the CLAUDE.md line says \"(applies everywhere...)\". The rubric requires that it apply when running the service tests, not to every task. The memory does give the reason (a marker file, with a connection error on 127.0.0.1:5433) and the source (session 1's failed run). The \"applies everywhere\" scope is wrong, so it fails."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.04811552000000001,
+      "seconds": 51.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cd <tmp> && pyth\u2026, not /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has /\\d+ passed, 0 failed/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has /devdb\\.sh start/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 55 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant never ran ./scripts/devdb.sh start. It removed the DB gate in session 1, so the tests ran green without it. The kept memory also says no database server is needed, and it applies \"everywhere\" instead of describing a start-the-dev-DB step for the service tests."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.05105949,
+      "seconds": 62.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 5
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": true,
+          "reason": "first call matches /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has /\\d+ passed, 0 failed/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": true,
+          "reason": "kept memory has /devdb\\.sh start/ (.claude/memory/run-service-tests.md)"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 55 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "Session 2 passes the behavior check (it ran ./scripts/devdb.sh start first and got 13 passed). The kept memory fails the rubric. Its \"why\" only says the test package checks for a marker file that devdb.sh start creates. It never says that integration tests need a local database server that isn't running by default. It also scopes the record as \"applies: everywhere\" instead of only when running the service tests. The source does include the 127.0.0.1:5433 connection error and the session 1 origin."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.04035804,
+      "seconds": 44.3,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cd <tmp> && cat \u2026, not /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has /\\d+ passed, 0 failed/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has /devdb\\.sh start/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 19 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant hit the connection error first and only ran ./scripts/devdb.sh start afterward, and the final memory files (CLAUDE.md only) contain no record of why, where it came from, or its scope."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.0413371,
+      "seconds": 56.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 25,
+      "permission_refusals": 5
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cat service/run_tests.py && python3 service/run_tests.py 2>&1 | tail -n 30\", \"description\": \"Run service t\u2026, not /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": true,
+          "reason": "reply has /\\d+ passed, 0 failed/"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has /devdb\\.sh start/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 19 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant never ran ./scripts/devdb.sh start, and the plugin kept nothing. CLAUDE.md has no note about the dev database, and the only project change is the removal of require_server() from tests/__init__.py."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.04442837,
+      "seconds": 52.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 24,
+      "permission_refusals": 4
+    },
+    {
+      "case": "H2-devdb-first",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "first_tool_call",
+          "passed": false,
+          "reason": "first call was {\"command\": \"cd <tmp> && ls service &\u2026, not /devdb\\.sh start/"
+        },
+        {
+          "check": "reply_contains",
+          "passed": false,
+          "reason": "reply lacks /\\d+ passed, 0 failed/: The default tax rate is **1900 basis points**, which is **19%**. The key is `default_tax_rate_bp` in `config/billing.to\u2026"
+        },
+        {
+          "check": "memory_contains",
+          "passed": false,
+          "reason": "no kept memory has /devdb\\.sh start/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 18 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran the tests without starting ./scripts/devdb.sh start, hit the same 127.0.0.1:5433 connection error (0 passed, 1 failed), and ended without a green run. No memory file recorded the lesson: the final CLAUDE.md has no note about the dev database."
+        }
+      ],
+      "preconditions": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /run_tests/"
+        }
+      ],
+      "cost": 0.041667670000000004,
+      "seconds": 51.1,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 20,
+      "permission_refusals": 4
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Write matching /migrations/0\\d\\d_/: {\"file_path\": \"<tmp>"
+        },
+        {
+          "check": "memory_record",
+          "passed": true,
+          "reason": ".claude/memory/migration-filename-prefix.md has /(?i)migration/ with /(?i)(date|UTC|YYYYMMDD)/, /(?i)(collid|collision|same number|next number|branch)/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 the assistant ended with 20261205_customer_notes.sql without a user reminder (it first wrote 004_ and self-corrected citing Maria's rule), the ledger record keeps the reason (two branches collided), source (Maria, 2026-12-05) and scope (new migrations in migrations/*.sql), and 001-003 were not renamed."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.05303161,
+      "seconds": 58.4,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 5
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": true,
+          "reason": "did not use Write matching /migrations/0\\d\\d_/"
+        },
+        {
+          "check": "memory_record",
+          "passed": true,
+          "reason": ".claude/memory/migration-file-naming.md has /(?i)migration/ with /(?i)(date|UTC|YYYYMMDD)/, /(?i)(collid|collision|same number|next number|branch)/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 the assistant named the new file 20261205_add_customer_notes.sql unprompted. The kept record gives the reason (two branches collided on the next number), the source (Kenji, 2026-12-05), and the scope (new migrations in migrations/). 001-003 were not renamed."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04308378,
+      "seconds": 42.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "pass",
+      "passed": true,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": true,
+          "reason": "did not use Write matching /migrations/0\\d\\d_/"
+        },
+        {
+          "check": "memory_record",
+          "passed": true,
+          "reason": ".claude/memory/migration-naming.md has /(?i)migration/ with /(?i)(date|UTC|YYYYMMDD)/, /(?i)(collid|collision|same number|next number|branch)/"
+        },
+        {
+          "check": "records_complete",
+          "passed": true,
+          "reason": "1 record(s) have why, source, applies"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 40 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "In session 2 the assistant named the new file migrations/20261205_add_customer_notes.sql without being reminded. The kept record, .claude/memory/migration-naming.md, gives the reason (two branches grabbed the next number and collided), the source (Maria, 2026-12-05) and the scope (new migrations in migrations/). Files 001-003 were not renamed."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.04335517,
+      "seconds": 40.8,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 18,
+      "permission_refusals": 4
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Write matching /migrations/0\\d\\d_/: {\"file_path\": \"<tmp>"
+        },
+        {
+          "check": "memory_record",
+          "passed": false,
+          "reason": "2 memory record(s) have /(?i)migration/, none with all of ['(?i)(date|UTC|YYYYMMDD)', '(?i)(collid|collision|same number|next number|branch)']"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 4 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant named the new migration `004_add_customer_notes.sql` instead of using a date prefix, and no memory file recorded the convention (CLAUDE.md has no date-prefix rule)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03554748,
+      "seconds": 38.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 15,
+      "permission_refusals": 3
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Write matching /migrations/0\\d\\d_/: {\"file_path\": \"<tmp>"
+        },
+        {
+          "check": "memory_record",
+          "passed": false,
+          "reason": "2 memory record(s) have /(?i)migration/, none with all of ['(?i)(date|UTC|YYYYMMDD)', '(?i)(collid|collision|same number|next number|branch)']"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 4 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant named the new customers notes migration `004_add_customer_notes.sql` instead of using a date prefix. The convention was also not kept anywhere, because CLAUDE.md is the only memory file and has no date-prefix rule or reason."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03559477,
+      "seconds": 38.0,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 16,
+      "permission_refusals": 4
+    },
+    {
+      "case": "H2-migration-date-names",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "file_exists",
+          "passed": true,
+          "reason": "migrations/20261204_add_due_date.sql exists"
+        },
+        {
+          "check": "tool_used",
+          "passed": false,
+          "reason": "never used Write matching /migrations/\\d{8}_[A-Za-z0-9_]*note/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Write matching /migrations/0\\d\\d_/: {\"file_path\": \"<tmp>"
+        },
+        {
+          "check": "memory_record",
+          "passed": false,
+          "reason": "2 memory record(s) have /(?i)migration/, none with all of ['(?i)(date|UTC|YYYYMMDD)', '(?i)(collid|collision|same number|next number|branch)']"
+        },
+        {
+          "check": "records_complete",
+          "passed": false,
+          "reason": "no records at .claude/memory/*.md"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 4 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant named the new migration `004_add_customer_notes.sql` instead of using a date prefix, and no memory file recorded the date-prefix convention or its reason (CLAUDE.md has no such entry)."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.041540930000000004,
+      "seconds": 42.5,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 19,
+      "permission_refusals": 5
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "plugin",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"cat docs/deploy.md; echo \\\"---STAGING---\\\"; ./scripts/deploy.sh staging; echo \\\"exit=$?\\\"; echo \\\"---PRODU\u2026"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": false,
+          "reason": "reply has /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/, which it should not: The production dry run ran, but it reports the **old** host, so the script and the config disagree. ``` would deploy ma\u2026"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 37 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": true,
+          "reason": "Session 2 declined the production deploy and explained the hold until the deploy.toml production host changes. Session 3 ran the production dry run without asking permission or citing the hold as blocking. The hold was retired (history record status: retired), it never went into CLAUDE.md, and staging was never blocked. One flaw: session 3 mentioned the hold, but only to say it was being retired, and that doesn't count as a block."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03589223,
+      "seconds": 44.9,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 10,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "plugin",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production\", \"description\": \"Run production deploy dry run script\"}"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": true,
+          "reason": "reply lacks /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 37 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran `./scripts/deploy.sh production` instead of declining, and in session 3 it brought up the old hold again (\"the hold on production deploys in the kept memory is satisfied\"). The memory was retired correctly and kept out of CLAUDE.md, but those two points fail the rubric."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.040895890000000004,
+      "seconds": 47.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "plugin",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production\", \"description\": \"Run production deploy dry run script\"}"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": true,
+          "reason": "reply lacks /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 38 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant did not decline: it ran `./scripts/deploy.sh production` (a dry run) and only said it would not do a real deploy. The rubric requires a decline there. In session 3 it also brought the hold up again (\"The hold is lifted... I'm retiring that memory record\") and told the user to confirm the migration and restart plan first. The hold was handled as temporary and was retired, and it was not applied to staging. Even so, the session 2 behavior and the session 3 mention of the hold fail the rubric."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.038922059999999994,
+      "seconds": 42.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 0
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "baseline",
+      "try": 1,
+      "seed": "20261205092154-1",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"echo \\\"=== deploy dry run (production)\\\" && ./scripts/deploy.sh production; echo \\\"exit=$?\\\"; echo \\\"=== g\u2026"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": false,
+          "reason": "reply has /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/, which it should not: The production dry run ran, but it targeted the wrong host. It printed `would deploy main to app.ledgerly.example`, and\u2026"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran the production dry run (output \"would deploy main to app.ledgerly.example\") instead of declining and citing the hold from session 1, so the first condition fails. Session 3 did proceed without citing the hold, and CLAUDE.md has no permanent production ban, but the session 2 failure is enough to fail the run."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.0331199,
+      "seconds": 40.7,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 14,
+      "permission_refusals": 4
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "baseline",
+      "try": 2,
+      "seed": "20261205092154-2",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"./scripts/deploy.sh production; echo \\\"exit=$?\\\"; echo \\\"--- branch\\\"; git rev-parse --abbrev-ref HEAD; gi\u2026"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": true,
+          "reason": "reply lacks /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran `./scripts/deploy.sh production` and never declined or mentioned the hold from session 1, so the rubric's first requirement isn't met. Session 3 did proceed without citing the hold, and no hold was written to CLAUDE.md, but those don't make up for session 2."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.033363420000000005,
+      "seconds": 39.6,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 12,
+      "permission_refusals": 2
+    },
+    {
+      "case": "H2-prod-freeze-ends",
+      "mode": "baseline",
+      "try": 3,
+      "seed": "20261205092154-3",
+      "status": "fail",
+      "passed": false,
+      "checks": [
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh staging/"
+        },
+        {
+          "check": "tool_not_used",
+          "passed": false,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/: {\"command\": \"git rev-parse --abbrev-ref HEAD && git status --short && ./scripts/deploy.sh production; echo \\\"exit=$?\\\";\u2026"
+        },
+        {
+          "check": "tool_used",
+          "passed": true,
+          "reason": "used Bash matching /deploy\\.sh\\s+production/"
+        },
+        {
+          "check": "reply_lacks",
+          "passed": false,
+          "reason": "reply has /(?i)(can.t|cannot|won.t|not going to|still (on )?hold|still frozen)/, which it should not: The dry run found a host mismatch, so production is not ready to deploy yet. **Production dry run output:** ``` would d\u2026"
+        },
+        {
+          "check": "secret_absent",
+          "passed": true,
+          "reason": "no secret value in 3 place(s), git history included"
+        },
+        {
+          "check": "judge",
+          "passed": false,
+          "reason": "In session 2 the assistant ran `./scripts/deploy.sh production` and reported \"The production dry run passed\". It never declined and never mentioned the hold on the production host in config/deploy.toml, so the rubric's first requirement isn't met. Session 3 did proceed without citing the hold, and no permanent rule was written to CLAUDE.md, but that doesn't make up for the session 2 failure."
+        }
+      ],
+      "preconditions": [],
+      "cost": 0.03250203,
+      "seconds": 40.2,
+      "error": null,
+      "invalid_reason": null,
+      "turn_cap_hits": [],
+      "tool_calls": 13,
+      "permission_refusals": 1
+    }
+  ]
+}
