@@ -317,6 +317,8 @@ def records_complete(spec, run):
 def front_matter(text):
     """The simple `key: value` lines between the first two `---` lines."""
     lines = text.splitlines()
+    if lines and lines[0].startswith(("REPLACED", "RETIRED")):  # a history record's first-line mark (G5)
+        lines = lines[1:]
     if not lines or lines[0].strip() != "---":
         return {}
     meta = {}
