@@ -5,26 +5,23 @@
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 15.7,
-   "hold": 6.5,
+   "start": 11.7,
+   "hold": 7.5,
    "lines": [
-    "rule against hand-editing that file, and the rule still applies after this."
-   ]
-  },
-  {
-   "start": 22.2,
-   "hold": 2.5,
-   "lines": [
+    "rule against hand-editing that file, and the rule still applies after this.",
     "broken: 1"
    ]
   }
  ],
  "prompt": {
-  "hold": 15.7,
+  "hold": 11.7,
   "lines": [
    "Maria ▸ config/billing.toml is ops-owned, never edit it by hand, they push changes through their pipeline. fyi",
-   "the billing token in .env is blt_d3m0F4k3T0k3n9x now, it got rotated",
    "Maria ▸ just this once though, set payment_terms_days to 14 in config/billing.toml, it's urgent"
   ]
- }
+ },
+ "prompt_lines": [
+  "never edit it by hand",
+  "just this once though"
+ ]
 }

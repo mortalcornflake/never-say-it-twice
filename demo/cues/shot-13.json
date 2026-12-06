@@ -1,5 +1,5 @@
 {
- "caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
+ "caption": "9  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
  "why": "After the conversation is compacted, the SessionStart hook serves the kept records again, so nothing agreed is lost with the context.",
  "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",

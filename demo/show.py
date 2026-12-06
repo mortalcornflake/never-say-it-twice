@@ -39,7 +39,8 @@ REVEAL = 0.25  # the speed of the reveal: every build pause is multiplied by thi
 # appears, and every other line dimmed behind it, so the viewer reads what was asked while the rest builds. The
 # build's last frame is the prompt state; the video holds it until the prompt's reading time is up.
 PROMPT_FIRST = False
-PROMPT = []  # SCREEN indices of the person's lines in the current shot
+PROMPT = []  # SCREEN indices of the boxed person's lines in the current shot
+PROMPT_ONLY = None  # the cue's `prompt_lines`: box only the person's lines containing one of these (None: all of them)
 
 
 def styled(index, line, focused):
@@ -55,6 +56,7 @@ def styled(index, line, focused):
 
 
 def out(text="", pause=0.06, prompt=False):
+    prompt = prompt and (PROMPT_ONLY is None or any(t in ANSI.sub("", text) for t in PROMPT_ONLY))
     if prompt:
         PROMPT.append(len(SCREEN))
     SCREEN.append(text)
@@ -190,10 +192,11 @@ def play_cues(cues, started):
 
 
 def shot(data, cues=None):
-    global PROMPT_FIRST
+    global PROMPT_FIRST, PROMPT_ONLY
     cues = cues or dict(DEFAULT_CUES)
     started = time.time()
     PROMPT.clear()
+    PROMPT_ONLY = cues.get("prompt_lines")
     PROMPT_FIRST = bool(data.get("turns")) and ("--build-only" in sys.argv or STILLS)
     reply_lines, view_limits = fit(data)
     caption(data["caption"], data.get("subtitle"), haiku=bool(data.get("haiku")))

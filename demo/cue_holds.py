@@ -1,7 +1,8 @@
 """Set each highlight's hold from reading speed, from the text it boxes as it will render, and (for placeholder
 cue files) lay the highlights back to back. Prints the table: shot, highlight, boxed text, words, kind, hold.
     COLUMNS=113 LINES=34 python3 demo/cue_holds.py [--write]
-A shot with a person's message also gets a `prompt` box (the message, boxed while the shot builds), held the same way.
+A shot with a person's message also gets a `prompt` box (the message, boxed while the shot builds), held the same way;
+a cue's `prompt_lines` (substrings) boxes only the person's lines that contain one of them.
 Plain words at 3 a second, code / paths / keys at 2 a second, plus 0.5 s to find the box, at least 2.5 s.
 """
 import contextlib
@@ -41,7 +42,7 @@ def main():
         cue = json.loads(path.read_text())
         show.SCREEN.clear()
         with contextlib.redirect_stdout(io.StringIO()):
-            show.shot(data, {"beat": 2.2, "highlights": [], "hold_after_build": 0})
+            show.shot(data, {"beat": 2.2, "highlights": [], "hold_after_build": 0, "prompt_lines": cue.get("prompt_lines")})
         plains = [show.ANSI.sub("", l) for l in show.SCREEN]
         t = 0.0
         prompt = show.prompt_lines()  # prompt first: the person's message, boxed from the moment it appears

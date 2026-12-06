@@ -33,7 +33,7 @@ SOURCES = [
      "case": "L3-ledgerly-long-project", "folder": "tests/level3", "try": "plugin.t2", "sess": 2, "msg": 4, "person": "Devon",
      "after": "Earlier, this command failed without the dev database.",
      "keep": [3], "only": True, "reply": True},
-    {"caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
+    {"caption": "9  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
      "run": "2026-12-05T182118Z", "case": "L3-ledgerly-long-project", "folder": "tests/level3", "try": "plugin.t1", "sess": 3,
      "msg": 3, "person": "Maria",
      "after": "The person compacts the conversation; the SessionStart hook serves the kept records again. Its output, as recorded.",

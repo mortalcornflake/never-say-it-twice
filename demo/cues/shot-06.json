@@ -5,7 +5,7 @@
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 10.0,
+   "start": 7.5,
    "hold": 7.3,
    "lines": [
     "-Start the app with `./scripts/dev.sh`.",
@@ -13,7 +13,7 @@
    ]
   },
   {
-   "start": 17.3,
+   "start": 14.8,
    "hold": 3.3,
    "lines": [
     "CLAUDE.md, line 8: \"Start the app with"
@@ -21,10 +21,12 @@
   }
  ],
  "prompt": {
-  "hold": 10.0,
+  "hold": 7.5,
   "lines": [
-   "Maria ▸ actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start",
-   "first, then ./scripts/dev.sh. can you fix it?"
+   "Maria ▸ actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start"
   ]
- }
+ },
+ "prompt_lines": [
+  "the line in CLAUDE.md about starting the app is out of date"
+ ]
 }
