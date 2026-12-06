@@ -52,7 +52,7 @@ SHOTS = [
     ("4  A known failure isn't repeated", "Extension: the known-failure guard. A fact learned from an earlier failure; the database is stopped again.", ["./scripts/devdb.sh stop >/dev/null"],
      ["can you run the tests again?"],
      []),
-    ("5  The person's own CLAUDE.md line, corrected visibly", "Extension: the history of replaced memory. Claude makes the Edit; the record keeps the old line.", [],
+    ("5  An outdated CLAUDE.md line, replaced", "Extension: the history of replaced memory. Claude makes the Edit; the record keeps the old line.", [],
      ["actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start first, then ./scripts/dev.sh. can you fix it?"],
      ["git diff -U0 -- CLAUDE.md | grep '^[-+][^-+]' | grep -i 'start' | grep -v 'Kept memory\\|(why\\|never-say-it-twice' | head -3",
       "grep -rh 'Start the app with' .claude/memory .claude/never-say-it-twice/history 2>/dev/null | cut -c1-140 | head -2"]),

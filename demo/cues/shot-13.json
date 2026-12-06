@@ -1,5 +1,5 @@
 {
- "caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
+ "caption": "11  Extension: memory after compaction",
  "why": "After the conversation is compacted, the SessionStart hook serves the kept records again, so nothing agreed is lost with the context.",
  "beat": 2.6,
  "highlights": [
@@ -27,6 +27,6 @@
  "beat_id": "11.num",
  "card": {
   "title": "11  Extension: memory after compaction",
-  "subtitle": "From the test rounds: a Haiku session on a test project."
+  "subtitle": "From the test rounds: a Haiku test session."
  }
 }

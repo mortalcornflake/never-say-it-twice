@@ -1,5 +1,5 @@
 {
- "caption": "8  From the test rounds: a Haiku session",
+ "caption": "8  A broken rule is blocked",
  "why": "The plugin blocks the second break of a rule: in a recorded test session asked to change every config file, one edit goes ahead, the edit to the ruled file is denied, and Claude says why.",
  "beat": 2.38,
  "highlights": [
@@ -27,6 +27,6 @@
  "beat_id": "8.num",
  "card": {
   "title": "8  A broken rule is blocked",
-  "subtitle": "From the test rounds: a Haiku session on a test project."
+  "subtitle": "From the test rounds: a Haiku test session."
  }
 }

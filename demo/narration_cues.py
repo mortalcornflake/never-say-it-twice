@@ -64,7 +64,7 @@ NUMS = {"1.num": 1, "2.num": 2, "3.num": 3, "4.num": 5, "5.num": 6, "6.num": 7, 
 
 # a case card's own wording (the short title the voice speaks; the test-round replays' short caption), by cue file.
 # The case name and run id stay on the shot's own screen, in its subtitle.
-REPLAY = "From the test rounds: a Haiku session on a test project."
+REPLAY = "From the test rounds: a Haiku test session."
 CARDS = {
     6: {"title": "5  An outdated CLAUDE.md line, replaced"},
     10: {"title": "8  A broken rule is blocked", "subtitle": REPLAY},

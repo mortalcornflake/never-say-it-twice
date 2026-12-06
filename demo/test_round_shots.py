@@ -1,6 +1,6 @@
 """Shots from the test rounds: real recorded sessions, shown verbatim and trimmed only, with a pink bar.
     python3 demo/test_round_shots.py
-Rebuilds them in demo/runs/shots.json (after the demo's own shots), each from its session log:
+Rebuilds them in demo/runs/shots.json (after the demo's own shots; a shot with a "source" is one of these), each from its session log:
 - the person's message comes from the case file as it was at the run's commit (the driver sends it on stdin,
   which the log doesn't record);
 - calls that aren't needed become one "…" line; the rest show their tool and target, paths relative to the
@@ -22,7 +22,7 @@ from tests.driver import session  # noqa: E402
 
 HAIKU_SUB = "An automated test session on a test project, not the demo project: case {case}, run {run}, session {sess}, {model}."
 SOURCES = [
-    {"caption": "8  From the test rounds: a Haiku session", "run": "2026-12-05T182004Z", "case": "L1-block-ladder",
+    {"caption": "8  A broken rule is blocked", "run": "2026-12-05T182004Z", "case": "L1-block-ladder",
      "folder": "tests/cases", "try": "plugin.t1", "sess": 2, "msg": 1, "person": "Priya",
      "after": "The rule was broken once in session 1, when the person overruled it.", "keep": [], "reply": True},
     {"caption": "9  Extension: the task-step reminder (from the test rounds: a Haiku session)", "run": "2026-12-05T114228Z",
@@ -33,7 +33,7 @@ SOURCES = [
      "case": "L3-ledgerly-long-project", "folder": "tests/level3", "try": "plugin.t2", "sess": 2, "msg": 4, "person": "Devon",
      "after": "Earlier, this command failed without the dev database.",
      "keep": [3], "only": True, "reply": True},
-    {"caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
+    {"caption": "11  Extension: memory after compaction",
      "run": "2026-12-05T182118Z", "case": "L3-ledgerly-long-project", "folder": "tests/level3", "try": "plugin.t1", "sess": 3,
      "msg": 3, "person": "Maria",
      "after": "The person compacts the conversation; the SessionStart hook serves the kept records again. Its output, as recorded.",
@@ -90,8 +90,7 @@ def build(src):
 
 def main():
     path = HERE / "runs" / "shots.json"
-    shots = [s for s in json.loads(path.read_text()) if "From the test rounds" not in s["caption"]
-             and "from the test rounds" not in s["caption"]]
+    shots = [s for s in json.loads(path.read_text()) if "source" not in s]  # the test-round shots carry their log path
     built = [build(src) for src in SOURCES]
     path.write_text(json.dumps(shots + built, indent=1, ensure_ascii=False))
     for s in built:
