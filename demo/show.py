@@ -282,9 +282,12 @@ def redraw(group):
 def beat(data):
     """The shot's heading and subtitle alone, centred, before anything else moves (rendered at a larger font)."""
     print("\033[2J\033[H", end="")
-    subtitle = textwrap.wrap(data.get("subtitle") or "", WIDTH - 6)
-    centred(2 + len(subtitle))
-    out(BOLD + data["caption"].strip().center(WIDTH) + RESET, 0)
+    # at word boundaries, never mid-word (nor at a hyphen inside a name such as claude-haiku-5-5)
+    subtitle = textwrap.wrap(data.get("subtitle") or "", WIDTH - 6, break_on_hyphens=False)
+    heading = textwrap.wrap(data["caption"].strip(), WIDTH - 6, break_on_hyphens=False)
+    centred(1 + len(heading) + len(subtitle))
+    for line in heading:
+        out(BOLD + line.center(WIDTH) + RESET, 0)
     out("", 0)
     for line in subtitle:
         out(DIM + line.center(WIDTH) + RESET, 0)

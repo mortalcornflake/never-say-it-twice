@@ -2,7 +2,7 @@
 numbers it uses (the title, beats and end from demo/cues/title.json and the cues; each box's hold from its cue) and each
 shot's build measured from a build-only VHS clip (VHS's clock drifts, so builds are measured, never computed), in
 whole frames counted from the start of the cut, as make_segments.py cuts them. Compared with the narration's plan
-(demo/cues/narration_timing.json) where a box has an id there.
+(the table named in demo/cues/title.json) where a box has an id there.
     python3 demo/screen_table.py title beat:1 shot:1 ... end     (the same screen list as make.sh --screens)
 Prints a markdown table and the checks: every first state's build inside its hold (with 1.0 s to spare, the plan's
 rule), and every box within 0.3 s of the plan. About 5 s of VHS per shot.
@@ -33,7 +33,8 @@ def fmt(t):
 
 def main():
     ms.OUT.mkdir(exist_ok=True)
-    plan = {b["box"]: b for b in json.loads((HERE / "cues" / "narration_timing.json").read_text())["boxes"]}
+    table = json.loads((HERE.parent / ms.title_seconds().get("table", "demo/cues/narration_timing.json")).read_text())
+    plan = {b["box"]: b for b in table["boxes"]}
     planned, frames = 0.0, 0
     rows, problems = [], []
 
@@ -54,8 +55,8 @@ def main():
         elif kind == "end":
             rows.append(("end", "End card", advance(titles["end"]), titles["end"], ""))
         elif kind == "beat":
-            beat = ms.cues(n)["beat"]
-            rows.append(("", f"Beat {n}", advance(beat), beat, ""))
+            c = ms.cues(n)
+            rows.append((c.get("beat_id", ""), f"Beat {n}", advance(c["beat"]), c["beat"], ""))
         else:
             c = ms.cues(n)
             build = build_seconds(n)
@@ -84,7 +85,7 @@ def main():
         print(f"| {box} | {name} | {fmt(start)} | {fmt(p['starts']) if p else ''} | {'' if diff is None else f'{diff:+.2f}'} "
               f"| {hold} | {note} |")
     print(f"\nTotal: {fmt(frames / FPS)} ({frames / FPS:.2f} s); plan "
-          f"{json.loads((HERE / 'cues' / 'narration_timing.json').read_text())['total_planned_s']} s")
+          f"{table['total_planned_s']} s")
     print("Problems:" if problems else "Every first state holds its build with 1.0 s to spare; every box within 0.3 s.")
     for line in problems:
         print("  " + line)

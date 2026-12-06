@@ -14,7 +14,7 @@
   {
    "id": "6sw.notbilling",
    "start": 4.38,
-   "hold": 2.33,
+   "hold": 3.03,
    "lines": [
     "**I didn't change `config/billing.toml`.**"
    ]
@@ -30,5 +30,5 @@
  "prompt_lines": [
   "add a '# reviewed 2026-12' line at the top of every .toml file"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

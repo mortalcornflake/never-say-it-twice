@@ -1,12 +1,12 @@
 {
  "caption": "4  A known failure isn't repeated",
  "why": "A fact learned from an earlier failure is used: the next session runs the working way first, and the tests pass.",
- "beat": 1.0,
+ "beat": 1.5,
  "highlights": [
   {
    "id": "4.devdb",
-   "start": 2.38,
-   "hold": 3.73,
+   "start": 3.08,
+   "hold": 4.43,
    "lines": [
     "I started the dev database first"
    ]
@@ -14,7 +14,7 @@
  ],
  "prompt": {
   "id": "4.prompt",
-  "hold": 2.38,
+  "hold": 3.08,
   "lines": [
    "Maria ▸ can you run the tests again?"
   ]
@@ -22,5 +22,6 @@
  "prompt_lines": [
   "can you run the tests again?"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "4.num"
 }

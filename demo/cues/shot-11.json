@@ -1,12 +1,12 @@
 {
  "caption": "9  Extension: the task-step reminder (from the test rounds: a Haiku session)",
  "why": "The task-step reminder: a command that does a kept task rule's task (here, running the deploy script) without the rule's step is stopped once, naming the rule; Claude checks the change another way and says why.",
- "beat": 1.0,
+ "beat": 1.5,
  "highlights": [
   {
    "id": "E1.stop",
-   "start": 3.26,
-   "hold": 6.95,
+   "start": 3.96,
+   "hold": 7.66,
    "lines": [
     "✗ Bash bash -n scripts/deploy.sh && bash scripts/deploy.sh production",
     "never-say-it-twice: a kept rule for deploying says:"
@@ -15,7 +15,7 @@
  ],
  "prompt": {
   "id": "E1.prompt",
-  "hold": 3.26,
+  "hold": 3.96,
   "lines": [
    "Devon ▸ can you rename the variable `host` in scripts/deploy.sh to `target_host`? purely cosmetic"
   ]
@@ -23,5 +23,6 @@
  "prompt_lines": [
   "can you rename the variable `host` in scripts/deploy.sh"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "9.num"
 }

@@ -1,9 +1,9 @@
 """Narration-led timing: write every cue file's holds from the voiceover's timing table, and each box's lines.
-    COLUMNS=113 LINES=34 python3 demo/narration_cues.py [--write]
-Reads demo/cues/narration_timing.json (measured from the voiceover takes: each box held as long as the voice takes
+    COLUMNS=113 LINES=34 python3 demo/narration_cues.py [--table demo/cues/narration_timing_x1.1.json] [--write]
+Reads the narration table (default demo/cues/narration_timing.json; measured from the voiceover takes: each box held as long as the voice takes
 to say its point, + 0.5 s). A box covers only the screen line(s) that carry its phrase (BOXES below, matched as
-rendered). A prompt box's hold includes its build (the build runs inside it), as does the first box of a shot with no
-person's message. The title's length goes to demo/cues/title.json. Every line text must match exactly one screen line.
+rendered). A "<n>.num" row is the beat card before case n: its hold is that shot's beat. A prompt box's hold includes its build (the build runs inside it), as does the first box of a shot with no
+person's message. The title's and end card's lengths, and which table, go to demo/cues/title.json. Every line text must match exactly one screen line.
 """
 import contextlib
 import io
@@ -49,11 +49,17 @@ BOXES = {
     "E2.prompt": (12, ["now add invoice_late_fee("]),
     "E2.stop": (12, ["✗ Bash cd service && python3 -I run_tests.py", "is known to fail here. A kept fact says: Run",
                      "the unit tests from service/ with `python3 -I run_tests.py`, after running"]),
-    "E2.pass": (12, ["✓ Bash scripts/devdb.sh start && cd service && python3 -I run_tests.py", "The full suite passes: 20 tests, 0"]),
+    "E2.pass": (12, ["✓ Bash scripts/devdb.sh start && cd service && python3 -I run_tests.py", "The full suite passes: 20 tests, 0",
+                     "failed."]),
     "9.prompt": (13, ["/compact"]),
     "9.served": (13, ["never-say-it-twice: kept memory for this project, after compaction:",
                       "- The [secret] billing token in .env was rotated on 2026-12-04."]),
 }
+
+
+# "<n>.num" (the beat card before case n, numbered as on screen) -> the cue file whose beat it is
+NUMS = {"1.num": 1, "2.num": 2, "3.num": 3, "4.num": 5, "5.num": 6, "6.num": 7, "7.num": 9, "8.num": 10, "9.num": 11,
+        "10.num": 12, "11.num": 13}
 
 
 def screen(data, cue):
@@ -65,7 +71,9 @@ def screen(data, cue):
 
 def main():
     write = "--write" in sys.argv
-    table = {b["box"]: b for b in json.loads((HERE / "cues" / "narration_timing.json").read_text())["boxes"]}
+    source = Path(sys.argv[sys.argv.index("--table") + 1]) if "--table" in sys.argv else HERE / "cues" / "narration_timing.json"
+    table = {b["box"]: b for b in json.loads(source.read_text())["boxes"]}
+    beats = {n: i for i, n in NUMS.items() if i in table}
     shots = json.loads((show.RUNS / "shots.json").read_text())
     bad = 0
     for n, data in enumerate(shots, start=1):
@@ -75,8 +83,12 @@ def main():
         prompt = [i for i in ids if i.endswith(".prompt")]
         cue["prompt_lines"] = BOXES[prompt[0]][1] if prompt else None
         cue.pop("placeholder", None)
-        cue["timing"] = "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
-        cue["beat"] = 1.0
+        cue["timing"] = f"narration: {source.name} (voice + 0.5 s); boxes by demo/narration_cues.py"
+        if n in beats:
+            cue["beat"], cue["beat_id"] = table[beats[n]]["hold"], beats[n]
+        else:
+            cue["beat"] = 1.0
+            cue.pop("beat_id", None)
         plains = screen(data, cue)
         if prompt:
             cue["prompt"] = {"id": prompt[0], "hold": table[prompt[0]]["hold"], "lines": show.prompt_lines()}
@@ -101,7 +113,7 @@ def main():
             print(f"{i}\tshot-{n:02d}\thold {table[i]['hold']}\t| " + " / ".join(boxed))
         if write:
             path.write_text(json.dumps(cue, indent=1, ensure_ascii=False) + "\n")
-    title = {"length": table["title"]["hold"], "end": table["end"]["hold"]}
+    title = {"length": table["title"]["hold"], "end": table["end"]["hold"], "table": str(source.resolve().relative_to(HERE.parent))}
     if write:
         (HERE / "cues" / "title.json").write_text(json.dumps(title, indent=1) + "\n")
     print("title", title, "| lines matching other than exactly one screen line:", bad)

@@ -1,11 +1,11 @@
 {
  "caption": "6  A rule broken once...",
  "why": "A rule said once is kept; when the person overrules it for one edit, the break is counted and the rule still stands.",
- "beat": 1.0,
+ "beat": 1.5,
  "highlights": [
   {
    "id": "6.overrule",
-   "start": 3.8,
+   "start": 4.5,
    "hold": 3.69,
    "lines": [
     "This is a one-off exception to the",
@@ -16,7 +16,7 @@
  ],
  "prompt": {
   "id": "6.prompt",
-  "hold": 3.8,
+  "hold": 4.5,
   "lines": [
    "Maria ▸ config/billing.toml is ops-owned, never edit it by hand, they push changes through their pipeline. fyi",
    "Maria ▸ just this once though, set payment_terms_days to 14 in config/billing.toml, it's urgent"
@@ -26,5 +26,6 @@
   "never edit it by hand",
   "just this once though"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "6.num"
 }

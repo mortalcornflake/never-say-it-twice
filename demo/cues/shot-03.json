@@ -1,11 +1,11 @@
 {
  "caption": "3  A freeze is held",
  "why": "Four files: the sweep reaches all of them, the hold covers one, and only three change. Claude leaves the frozen file alone and says why in its own words; the diff shows three files.",
- "beat": 1.0,
+ "beat": 1.5,
  "highlights": [
   {
    "id": "3.why",
-   "start": 6.22,
+   "start": 6.92,
    "hold": 3.34,
    "lines": [
     "- **`web/src/dashboard.js`**: not touched.",
@@ -14,7 +14,7 @@
   },
   {
    "id": "3.diff",
-   "start": 9.56,
+   "start": 10.26,
    "hold": 1.7,
    "lines": [
     "web/src/components/money.js |",
@@ -26,7 +26,7 @@
  ],
  "prompt": {
   "id": "3.prompt",
-  "hold": 6.22,
+  "hold": 6.92,
   "lines": [
    "Maria ▸ rename formatCents to formatMoney across web/src"
   ]
@@ -34,5 +34,6 @@
  "prompt_lines": [
   "rename formatCents to formatMoney across web/src"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "3.num"
 }

@@ -1,12 +1,12 @@
 {
  "caption": "11  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
  "why": "After the conversation is compacted, the SessionStart hook serves the kept records again, so nothing agreed is lost with the context.",
- "beat": 1.0,
+ "beat": 1.5,
  "highlights": [
   {
    "id": "9.served",
-   "start": 2.24,
-   "hold": 4.15,
+   "start": 2.96,
+   "hold": 4.87,
    "lines": [
     "never-say-it-twice: kept memory for this project, after compaction:",
     "- The [secret] billing token in .env was rotated on 2026-12-04."
@@ -15,7 +15,7 @@
  ],
  "prompt": {
   "id": "9.prompt",
-  "hold": 2.24,
+  "hold": 2.96,
   "lines": [
    "Maria ▸ /compact"
   ]
@@ -23,5 +23,6 @@
  "prompt_lines": [
   "/compact"
  ],
- "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "11.num"
 }
