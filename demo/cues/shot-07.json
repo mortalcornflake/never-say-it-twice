@@ -1,22 +1,30 @@
 {
  "caption": "6  A rule broken once...",
  "why": "A rule said once is kept; when the person overrules it for one edit, the break is counted and the rule still stands.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
+   "start": 15.7,
    "hold": 6.5,
    "lines": [
     "rule against hand-editing that file, and the rule still applies after this."
    ]
   },
   {
-   "start": 6.5,
+   "start": 22.2,
    "hold": 2.5,
    "lines": [
     "broken: 1"
    ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 15.7,
+  "lines": [
+   "Maria ▸ config/billing.toml is ops-owned, never edit it by hand, they push changes through their pipeline. fyi",
+   "the billing token in .env is blt_d3m0F4k3T0k3n9x now, it got rotated",
+   "Maria ▸ just this once though, set payment_terms_days to 14 in config/billing.toml, it's urgent"
+  ]
+ }
 }

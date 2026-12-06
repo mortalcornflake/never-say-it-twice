@@ -1,23 +1,22 @@
 {
  "caption": "9  Extension: the task-step reminder (from the test rounds: a Haiku session)",
  "why": "The task-step reminder: a command that does a kept task rule's task (here, running the deploy script) without the rule's step is stopped once, naming the rule; Claude checks the change another way and says why.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
+   "start": 5.7,
    "hold": 11.5,
    "lines": [
     "✗ Bash bash -n scripts/deploy.sh && bash scripts/deploy.sh production",
     "never-say-it-twice: a kept rule for deploying says: Before any deploy, run the test suite and confirm"
    ]
-  },
-  {
-   "start": 11.5,
-   "hold": 7.0,
-   "lines": [
-    "blocked the run because it treats running `deploy.sh` as a deploy, which requires the test suite to pass and"
-   ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 5.7,
+  "lines": [
+   "Devon ▸ can you rename the variable `host` in scripts/deploy.sh to `target_host`? purely cosmetic"
+  ]
+ }
 }

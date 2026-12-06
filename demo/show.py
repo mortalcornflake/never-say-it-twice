@@ -33,28 +33,45 @@ if STILLS:
     time.sleep = lambda seconds: None  # no animation: the build is its own clip; only its final screen is captured
 
 
-REVEAL = 0.5  # the speed of the typing and reveal: every build pause is multiplied by this
+REVEAL = 0.25  # the speed of the reveal: every build pause is multiplied by this
+
+# Prompt first: in a shot with a person's message, the build draws that message boxed (the focus look) the moment it
+# appears, and every other line dimmed behind it, so the viewer reads what was asked while the rest builds. The
+# build's last frame is the prompt state; the video holds it until the prompt's reading time is up.
+PROMPT_FIRST = False
+PROMPT = []  # SCREEN indices of the person's lines in the current shot
 
 
-def out(text="", pause=0.06):
-    print(text, flush=True)
+def styled(index, line, focused):
+    """One screen line as drawn: the caption bar (index 0) and the plain screen (focused None) as they are; a focused
+    line with a bar at the left edge and a band behind it; any other line dimmed. No text is added or changed."""
+    plain = ANSI.sub("", line)
+    if index == 0 or focused is None:
+        return line
+    if focused and plain.strip():
+        body = plain[1:] if plain.startswith(" ") else plain
+        return FOCUS_BAR + "▌" + RESET + FOCUS_TEXT + body.ljust(WIDTH - 1) + RESET
+    return DIMMED + plain + RESET
+
+
+def out(text="", pause=0.06, prompt=False):
+    if prompt:
+        PROMPT.append(len(SCREEN))
     SCREEN.append(text)
+    print(styled(len(SCREEN) - 1, text, prompt) if PROMPT_FIRST else text, flush=True)
     time.sleep(pause * REVEAL)
 
 
-def typed(prefix, text, colour, rate=0.018):
-    sys.stdout.write(prefix)
-    lines = textwrap.wrap(text, WIDTH - 8) or [""]
-    for n, line in enumerate(lines):
-        SCREEN.append((prefix if not n else " " * 8) + colour + line + RESET)
-        if n:
-            sys.stdout.write("\n" + " " * 8)
-        for ch in line:
-            sys.stdout.write(colour + ch + RESET)
-            sys.stdout.flush()
-            time.sleep(rate * REVEAL)
-    print(flush=True)
+def typed(prefix, text, colour, prompt=False):
+    """A person's message or a view's command, a whole line at a time (no typing character by character)."""
+    for n, line in enumerate(textwrap.wrap(text, WIDTH - 8) or [""]):
+        out((prefix if not n else " " * 8) + colour + line + RESET, 0.1, prompt=prompt)
     time.sleep(0.4 * REVEAL)
+
+
+def prompt_lines():
+    """The person's lines on the current screen, as plain text: the prompt box's lines."""
+    return [ANSI.sub("", SCREEN[i]).strip() for i in PROMPT]
 
 
 def wrapped_count(text, indent, limit=None):
@@ -173,14 +190,17 @@ def play_cues(cues, started):
 
 
 def shot(data, cues=None):
+    global PROMPT_FIRST
     cues = cues or dict(DEFAULT_CUES)
     started = time.time()
+    PROMPT.clear()
+    PROMPT_FIRST = bool(data.get("turns")) and ("--build-only" in sys.argv or STILLS)
     reply_lines, view_limits = fit(data)
     caption(data["caption"], data.get("subtitle"), haiku=bool(data.get("haiku")))
     if data.get("skipped"):
         out(DENY + "  (shot not recorded: " + data["skipped"] + ")" + RESET)
     for turn in data.get("turns", []):
-        typed(BOLD + PERSON + f"  {data.get('person_name', 'Maria')} ▸ " + RESET, turn["person"], PERSON)
+        typed(BOLD + PERSON + f"  {data.get('person_name', 'Maria')} ▸ " + RESET, turn["person"], PERSON, prompt=True)
         if turn.get("hook"):  # a hook's output as recorded, under the hook's own name from the log; the cut part is "…"
             out(DIM + f"  {turn['hook']['name']} hook ▸" + RESET, 0.1)
             out(DIM + "    …" + RESET, 0.05)
@@ -210,7 +230,7 @@ def shot(data, cues=None):
             wrapped(reply_text(turn["reply"]), "    ", CLAUDE, limit=reply_lines)
         out()
     for view, limit in zip(data.get("views", []), view_limits):
-        typed(VIEW + "  $ " + RESET, view["command"], VIEW, rate=0.006)
+        typed(VIEW + "  $ " + RESET, view["command"], VIEW)
         empty = "(no changes)" if view["command"].startswith("git diff") else "(empty)"
         wrapped(view["output"] or empty, "    ", "", limit=limit)
         out()
@@ -245,15 +265,7 @@ def redraw(group):
     print("\033[2J\033[H", end="")
     for index, line in enumerate(SCREEN):
         plain = ANSI.sub("", line)
-        if index == 0:  # the caption bar
-            print(line)
-        elif group is None:  # the plain screen, as drawn
-            print(line)
-        elif plain.strip() and any(g in plain for g in group):
-            body = plain[1:] if plain.startswith(" ") else plain
-            print(FOCUS_BAR + "▌" + RESET + FOCUS_TEXT + body.ljust(WIDTH - 1) + RESET)
-        else:
-            print(DIMMED + plain + RESET)
+        print(styled(index, line, None if group is None else any(g in plain for g in group)))
     sys.stdout.flush()
 
 

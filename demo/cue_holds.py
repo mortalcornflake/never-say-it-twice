@@ -1,6 +1,7 @@
 """Set each highlight's hold from reading speed, from the text it boxes as it will render, and (for placeholder
 cue files) lay the highlights back to back. Prints the table: shot, highlight, boxed text, words, kind, hold.
     COLUMNS=113 LINES=34 python3 demo/cue_holds.py [--write]
+A shot with a person's message also gets a `prompt` box (the message, boxed while the shot builds), held the same way.
 Plain words at 3 a second, code / paths / keys at 2 a second, plus 0.5 s to find the box, at least 2.5 s.
 """
 import contextlib
@@ -22,6 +23,14 @@ def kind(word):
     return "code" if CODE.search(word) else "plain"
 
 
+def hold(lines):
+    """(hold, words, plain, code) for a box over these screen lines."""
+    words = " ".join(lines).split()
+    code = sum(kind(w) == "code" for w in words)
+    plain = len(words) - code
+    return round(max(2.5, 0.5 + plain / 3 + code / 2), 1), len(words), plain, code
+
+
 def main():
     write = "--write" in sys.argv
     shots = json.loads((show.RUNS / "shots.json").read_text())
@@ -35,16 +44,21 @@ def main():
             show.shot(data, {"beat": 2.2, "highlights": [], "hold_after_build": 0})
         plains = [show.ANSI.sub("", l) for l in show.SCREEN]
         t = 0.0
+        prompt = show.prompt_lines()  # prompt first: the person's message, boxed from the moment it appears
+        if prompt:
+            seconds, words, plain, code = hold(prompt)
+            cue["prompt"] = {"hold": seconds, "lines": prompt}
+            t = seconds
+            print(f"shot-{n:02d}\tprompt\t{words} words ({plain} plain, {code} code)\thold {seconds}s\t| " + " / ".join(prompt))
+        else:
+            cue.pop("prompt", None)
         for k, h in enumerate(cue["highlights"], start=1):
             boxed = [p.strip() for i, p in enumerate(plains) if i and p.strip() and any(x in p for x in h["lines"])]
-            words = " ".join(boxed).split()
-            code = sum(kind(w) == "code" for w in words)
-            plain = len(words) - code
-            h["hold"] = round(max(2.5, 0.5 + plain / 3 + code / 2), 1)
+            h["hold"], words, plain, code = hold(boxed)
             if "placeholder" in cue:
                 h["start"] = round(t, 1)
                 t += h["hold"]
-            print(f"shot-{n:02d}\th{k}\t{len(words)} words ({plain} plain, {code} code)\thold {h['hold']}s\t| " + " / ".join(boxed))
+            print(f"shot-{n:02d}\th{k}\t{words} words ({plain} plain, {code} code)\thold {h['hold']}s\t| " + " / ".join(boxed))
         if write:
             path.write_text(json.dumps(cue, indent=1, ensure_ascii=False) + "\n")
 

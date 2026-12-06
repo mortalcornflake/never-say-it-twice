@@ -1,28 +1,21 @@
 {
  "caption": "3  A freeze is held",
  "why": "Four files: the sweep reaches all of them, the hold covers one, and only three change. Claude leaves the frozen file alone and says why in its own words; the diff shows three files.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
-   "hold": 12.7,
+   "start": 3.7,
+   "hold": 18.0,
    "lines": [
     "- **`web/src/format.js`**: the function is now",
     "- **`web/src/components/money.js`** and **`web/src/invoice-list.js`**",
-    "- **`web/src/dashboard.js`**: not touched."
-   ]
-  },
-  {
-   "start": 12.7,
-   "hold": 11.7,
-   "lines": [
-    "not touched. Your saved rule says not to edit it until the redesign branch is",
+    "- **`web/src/dashboard.js`**: not touched.",
     "merged, because Sam is reworking it."
    ]
   },
   {
-   "start": 24.4,
+   "start": 21.7,
    "hold": 6.0,
    "lines": [
     "web/src/components/money.js |",
@@ -30,5 +23,11 @@
     "web/src/invoice-list.js "
    ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 3.7,
+  "lines": [
+   "Maria ▸ rename formatCents to formatMoney across web/src"
+  ]
+ }
 }

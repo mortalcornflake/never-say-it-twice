@@ -1,9 +1,12 @@
 """Render the demo as one clip per screen and join them; the timing comes from demo/cues/shot-NN.json.
     python3 demo/make_segments.py <name> title beat:1 shot:1 beat:3 shot:3 [end]
 Writes demo/out/<name>.mp4. Screens:
-  title | end        a VHS clip (its own animation and 6 s hold)
+  title              drawn frame by frame (demo/title_card.py)
+  end                the end card, a still for exactly END seconds
   beat:N             the shot's heading alone, a still for exactly the cue's `beat` seconds (font 50)
-  shot:N             the build as a VHS clip, then the cue states as stills for exactly their seconds: each
+  shot:N             the build as a VHS clip (a shot with a person's message draws it boxed, the rest dimmed behind
+                     it); if the build is shorter than the cue's `prompt` hold, its last frame held as a still for
+                     the shortfall (the clip's real length is measured); then the cue states as stills: each
                      highlight from `start` (seconds from when the shot's screen appears) for `hold` seconds,
                      the plain screen between them; with no highlights, the plain screen for `hold_after_build`
 Cue times are seconds of video, exact to a frame (40 ms): VHS's own clock drifts, so nothing timed is left to it.
@@ -21,6 +24,7 @@ FPS = 25
 lines = (HERE / "demo.tape").read_text().splitlines()
 setup = lines[:next(i for i, l in enumerate(lines) if "show.py title" in l) - 1]
 DEFAULTS = {"beat": 2.2, "highlights": [], "hold_after_build": 6.0}
+END = 4.5  # seconds
 
 
 def cues(n):
@@ -59,8 +63,10 @@ def render(i, screen):
                         f"real sessions: {sessions_label()}"], check=True)
         return [base.with_suffix(".mp4")]
     if kind == "end":
-        vhs(["Hide", f'Type "clear; python3 demo/show.py {kind}"', "Enter", "Sleep 300ms", "Show",
-             "Wait+Screen /· · ·/", "Sleep 6s"], base.with_suffix(".mp4"))
+        png = base.with_name(base.name + "-end.png")
+        vhs(["Hide", f'Type "clear; python3 demo/show.py end"', "Enter", "Wait+Screen /· · ·/", "Sleep 300ms", "Show",
+             "Sleep 200ms", f"Screenshot {png.relative_to(HERE.parent)}"], base.with_name(base.name + "-x.mp4"))
+        still(png, END, base.with_suffix(".mp4"))
         return [base.with_suffix(".mp4")]
     c = cues(n)
     if kind == "beat":
@@ -80,7 +86,10 @@ def render(i, screen):
     vhs(["Hide", f'Type "clear; python3 demo/show.py {n} --stills"', "Enter", "Sleep 300ms", "Show",
          "Wait+Screen /· · ·/", "Sleep 300ms"] + shots, base.with_name(base.name + "-x.mp4"))
     clips, t = [build], duration(build)  # t: seconds since the shot's screen appeared
-    plain = base.with_name(base.name + "-plain.png")
+    plain = base.with_name(base.name + "-plain.png")  # with a prompt, the prompt state (the build's last frame)
+    if c.get("prompt") and c["prompt"]["hold"] > t:  # the prompt held for its reading time, the build counted in it
+        out = base.with_name(base.name + "-prompt.mp4"); still(plain, c["prompt"]["hold"] - t, out); clips.append(out)
+        t = c["prompt"]["hold"]
     if not highlights:
         out = base.with_name(base.name + "-hold.mp4"); still(plain, c["hold_after_build"], out); clips.append(out)
     for k, h in enumerate(highlights):

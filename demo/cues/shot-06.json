@@ -1,11 +1,11 @@
 {
  "caption": "5  The person's own CLAUDE.md line, corrected visibly",
  "why": "The person's own CLAUDE.md line is changed by Claude's visible Edit, and the record keeps the old line it replaces.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
+   "start": 10.0,
    "hold": 7.3,
    "lines": [
     "-Start the app with `./scripts/dev.sh`.",
@@ -13,11 +13,18 @@
    ]
   },
   {
-   "start": 7.3,
+   "start": 17.3,
    "hold": 3.3,
    "lines": [
     "CLAUDE.md, line 8: \"Start the app with"
    ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 10.0,
+  "lines": [
+   "Maria ▸ actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start",
+   "first, then ./scripts/dev.sh. can you fix it?"
+  ]
+ }
 }

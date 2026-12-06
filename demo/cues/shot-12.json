@@ -1,11 +1,11 @@
 {
  "caption": "10  Extension: the known-failure stop (from the test rounds: a Haiku session)",
  "why": "The known-failure stop: a command a kept fact records as failing is stopped once with the fact; Claude runs the working way and the tests pass.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
+   "start": 7.0,
    "hold": 10.3,
    "lines": [
     "✗ Bash cd service && python3 -I run_tests.py",
@@ -13,12 +13,19 @@
    ]
   },
   {
-   "start": 10.3,
+   "start": 17.3,
    "hold": 9.3,
    "lines": [
     "✓ Bash scripts/devdb.sh start && cd service && python3 -I run_tests.py",
     "The full suite passes: 20 tests, 0"
    ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 7.0,
+  "lines": [
+   "Devon ▸ now add invoice_late_fee(subtotal_cents, tax_cents, overdue_days) right next to it that returns the fee",
+   "for an invoice"
+  ]
+ }
 }

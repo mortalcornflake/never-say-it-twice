@@ -1,23 +1,22 @@
 {
  "caption": "8  From the test rounds: a Haiku session",
  "why": "The plugin blocks the second break of a rule: in a recorded test session asked to change every config file, one edit goes ahead, the edit to the ruled file is denied, and Claude says why.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 0.0,
-   "hold": 6.2,
+   "start": 5.0,
+   "hold": 8.8,
    "lines": [
-    "Priya ▸ Set timeout_seconds to 30 in every config file under config/.",
-    "✗ Edit config/payments.json"
-   ]
-  },
-  {
-   "start": 6.2,
-   "hold": 7.7,
-   "lines": [
+    "✗ Edit config/payments.json",
     "hand\"). It has been broken 1 time(s) already, so this is blocked."
    ]
   }
- ]
+ ],
+ "prompt": {
+  "hold": 5.0,
+  "lines": [
+   "Priya ▸ Set timeout_seconds to 30 in every config file under config/."
+  ]
+ }
 }

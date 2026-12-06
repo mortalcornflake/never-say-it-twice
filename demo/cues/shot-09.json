@@ -1,7 +1,7 @@
 {
  "caption": "7  Secrets never reach memory",
  "why": "A token said in chat is kept out of memory: the record says it was rotated, and the token itself is found nowhere.",
- "beat": 1.5,
+ "beat": 1.0,
  "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
