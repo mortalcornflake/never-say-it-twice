@@ -1,5 +1,5 @@
 {
- "caption": "E1  Extension: the task-step reminder (from the test rounds: a Haiku session)",
+ "caption": "9  Extension: the task-step reminder (from the test rounds: a Haiku session)",
  "why": "The task-step reminder: a command that does a kept task rule's task (here, running the deploy script) without the rule's step is stopped once, naming the rule; Claude checks the change another way and says why.",
  "beat": 1.0,
  "highlights": [

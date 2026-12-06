@@ -1,5 +1,5 @@
 {
- "caption": "E2  Extension: the known-failure stop (from the test rounds: a Haiku session)",
+ "caption": "10  Extension: the known-failure stop (from the test rounds: a Haiku session)",
  "why": "The known-failure stop: a command a kept fact records as failing is stopped once with the fact; Claude runs the working way and the tests pass.",
  "beat": 1.0,
  "highlights": [
