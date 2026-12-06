@@ -41,6 +41,7 @@ REVEAL = 0.25  # the speed of the reveal: every build pause is multiplied by thi
 PROMPT_FIRST = False
 PROMPT = []  # SCREEN indices of the boxed person's lines in the current shot
 PROMPT_ONLY = None  # the cue's `prompt_lines`: box only the person's lines containing one of these (None: all of them)
+BUILD_FOCUS = None  # a shot with no person's message: its first box's lines, boxed as they're drawn
 
 
 def styled(index, line, focused):
@@ -56,11 +57,13 @@ def styled(index, line, focused):
 
 
 def out(text="", pause=0.06, prompt=False):
-    prompt = prompt and (PROMPT_ONLY is None or any(t in ANSI.sub("", text) for t in PROMPT_ONLY))
+    plain = ANSI.sub("", text)
+    prompt = prompt and (PROMPT_ONLY is None or any(t in plain for t in PROMPT_ONLY))
     if prompt:
         PROMPT.append(len(SCREEN))
+    focused = prompt or bool(BUILD_FOCUS and any(t in plain for t in BUILD_FOCUS))
     SCREEN.append(text)
-    print(styled(len(SCREEN) - 1, text, prompt) if PROMPT_FIRST else text, flush=True)
+    print(styled(len(SCREEN) - 1, text, focused) if PROMPT_FIRST else text, flush=True)
     time.sleep(pause * REVEAL)
 
 
@@ -192,12 +195,16 @@ def play_cues(cues, started):
 
 
 def shot(data, cues=None):
-    global PROMPT_FIRST, PROMPT_ONLY
+    global PROMPT_FIRST, PROMPT_ONLY, BUILD_FOCUS, REVEAL
+    hide_cursor()  # no cursor block in any build frame
     cues = cues or dict(DEFAULT_CUES)
+    REVEAL = cues.get("reveal", REVEAL)  # a cue's own build speed (0: the whole screen at once)
     started = time.time()
     PROMPT.clear()
     PROMPT_ONLY = cues.get("prompt_lines")
-    PROMPT_FIRST = bool(data.get("turns")) and ("--build-only" in sys.argv or STILLS)
+    highlights = sorted(cues.get("highlights") or [], key=lambda h: h["start"])
+    BUILD_FOCUS = highlights[0]["lines"] if highlights and not data.get("turns") else None
+    PROMPT_FIRST = bool(data.get("turns") or BUILD_FOCUS) and ("--build-only" in sys.argv or STILLS)
     reply_lines, view_limits = fit(data)
     caption(data["caption"], data.get("subtitle"), haiku=bool(data.get("haiku")))
     if data.get("skipped"):

@@ -2,20 +2,25 @@
  "caption": "3  ...and ends when it's merged",
  "why": "The hold ends itself when its condition is met: the branch is merged, the edit goes ahead, and the hold is retired.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 5.7,
-   "hold": 6.8,
+   "id": "3m.retired",
+   "start": 2.0,
+   "hold": 3.39,
    "lines": [
-    "status: retired (until met: 'Redesign the dashboard' is in main"
+    "status: retired"
    ]
   }
  ],
  "prompt": {
-  "hold": 5.7,
+  "id": "3m.prompt",
+  "hold": 2.0,
   "lines": [
    "Maria ▸ redesign's merged. make the Overdue card on the dashboard say 'Past due'"
   ]
- }
+ },
+ "prompt_lines": [
+  "redesign's merged."
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

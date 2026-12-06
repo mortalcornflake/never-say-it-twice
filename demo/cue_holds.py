@@ -3,6 +3,7 @@ cue files) lay the highlights back to back. Prints the table: shot, highlight, b
     COLUMNS=113 LINES=34 python3 demo/cue_holds.py [--write]
 A shot with a person's message also gets a `prompt` box (the message, boxed while the shot builds), held the same way;
 a cue's `prompt_lines` (substrings) boxes only the person's lines that contain one of them.
+Cue files with a "timing" key are timed by the narration (demo/narration_cues.py): printed for comparison, never written.
 Plain words at 3 a second, code / paths / keys at 2 a second, plus 0.5 s to find the box, at least 2.5 s.
 """
 import contextlib
@@ -60,7 +61,7 @@ def main():
                 h["start"] = round(t, 1)
                 t += h["hold"]
             print(f"shot-{n:02d}\th{k}\t{words} words ({plain} plain, {code} code)\thold {h['hold']}s\t| " + " / ".join(boxed))
-        if write:
+        if write and "timing" not in cue:  # narration-timed cue files (demo/narration_cues.py) keep their holds
             path.write_text(json.dumps(cue, indent=1, ensure_ascii=False) + "\n")
 
 

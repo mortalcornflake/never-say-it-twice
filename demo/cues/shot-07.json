@@ -2,19 +2,21 @@
  "caption": "6  A rule broken once...",
  "why": "A rule said once is kept; when the person overrules it for one edit, the break is counted and the rule still stands.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 11.7,
-   "hold": 7.5,
+   "id": "6.overrule",
+   "start": 3.8,
+   "hold": 3.69,
    "lines": [
-    "rule against hand-editing that file, and the rule still applies after this.",
+    "This is a one-off exception to the",
+    "rule against hand-editing that file, and the rule still applies",
     "broken: 1"
    ]
   }
  ],
  "prompt": {
-  "hold": 11.7,
+  "id": "6.prompt",
+  "hold": 3.8,
   "lines": [
    "Maria ▸ config/billing.toml is ops-owned, never edit it by hand, they push changes through their pipeline. fyi",
    "Maria ▸ just this once though, set payment_terms_days to 14 in config/billing.toml, it's urgent"
@@ -23,5 +25,6 @@
  "prompt_lines": [
   "never edit it by hand",
   "just this once though"
- ]
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

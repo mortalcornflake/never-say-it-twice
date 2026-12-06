@@ -1,22 +1,27 @@
 {
- "caption": "9  Extension: the task-step reminder (from the test rounds: a Haiku session)",
+ "caption": "E1  Extension: the task-step reminder (from the test rounds: a Haiku session)",
  "why": "The task-step reminder: a command that does a kept task rule's task (here, running the deploy script) without the rule's step is stopped once, naming the rule; Claude checks the change another way and says why.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 5.7,
-   "hold": 11.5,
+   "id": "E1.stop",
+   "start": 3.26,
+   "hold": 6.95,
    "lines": [
     "✗ Bash bash -n scripts/deploy.sh && bash scripts/deploy.sh production",
-    "never-say-it-twice: a kept rule for deploying says: Before any deploy, run the test suite and confirm"
+    "never-say-it-twice: a kept rule for deploying says:"
    ]
   }
  ],
  "prompt": {
-  "hold": 5.7,
+  "id": "E1.prompt",
+  "hold": 3.26,
   "lines": [
    "Devon ▸ can you rename the variable `host` in scripts/deploy.sh to `target_host`? purely cosmetic"
   ]
- }
+ },
+ "prompt_lines": [
+  "can you rename the variable `host` in scripts/deploy.sh"
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

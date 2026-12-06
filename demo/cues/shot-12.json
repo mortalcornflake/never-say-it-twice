@@ -1,20 +1,22 @@
 {
- "caption": "10  Extension: the known-failure stop (from the test rounds: a Haiku session)",
+ "caption": "E2  Extension: the known-failure stop (from the test rounds: a Haiku session)",
  "why": "The known-failure stop: a command a kept fact records as failing is stopped once with the fact; Claude runs the working way and the tests pass.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 7.0,
-   "hold": 10.3,
+   "id": "E2.stop",
+   "start": 3.35,
+   "hold": 4.04,
    "lines": [
     "✗ Bash cd service && python3 -I run_tests.py",
-    "never-say-it-twice: `cd service && python3 -I run_tests.py` is known to fail here."
+    "is known to fail here. A kept fact says: Run",
+    "the unit tests from service/ with `python3 -I run_tests.py`, after running"
    ]
   },
   {
-   "start": 17.3,
-   "hold": 9.3,
+   "id": "E2.pass",
+   "start": 7.39,
+   "hold": 3.2,
    "lines": [
     "✓ Bash scripts/devdb.sh start && cd service && python3 -I run_tests.py",
     "The full suite passes: 20 tests, 0"
@@ -22,10 +24,14 @@
   }
  ],
  "prompt": {
-  "hold": 7.0,
+  "id": "E2.prompt",
+  "hold": 3.35,
   "lines": [
-   "Devon ▸ now add invoice_late_fee(subtotal_cents, tax_cents, overdue_days) right next to it that returns the fee",
-   "for an invoice"
+   "Devon ▸ now add invoice_late_fee(subtotal_cents, tax_cents, overdue_days) right next to it that returns the fee"
   ]
- }
+ },
+ "prompt_lines": [
+  "now add invoice_late_fee("
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

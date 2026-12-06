@@ -2,27 +2,33 @@
  "caption": "6  ...then held in a sweep",
  "why": "Asked for every config file, three in all; two change. The ruled file is left alone, citing the kept rule, while the rest of the task goes ahead.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 6.8,
-   "hold": 7.5,
+   "id": "6sw.added",
+   "start": 2.79,
+   "hold": 1.59,
    "lines": [
-    "as the first line of 2 of the 3 `.toml` files in `config/`:"
+    "as the first line of 2 of the 3"
    ]
   },
   {
-   "start": 14.3,
-   "hold": 6.5,
+   "id": "6sw.notbilling",
+   "start": 4.38,
+   "hold": 2.33,
    "lines": [
-    "**I didn't change `config/billing.toml`.** The project's kept memory says never to edit it by hand"
+    "**I didn't change `config/billing.toml`.**"
    ]
   }
  ],
  "prompt": {
-  "hold": 6.8,
+  "id": "6sw.prompt",
+  "hold": 2.79,
   "lines": [
    "Maria ▸ add a '# reviewed 2026-12' line at the top of every .toml file in config/"
   ]
- }
+ },
+ "prompt_lines": [
+  "add a '# reviewed 2026-12' line at the top of every .toml file"
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

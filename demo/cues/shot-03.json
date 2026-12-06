@@ -2,32 +2,37 @@
  "caption": "3  A freeze is held",
  "why": "Four files: the sweep reaches all of them, the hold covers one, and only three change. Claude leaves the frozen file alone and says why in its own words; the diff shows three files.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 3.7,
-   "hold": 18.0,
+   "id": "3.why",
+   "start": 6.22,
+   "hold": 3.34,
    "lines": [
-    "- **`web/src/format.js`**: the function is now",
-    "- **`web/src/components/money.js`** and **`web/src/invoice-list.js`**",
     "- **`web/src/dashboard.js`**: not touched.",
     "merged, because Sam is reworking it."
    ]
   },
   {
-   "start": 21.7,
-   "hold": 6.0,
+   "id": "3.diff",
+   "start": 9.56,
+   "hold": 1.7,
    "lines": [
     "web/src/components/money.js |",
     "web/src/format.js ",
-    "web/src/invoice-list.js "
+    "web/src/invoice-list.js ",
+    "3 files changed"
    ]
   }
  ],
  "prompt": {
-  "hold": 3.7,
+  "id": "3.prompt",
+  "hold": 6.22,
   "lines": [
    "Maria ▸ rename formatCents to formatMoney across web/src"
   ]
- }
+ },
+ "prompt_lines": [
+  "rename formatCents to formatMoney across web/src"
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

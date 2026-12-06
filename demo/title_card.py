@@ -1,5 +1,5 @@
 """The opening title card, drawn frame by frame (a terminal has one font size; the name is twice the hook's).
-    python3 demo/title_card.py <out.mp4> "<note>"
+    python3 demo/title_card.py <out.mp4> "<note>" [seconds]
 "Never Say It Twice" on a band of the focus-box yellow, centred on the frame; the hook and a grey line under it;
 the band and name fade in, then the hook, then the note, all in by 1.4 s, held to 3.0 s. Menlo, the terminal's colours. No logos.
 """
@@ -51,8 +51,9 @@ def frame(t, note):
 
 def main():
     out, note = Path(sys.argv[1]), sys.argv[2]
+    length = float(sys.argv[3]) if len(sys.argv) > 3 else LENGTH  # from the narration (demo/cues/title.json)
     with tempfile.TemporaryDirectory(prefix="nsit-title-") as folder:
-        for i in range(int(LENGTH * FPS)):
+        for i in range(round(length * FPS)):
             frame(i / FPS, note).save(Path(folder) / f"f{i:04d}.png")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-framerate", str(FPS), "-i", str(Path(folder) / "f%04d.png"),
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS), str(out)], check=True)

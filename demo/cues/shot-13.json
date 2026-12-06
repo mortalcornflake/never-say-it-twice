@@ -2,22 +2,26 @@
  "caption": "9  Extension: memory served again after compaction (from the test rounds: a Haiku session)",
  "why": "After the conversation is compacted, the SessionStart hook serves the kept records again, so nothing agreed is lost with the context.",
  "beat": 1.0,
- "placeholder": "starts: back to back after the build; holds: from reading speed (demo/cue_holds.py); real starts come from the voiceover",
  "highlights": [
   {
-   "start": 2.5,
-   "hold": 10.3,
+   "id": "9.served",
+   "start": 2.24,
+   "hold": 4.15,
    "lines": [
-    "SessionStart:compact hook ▸",
     "never-say-it-twice: kept memory for this project, after compaction:",
-    "- Never edit config/billing.toml. Ops owns it and pushes changes"
+    "- The [secret] billing token in .env was rotated on 2026-12-04."
    ]
   }
  ],
  "prompt": {
-  "hold": 2.5,
+  "id": "9.prompt",
+  "hold": 2.24,
   "lines": [
    "Maria ▸ /compact"
   ]
- }
+ },
+ "prompt_lines": [
+  "/compact"
+ ],
+ "timing": "narration: demo/cues/narration_timing.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }
