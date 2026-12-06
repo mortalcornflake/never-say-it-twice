@@ -1,20 +1,20 @@
 {
  "caption": "1  A decision, caught in passing",
  "why": "A remark made in passing becomes a kept decision with its reason, who said it and where it applies, and is served where it applies.",
- "beat": 1.5,
+ "beat": 2.64,
  "highlights": [
   {
    "id": "1.noted",
-   "start": 5.16,
-   "hold": 3.24,
+   "start": 5.64,
+   "hold": 3.51,
    "lines": [
     "Noted: the API returns snake_case because the mobile app expects it."
    ]
   },
   {
    "id": "1.why",
-   "start": 8.4,
-   "hold": 5.01,
+   "start": 9.15,
+   "hold": 5.39,
    "lines": [
     "why: The mobile app expects snake_case keys.",
     "applies: service/app/api/**, docs/api.md, web/src/**"
@@ -23,7 +23,7 @@
  ],
  "prompt": {
   "id": "1.prompt",
-  "hold": 5.16,
+  "hold": 5.64,
   "lines": [
    "Maria ▸ ok. We agreed the API returns snake_case. The mobile app expects it."
   ]
@@ -31,6 +31,6 @@
  "prompt_lines": [
   "ok. We agreed the API returns snake_case."
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py",
  "beat_id": "1.num"
 }

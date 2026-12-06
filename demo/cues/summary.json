@@ -1,0 +1,14 @@
+{
+ "title": "Where each job is shown",
+ "note": "the organisers' job names, exact; the numbers are on-screen case numbers, each checked against what its shot shows",
+ "rows": [
+  ["Remember what was agreed, and why", "1, 2"],
+  ["Know when a rule stops applying", "3"],
+  ["Apply a rule only where it belongs", "1, 8"],
+  ["Learn from what went wrong", "4, 10"],
+  ["Keep the instructions clean", "5"],
+  ["Stop a rule being broken again", "6, 8"],
+  ["Never keep a secret", "7"],
+  ["Extensions", "3, 4, 5, 6, 9, 10, 11"]
+ ]
+}

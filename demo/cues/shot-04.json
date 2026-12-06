@@ -6,7 +6,7 @@
   {
    "id": "3m.retired",
    "start": 2.0,
-   "hold": 4.09,
+   "hold": 4.36,
    "lines": [
     "status: retired"
    ]
@@ -22,5 +22,5 @@
  "prompt_lines": [
   "redesign's merged."
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

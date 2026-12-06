@@ -62,6 +62,18 @@ NUMS = {"1.num": 1, "2.num": 2, "3.num": 3, "4.num": 5, "5.num": 6, "6.num": 7, 
         "10.num": 12, "11.num": 13}
 
 
+# a case card's own wording (the short title the voice speaks; the test-round replays' short caption), by cue file.
+# The case name and run id stay on the shot's own screen, in its subtitle.
+REPLAY = "From the test rounds: a Haiku session on a test project."
+CARDS = {
+    6: {"title": "5  An outdated CLAUDE.md line, replaced"},
+    10: {"title": "8  A broken rule is blocked", "subtitle": REPLAY},
+    11: {"title": "9  Extension: the task-step reminder", "subtitle": REPLAY},
+    12: {"title": "10  Extension: the known-failure stop", "subtitle": REPLAY},
+    13: {"title": "11  Extension: memory after compaction", "subtitle": REPLAY},
+}
+
+
 def screen(data, cue):
     show.SCREEN.clear()
     with contextlib.redirect_stdout(io.StringIO()):
@@ -84,6 +96,10 @@ def main():
         cue["prompt_lines"] = BOXES[prompt[0]][1] if prompt else None
         cue.pop("placeholder", None)
         cue["timing"] = f"narration: {source.name} (voice + 0.5 s); boxes by demo/narration_cues.py"
+        if n in CARDS and "sum" in table:  # v8 on: the cards speak a short title
+            cue["card"] = CARDS[n]
+        else:
+            cue.pop("card", None)
         if n in beats:
             cue["beat"], cue["beat_id"] = table[beats[n]]["hold"], beats[n]
         else:
@@ -113,7 +129,7 @@ def main():
             print(f"{i}\tshot-{n:02d}\thold {table[i]['hold']}\t| " + " / ".join(boxed))
         if write:
             path.write_text(json.dumps(cue, indent=1, ensure_ascii=False) + "\n")
-    title = {"length": table["title"]["hold"], "end": table["end"]["hold"], "table": str(source.resolve().relative_to(HERE.parent))}
+    title = {"length": table["title"]["hold"], "end": table["end"]["hold"], **({"sum": table["sum"]["hold"]} if "sum" in table else {}), "table": str(source.resolve().relative_to(HERE.parent))}
     if write:
         (HERE / "cues" / "title.json").write_text(json.dumps(title, indent=1) + "\n")
     print("title", title, "| lines matching other than exactly one screen line:", bad)

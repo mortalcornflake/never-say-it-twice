@@ -1,12 +1,12 @@
 {
  "caption": "5  The person's own CLAUDE.md line, corrected visibly",
  "why": "The person's own CLAUDE.md line is changed by Claude's visible Edit, and the record keeps the old line it replaces.",
- "beat": 1.5,
+ "beat": 2.77,
  "highlights": [
   {
    "id": "5.diff",
-   "start": 3.43,
-   "hold": 4.7,
+   "start": 3.73,
+   "hold": 5.12,
    "lines": [
     "-Start the app with `./scripts/dev.sh`.",
     "+Start the dev database first, then the app:"
@@ -14,8 +14,8 @@
   },
   {
    "id": "5.line8",
-   "start": 8.13,
-   "hold": 3.16,
+   "start": 8.85,
+   "hold": 3.38,
    "lines": [
     "CLAUDE.md, line 8: \"Start the app with"
    ]
@@ -23,7 +23,7 @@
  ],
  "prompt": {
   "id": "5.prompt",
-  "hold": 3.43,
+  "hold": 3.73,
   "lines": [
    "Maria ▸ actually the line in CLAUDE.md about starting the app is out of date: now it's ./scripts/devdb.sh start"
   ]
@@ -31,6 +31,9 @@
  "prompt_lines": [
   "the line in CLAUDE.md about starting the app is out of date"
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
- "beat_id": "5.num"
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "5.num",
+ "card": {
+  "title": "5  An outdated CLAUDE.md line, replaced"
+ }
 }

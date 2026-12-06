@@ -279,12 +279,14 @@ def redraw(group):
     sys.stdout.flush()
 
 
-def beat(data):
-    """The shot's heading and subtitle alone, centred, before anything else moves (rendered at a larger font)."""
+def beat(data, card=None):
+    """The shot's heading and subtitle alone, centred, before anything else moves (rendered at a larger font). A cue's
+    `card` ({"title", "subtitle"}) gives the card its own wording (the short title the voice speaks)."""
     print("\033[2J\033[H", end="")
+    card = card or {}
     # at word boundaries, never mid-word (nor at a hyphen inside a name such as claude-haiku-5-5)
-    subtitle = textwrap.wrap(data.get("subtitle") or "", WIDTH - 6, break_on_hyphens=False)
-    heading = textwrap.wrap(data["caption"].strip(), WIDTH - 6, break_on_hyphens=False)
+    subtitle = textwrap.wrap(card.get("subtitle", data.get("subtitle") or ""), WIDTH - 6, break_on_hyphens=False)
+    heading = textwrap.wrap(card.get("title", data["caption"]).strip(), WIDTH - 6, break_on_hyphens=False)
     centred(1 + len(heading) + len(subtitle))
     for line in heading:
         out(BOLD + line.center(WIDTH) + RESET, 0)
@@ -341,6 +343,22 @@ def title():
     hide_cursor()
 
 
+def summary():
+    """The summary card (demo/cues/summary.json): each job and the on-screen cases that show it, in a centred block,
+    the cases in a column; card style, nothing boxed (rendered at the cards' font)."""
+    print("\033[2J\033[H", end="")
+    s = json.loads((HERE / "cues" / "summary.json").read_text())
+    left = max(len(job) for job, _ in s["rows"]) + 3
+    block = left + max(len(cases) for _, cases in s["rows"])
+    pad = " " * max(0, (WIDTH - block) // 2)
+    centred(2 + len(s["rows"]))
+    out(BOLD + s["title"].center(WIDTH) + RESET, 0)
+    out("", 0)
+    for job, cases in s["rows"]:
+        out(pad + job.ljust(left) + BOLD + ACCENT + cases + RESET, 0)
+    hide_cursor()
+
+
 def end():
     print("\033[2J\033[H", end="")
     centred(6)
@@ -357,10 +375,12 @@ if __name__ == "__main__":
     which = sys.argv[1]
     if which == "title":
         title()
+    elif which == "sum":
+        summary()
     elif which == "end":
         end()
     else:
         shots = json.loads((RUNS / "shots.json").read_text())
         number = int(sys.argv[2] if which == "beat" else which)
         data = shots[number - 1]
-        beat(data) if which == "beat" else shot(data, cues_for(number, data))
+        beat(data, cues_for(number, data).get("card")) if which == "beat" else shot(data, cues_for(number, data))

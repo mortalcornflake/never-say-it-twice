@@ -1,12 +1,12 @@
 {
  "caption": "10  Extension: the known-failure stop (from the test rounds: a Haiku session)",
  "why": "The known-failure stop: a command a kept fact records as failing is stopped once with the fact; Claude runs the working way and the tests pass.",
- "beat": 1.5,
+ "beat": 2.31,
  "highlights": [
   {
    "id": "E2.stop",
-   "start": 3.76,
-   "hold": 4.17,
+   "start": 4.09,
+   "hold": 4.54,
    "lines": [
     "✗ Bash cd service && python3 -I run_tests.py",
     "is known to fail here. A kept fact says: Run",
@@ -15,8 +15,8 @@
   },
   {
    "id": "E2.pass",
-   "start": 7.93,
-   "hold": 3.88,
+   "start": 8.63,
+   "hold": 4.15,
    "lines": [
     "✓ Bash scripts/devdb.sh start && cd service && python3 -I run_tests.py",
     "The full suite passes: 20 tests, 0",
@@ -26,7 +26,7 @@
  ],
  "prompt": {
   "id": "E2.prompt",
-  "hold": 3.76,
+  "hold": 4.09,
   "lines": [
    "Devon ▸ now add invoice_late_fee(subtotal_cents, tax_cents, overdue_days) right next to it that returns the fee"
   ]
@@ -34,6 +34,10 @@
  "prompt_lines": [
   "now add invoice_late_fee("
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
- "beat_id": "10.num"
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "beat_id": "10.num",
+ "card": {
+  "title": "10  Extension: the known-failure stop",
+  "subtitle": "From the test rounds: a Haiku session on a test project."
+ }
 }

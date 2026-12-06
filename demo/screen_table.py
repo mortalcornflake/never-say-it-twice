@@ -52,6 +52,8 @@ def main():
             planned += titles["length"]
             frames = round(titles["length"] * FPS)
             rows.append(("title", "Title card", 0.0, titles["length"], ""))
+        elif kind == "sum":
+            rows.append(("sum", "Summary card", advance(titles["sum"]), titles["sum"], ""))
         elif kind == "end":
             rows.append(("end", "End card", advance(titles["end"]), titles["end"], ""))
         elif kind == "beat":

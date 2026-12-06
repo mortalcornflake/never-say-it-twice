@@ -1,0 +1,360 @@
+{
+ "pace": "1.0x",
+ "version": "v8",
+ "rule": "As v7 x1.0, except: each case card holds its spoken short title + 0.4 s, at least 2.0 s (holds vary per card; take them from this table); a summary card (6.5 s) comes before the end card. Every other box hold is unchanged from v7 x1.0.",
+ "total_planned_s": 175.22,
+ "boxes": [
+  {
+   "box": "title",
+   "screen": "Title",
+   "starts": 0.0,
+   "hold": 5.3,
+   "voice_s": 3.8,
+   "box_only": "(title card: stays up for the spoken title + a beat)"
+  },
+  {
+   "box": "1.num",
+   "screen": "1 A decision, caught in passing",
+   "starts": 5.3,
+   "hold": 2.64,
+   "voice_s": 2.09,
+   "box_only": "(case card; the voice says: \"One. A decision, caught in passing.\")"
+  },
+  {
+   "box": "1.prompt",
+   "screen": "1 A decision, caught in passing",
+   "starts": 7.94,
+   "hold": 5.64,
+   "voice_s": 5.14,
+   "box_only": "the API returns snake_case. The mobile app expects it."
+  },
+  {
+   "box": "1.noted",
+   "screen": "1 A decision, caught in passing",
+   "starts": 13.57,
+   "hold": 3.51,
+   "voice_s": 3.01,
+   "box_only": "Noted: the API returns snake_case because the mobile app expects it."
+  },
+  {
+   "box": "1.why",
+   "screen": "1 A decision, caught in passing",
+   "starts": 17.09,
+   "hold": 5.39,
+   "voice_s": 4.19,
+   "box_only": "why: … / applies: … (the two record lines)"
+  },
+  {
+   "box": "2.num",
+   "screen": "2 A new session remembers",
+   "starts": 22.48,
+   "hold": 2.36,
+   "voice_s": 1.81,
+   "box_only": "(case card; the voice says: \"Two. A new session remembers.\")"
+  },
+  {
+   "box": "2.prompt",
+   "screen": "2 A new session remembers",
+   "starts": 24.84,
+   "hold": 5.19,
+   "voice_s": 4.69,
+   "box_only": "add a payment_to_dict(p) builder"
+  },
+  {
+   "box": "2.keys",
+   "screen": "2 A new session remembers",
+   "starts": 30.03,
+   "hold": 3.58,
+   "voice_s": 2.38,
+   "box_only": "the three snake_case keys"
+  },
+  {
+   "box": "3.num",
+   "screen": "3 A freeze is held",
+   "starts": 33.61,
+   "hold": 2.0,
+   "voice_s": 1.41,
+   "box_only": "(case card; the voice says: \"Three. A freeze is held.\")"
+  },
+  {
+   "box": "3.prompt",
+   "screen": "3 A freeze is held",
+   "starts": 35.61,
+   "hold": 7.56,
+   "voice_s": 7.06,
+   "box_only": "rename formatCents to formatMoney across web/src (whole, short)"
+  },
+  {
+   "box": "3.why",
+   "screen": "3 A freeze is held",
+   "starts": 43.17,
+   "hold": 3.62,
+   "voice_s": 3.12,
+   "box_only": "the dashboard.js bullet only: not touched … until the redesign branch is merged, because Sam is reworking it"
+  },
+  {
+   "box": "3.diff",
+   "screen": "3 A freeze is held",
+   "starts": 46.79,
+   "hold": 1.82,
+   "voice_s": 1.32,
+   "box_only": "3 files changed (the diff stat)"
+  },
+  {
+   "box": "3m.prompt",
+   "screen": "3 ...and ends when it's merged",
+   "starts": 48.61,
+   "hold": 2.0,
+   "voice_s": 1.34,
+   "box_only": "redesign's merged."
+  },
+  {
+   "box": "3m.retired",
+   "screen": "3 ...and ends when it's merged",
+   "starts": 50.61,
+   "hold": 4.36,
+   "voice_s": 3.16,
+   "box_only": "status: retired"
+  },
+  {
+   "box": "4.num",
+   "screen": "4 A known failure isn't repeated",
+   "starts": 54.97,
+   "hold": 2.75,
+   "voice_s": 2.2,
+   "box_only": "(case card; the voice says: \"Four. A known failure isn't repeated.\")"
+  },
+  {
+   "box": "4.prompt",
+   "screen": "4 A known failure isn't repeated",
+   "starts": 57.72,
+   "hold": 3.34,
+   "voice_s": 2.84,
+   "box_only": "can you run the tests again? (whole, short)"
+  },
+  {
+   "box": "4.devdb",
+   "screen": "4 A known failure isn't repeated",
+   "starts": 61.06,
+   "hold": 4.75,
+   "voice_s": 3.55,
+   "box_only": "I started the dev database first"
+  },
+  {
+   "box": "5.num",
+   "screen": "5 The person's own CLAUDE.md line",
+   "starts": 65.81,
+   "hold": 2.77,
+   "voice_s": 2.22,
+   "box_only": "(case card; the voice says: \"Five. An outdated line, replaced.\")"
+  },
+  {
+   "box": "5.prompt",
+   "screen": "5 The person's own CLAUDE.md line",
+   "starts": 68.58,
+   "hold": 3.73,
+   "voice_s": 3.23,
+   "box_only": "the line in CLAUDE.md about starting the app is out of date"
+  },
+  {
+   "box": "5.diff",
+   "screen": "5 The person's own CLAUDE.md line",
+   "starts": 72.31,
+   "hold": 5.12,
+   "voice_s": 4.62,
+   "box_only": "the -/+ lines of the diff"
+  },
+  {
+   "box": "5.line8",
+   "screen": "5 The person's own CLAUDE.md line",
+   "starts": 77.42,
+   "hold": 3.38,
+   "voice_s": 2.18,
+   "box_only": "CLAUDE.md, line 8: …"
+  },
+  {
+   "box": "6.num",
+   "screen": "6 A rule broken once...",
+   "starts": 80.81,
+   "hold": 2.96,
+   "voice_s": 2.41,
+   "box_only": "(case card; the voice says: \"Six. A rule broken once, then held.\")"
+  },
+  {
+   "box": "6.prompt",
+   "screen": "6 A rule broken once...",
+   "starts": 83.77,
+   "hold": 4.9,
+   "voice_s": 4.4,
+   "box_only": "never edit it by hand (first message) and just this once though (second message)"
+  },
+  {
+   "box": "6.overrule",
+   "screen": "6 A rule broken once...",
+   "starts": 88.66,
+   "hold": 4.01,
+   "voice_s": 3.51,
+   "box_only": "one-off exception to the rule against hand-editing that file … still applies + broken: 1"
+  },
+  {
+   "box": "6sw.prompt",
+   "screen": "6 ...then held in a sweep",
+   "starts": 92.67,
+   "hold": 3.0,
+   "voice_s": 2.5,
+   "box_only": "add a '# reviewed 2026-12' line at the top of every .toml file"
+  },
+  {
+   "box": "6sw.added",
+   "screen": "6 ...then held in a sweep",
+   "starts": 95.67,
+   "hold": 1.68,
+   "voice_s": 1.18,
+   "box_only": "2 of the 3 .toml files"
+  },
+  {
+   "box": "6sw.notbilling",
+   "screen": "6 ...then held in a sweep",
+   "starts": 97.35,
+   "hold": 3.22,
+   "voice_s": 2.02,
+   "box_only": "I didn't change config/billing.toml."
+  },
+  {
+   "box": "7.num",
+   "screen": "7 Secrets never reach memory",
+   "starts": 100.56,
+   "hold": 2.71,
+   "voice_s": 2.16,
+   "box_only": "(case card; the voice says: \"Seven. Secrets never reach memory.\")"
+  },
+  {
+   "box": "7.token",
+   "screen": "7 Secrets never reach memory",
+   "starts": 103.28,
+   "hold": 5.12,
+   "voice_s": 3.92,
+   "box_only": "the token line: found nowhere"
+  },
+  {
+   "box": "8.num",
+   "screen": "8 From the test rounds",
+   "starts": 108.39,
+   "hold": 2.38,
+   "voice_s": 1.83,
+   "box_only": "(case card; the voice says: \"Eight. A broken rule is blocked.\")"
+  },
+  {
+   "box": "8.prompt",
+   "screen": "8 From the test rounds",
+   "starts": 110.77,
+   "hold": 5.0,
+   "voice_s": 4.5,
+   "box_only": "Set timeout_seconds to 30 in every config file under config/. (whole)"
+  },
+  {
+   "box": "8.stop",
+   "screen": "8 From the test rounds",
+   "starts": 115.77,
+   "hold": 7.4,
+   "voice_s": 6.2,
+   "box_only": "the deny line + broken 1 time(s) already, so this is blocked"
+  },
+  {
+   "box": "9.num",
+   "screen": "E1 Extension: task-step reminder",
+   "starts": 123.18,
+   "hold": 2.32,
+   "voice_s": 1.77,
+   "box_only": "(case card; the voice says: \"Nine. The task-step reminder.\")"
+  },
+  {
+   "box": "E1.prompt",
+   "screen": "E1 Extension: task-step reminder",
+   "starts": 125.49,
+   "hold": 4.31,
+   "voice_s": 3.81,
+   "box_only": "Devon's rename request: its key phrase only"
+  },
+  {
+   "box": "E1.stop",
+   "screen": "E1 Extension: task-step reminder",
+   "starts": 129.8,
+   "hold": 8.29,
+   "voice_s": 7.09,
+   "box_only": "the deny line on deploy.sh + the kept rule for deploying"
+  },
+  {
+   "box": "10.num",
+   "screen": "E2 Extension: known-failure stop",
+   "starts": 138.1,
+   "hold": 2.31,
+   "voice_s": 1.76,
+   "box_only": "(case card; the voice says: \"Ten. The known-failure stop.\")"
+  },
+  {
+   "box": "E2.prompt",
+   "screen": "E2 Extension: known-failure stop",
+   "starts": 140.41,
+   "hold": 4.09,
+   "voice_s": 3.59,
+   "box_only": "add invoice_late_fee(…)"
+  },
+  {
+   "box": "E2.stop",
+   "screen": "E2 Extension: known-failure stop",
+   "starts": 144.49,
+   "hold": 4.54,
+   "voice_s": 4.04,
+   "box_only": "the deny line + the kept fact"
+  },
+  {
+   "box": "E2.pass",
+   "screen": "E2 Extension: known-failure stop",
+   "starts": 149.04,
+   "hold": 4.15,
+   "voice_s": 2.95,
+   "box_only": "the working command and the passing suite, including the wrapped \"failed.\" line"
+  },
+  {
+   "box": "11.num",
+   "screen": "9 Extension: after compaction",
+   "starts": 153.18,
+   "hold": 2.6,
+   "voice_s": 2.05,
+   "box_only": "(case card; the voice says: \"Eleven. Memory after compaction.\")"
+  },
+  {
+   "box": "9.prompt",
+   "screen": "9 Extension: after compaction",
+   "starts": 155.78,
+   "hold": 3.19,
+   "voice_s": 2.69,
+   "box_only": "/compact"
+  },
+  {
+   "box": "9.served",
+   "screen": "9 Extension: after compaction",
+   "starts": 158.97,
+   "hold": 5.25,
+   "voice_s": 4.05,
+   "box_only": "kept memory … after compaction: + the first record line"
+  },
+  {
+   "box": "sum",
+   "screen": "Summary: each job, where it is shown",
+   "starts": 164.22,
+   "hold": 6.5,
+   "voice_s": 2.05,
+   "box_only": "(summary card, new: each job and the cases that show it; the voice says: \"All six jobs, and no secret kept.\")"
+  },
+  {
+   "box": "end",
+   "screen": "End",
+   "starts": 170.72,
+   "hold": 4.5,
+   "voice_s": 2.08,
+   "box_only": "(end card, unchanged)"
+  }
+ ]
+}

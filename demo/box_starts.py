@@ -1,8 +1,8 @@
 """Measure a rendered cut against its narration table: every box's start, read from every frame of the video.
     python3 demo/box_starts.py <video.mp4> <narration table.json> <out.json>
 Writes {"box id": seconds}, prints each box's difference from the plan, and counts frames showing a cursor block.
-- A screen starts where the caption bar changes. The dark-captioned screens are the beat cards ("<n>.num") and the end
-  card; the title card and the first beat card share one dark span, split at the last big change of the whole frame.
+- A screen starts where the caption bar changes. The dark-captioned screens are the beat cards ("<n>.num"), then the
+  cards after the cases (the summary "sum", the end card); the title card and the first beat card share one dark span, split at the last big change of the whole frame.
 - A box starts at the first frame its yellow bar shows: a shot's first box at its screen's first bar frame, its other
   boxes at the screen's last bar changes (a build that prints a second boxed line adds a change in between).
 """
@@ -57,7 +57,10 @@ def main():
     dark = lambda s: fs[s][0][0] < 100  # no caption bar: a title, beat or end card
     # the ids, in screen order: title, then per case its .num card and its shots' boxes, then the end card
     groups, nums, pending = [], [], False
-    for b in plan[1:-1]:
+    cards = [b["box"] for b in plan[1:] if "." not in b["box"]]  # the cards after the cases: "sum" (v8 on) and "end"
+    for b in plan[1:]:
+        if "." not in b["box"]:
+            continue
         if b["box"].endswith(".num"):
             nums.append(b["box"])
             pending = True
@@ -69,7 +72,13 @@ def main():
     result = {plan[0]["box"]: 0.0}
     dark_spans = [s for s in spans if dark(s[0])]
     shot_spans = [s for s in spans if not dark(s[0])]
-    first, *beats, end = dark_spans
+    first, *rest = dark_spans
+    beats, tail = rest[:len(nums) - 1], rest[len(nums) - 1:]
+    if len(tail) < len(cards):  # dark cards in a row (the summary, then the end card) share a span: split it at the
+        s0, e0 = tail[-1]      # last big changes of the whole frame
+        cuts_in = [k for k in range(s0 + 1, e0) if diff(fs[k][2], fs[k - 1][2]) > 2000][-(len(cards) - len(tail)):]
+        tail = tail[:-1] + list(zip([s0] + cuts_in, cuts_in + [e0]))
+    assert len(tail) == len(cards), (len(tail), cards)
     split = max(k for k in range(first[0] + 1, first[1]) if diff(fs[k][2], fs[k - 1][2]) > 2000)
     beat_starts = [split] + [s for s, _ in beats]
     assert len(beat_starts) == len(nums), (len(beat_starts), len(nums))
@@ -85,7 +94,8 @@ def main():
         picks = [events[0]] + (events[len(events) - (len(names) - 1):] if len(names) > 1 else [])
         for name, k in zip(names, picks):
             result[name] = round(k / FPS, 2)
-    result[plan[-1]["box"]] = round(end[0] / FPS, 2)
+    for name, (s, _) in zip(cards, tail):
+        result[name] = round(s / FPS, 2)
     ordered = {b["box"]: result[b["box"]] for b in plan}
     json.dump(ordered, open(out_path, "w"), indent=1)
     worst = 0.0

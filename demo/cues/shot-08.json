@@ -5,16 +5,16 @@
  "highlights": [
   {
    "id": "6sw.added",
-   "start": 2.79,
-   "hold": 1.59,
+   "start": 3.0,
+   "hold": 1.68,
    "lines": [
     "as the first line of 2 of the 3"
    ]
   },
   {
    "id": "6sw.notbilling",
-   "start": 4.38,
-   "hold": 3.03,
+   "start": 4.68,
+   "hold": 3.22,
    "lines": [
     "**I didn't change `config/billing.toml`.**"
    ]
@@ -22,7 +22,7 @@
  ],
  "prompt": {
   "id": "6sw.prompt",
-  "hold": 2.79,
+  "hold": 3.0,
   "lines": [
    "Maria ▸ add a '# reviewed 2026-12' line at the top of every .toml file in config/"
   ]
@@ -30,5 +30,5 @@
  "prompt_lines": [
   "add a '# reviewed 2026-12' line at the top of every .toml file"
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py"
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py"
 }

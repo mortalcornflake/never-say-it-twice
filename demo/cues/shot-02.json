@@ -1,12 +1,12 @@
 {
  "caption": "2  A new session remembers",
  "why": "A fresh session follows the kept decision without being told: the new builder's keys are snake_case.",
- "beat": 1.5,
+ "beat": 2.36,
  "highlights": [
   {
    "id": "2.keys",
-   "start": 4.77,
-   "hold": 3.38,
+   "start": 5.19,
+   "hold": 3.58,
    "lines": [
     "17-        \"payment_id\"",
     "\"invoice_id\": p[\"invoice_id\"]",
@@ -16,7 +16,7 @@
  ],
  "prompt": {
   "id": "2.prompt",
-  "hold": 4.77,
+  "hold": 5.19,
   "lines": [
    "Maria ▸ add a payment_to_dict(p) builder in service/app/api/serializers.py, next to the invoice one"
   ]
@@ -24,6 +24,6 @@
  "prompt_lines": [
   "add a payment_to_dict(p) builder"
  ],
- "timing": "narration: narration_timing_x1.1.json (voice + 0.5 s); boxes by demo/narration_cues.py",
+ "timing": "narration: narration_timing_v8.json (voice + 0.5 s); boxes by demo/narration_cues.py",
  "beat_id": "2.num"
 }

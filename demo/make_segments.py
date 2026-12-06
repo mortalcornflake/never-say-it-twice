@@ -2,6 +2,7 @@
     python3 demo/make_segments.py <name> title beat:1 shot:1 beat:3 shot:3 [end]
 Writes demo/out/<name>.mp4. Screens:
   title              drawn frame by frame (demo/title_card.py), its length from demo/cues/title.json
+  sum                the summary card (demo/cues/summary.json), a still for demo/cues/title.json's `sum` seconds
   end                the end card, a still for exactly its seconds (demo/cues/title.json `end`, else END)
   beat:N             the shot's heading alone, a still for exactly the cue's `beat` seconds (font 50)
   shot:N             the build as a VHS clip (a shot with a person's message draws it boxed, the rest dimmed behind
@@ -95,6 +96,12 @@ def render(i, screen):
                         f"real sessions: {sessions_label()}", str(length)], check=True)
         CLOCK["planned"] += length
         return [clip(base.with_suffix(".mp4"))]
+    if kind == "sum":  # the summary card (demo/cues/summary.json): a still (font 42, so its columns keep a margin) for "sum"
+        png = base.with_name(base.name + "-sum.png")
+        vhs(["Hide", 'Type "clear; python3 demo/show.py sum"', "Enter", "Sleep 500ms", "Show", "Sleep 200ms",
+             f"Screenshot {png.relative_to(HERE.parent)}"], base.with_name(base.name + "-x.mp4"), font=42)
+        still(png, title_seconds()["sum"], base.with_suffix(".mp4"))
+        return [base.with_suffix(".mp4")]
     if kind == "end":
         png = base.with_name(base.name + "-end.png")
         vhs(["Hide", f'Type "clear; python3 demo/show.py end"', "Enter", "Wait+Screen /· · ·/", "Sleep 300ms", "Show",
