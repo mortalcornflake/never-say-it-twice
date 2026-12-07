@@ -149,6 +149,7 @@ Six extensions go beyond the six jobs. "In the video" gives the case number on s
 | **Memory served again after compaction** | The active records are given to Claude again after a compaction. | Case 11, from the test rounds. The Level 3 test forces three compactions. |
 
 Also built in:
+- **A rule held in a sweep:** once broken, a rule holds through a bulk edit across many files; the ruled file is left alone and the rest are changed (case 6).
 - **Command holds:** a hold or rule can name a command, matched by the program name in command position, whatever its path.
 - **No silent failure:** if a hook can't run, you're told once that memory is off for the session.
 
@@ -257,3 +258,7 @@ Narration: Kokoro-82M by hexgrad (Apache-2.0).
 ## How it was built
 
 It was built in Claude Code by the author's agent, under the author's direction, design and review: the plan and tests first, then the plugin one tested piece at a time, with outside reviews along the way. `.worklog/` logs every step. The messages in the work log came from Aaron's assistant session, which relayed his instructions and design decisions to this building session. All of the plugin's code was written in this repo after kick-off, with no earlier code used: the starter kit's `solution/` held only `plugin.json`, and the plugin's scripts first appear in commit 42829af. MIT licence (see `LICENSE`).
+
+## Who entered it
+
+A confession: I wasn't registered for this hackathon. Giulia was, and this entry goes in through her registration. I built it (my agent did the typing, under my direction), so it lives on my own GitHub. In the spirit of asking forgiveness rather than permission, please take it as my expression of interest in working on the Proxify platform. — Aaron

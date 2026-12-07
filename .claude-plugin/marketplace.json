@@ -1,5 +1,6 @@
 {
   "name": "never-say-it-twice",
+  "description": "A Claude Code plugin that gives Claude a project memory: what was agreed, why, who said it, and where it applies.",
   "owner": {
     "name": "Aaron Clements"
   },

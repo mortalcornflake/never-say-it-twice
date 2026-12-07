@@ -2,5 +2,8 @@
   "name": "never-say-it-twice",
   "version": "0.2.0",
   "description": "A project memory for Claude: keeps what was agreed with why, who, when and where it applies, redacts secrets, and brings it back when it matters.",
-  "license": "MIT"
+  "license": "MIT",
+  "author": {
+    "name": "mortalcornflake"
+  }
 }
