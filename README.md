@@ -155,7 +155,7 @@ Also built in:
 
 ## The demo video
 
-**Watch it:** <YouTube link> (2:55).
+**Watch it:** [youtu.be/qy1CP_cKv_o](https://youtu.be/qy1CP_cKv_o) (2:55).
 
 The video shows eleven cases, then a card listing where each job is shown.
 
